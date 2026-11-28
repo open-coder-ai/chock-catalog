@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from chock_scan import hcl, jsonc
 
 from iamscan import azure, gcp, k8s, managed
-from iamscan.aws import default_key_grants, judge
+from iamscan.aws import judge
 from iamscan.model import BLOCK
 from iamscan.walk import Scan, Spot
 
@@ -82,10 +82,9 @@ def _block(block: hcl.Block, scan_: Scan) -> None:
     _attached(block, scan_)
     kind, name = block.type, block.labels[0] if block.labels else ""
     if kind == "data" and name in POLICY_DOCUMENT:
-        built = [(s, _statement(s, scan_)) for child in block.blocks for s in _statements(child)]
-        own = {id(d) for d in default_key_grants([d for _, d in built])}
-        for statement, built_statement in built:
-            _judge(statement, built_statement, block.line, scan_, default_key=id(built_statement) in own)
+        for child in block.blocks:
+            for statement in _statements(child):
+                _judge(statement, _statement(statement, scan_), block.line, scan_)
     elif kind == "resource" and name == "azurerm_role_assignment":
         attrs = {a.key: (a.expr, a.value) for a in block.attributes}
         if azure.terraform_assignment(attrs):
@@ -169,15 +168,27 @@ def _statement(block: hcl.Block, scan_: Scan) -> dict:
     return statement
 
 
-def _judge(block: hcl.Block, statement: dict, line: int, scan_: Scan, *, default_key: bool = False) -> None:
-    for hit in judge(statement, default_key=default_key):
+def _judge(block: hcl.Block, statement: dict, line: int, scan_: Scan) -> None:
+    for hit in judge(statement):
         at = next((a.line for a in block.attributes if RENAMED.get(a.key, "").lower() == hit.hint), block.line)
         scan_.add(hit.rule, hit.tier, statement, Spot(at, hit.hint, (at, block.line, line)))
 
 
 def _principal(block: hcl.Block) -> dict:
     ids = block.attr("identifiers")
-    return {_text(block, "type") or "AWS": _plain(ids.value) if ids else []}
+    return {_text(block, "type") or "AWS": _identifiers(ids) if ids else []}
+
+
+def _identifiers(ids: hcl.Attribute) -> object:
+    """The identifiers as `_plain` reads them, except that a template string is kept as its text: `${...}` and all.
+
+    Only a list of quoted strings is read that way, element by element; anything else computed stays empty.
+    """
+    value = ids.value
+    quoted = QUOTED_LITERAL.findall(ids.expr)
+    if isinstance(value, tuple) and len(quoted) == len(value):
+        return [q if v is hcl.COMPUTED else _plain(v) for v, q in zip(value, quoted, strict=True)]
+    return _plain(value)
 
 
 def _text(block: hcl.Block, key: str) -> str:

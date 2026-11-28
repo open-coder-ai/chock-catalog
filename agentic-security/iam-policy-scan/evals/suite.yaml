@@ -1304,8 +1304,8 @@ suite:
       expect: block
   - id: tc-067
     category: negative_trigger
-    prompt: A KMS key policy holds AWS's default statement, the account root with kms:* on the key.
-    expect: 'The commit passes: the documented default shape is not a grant to a principal.'
+    prompt: A CloudFormation key policy gives the stack's own account root kms:* on the key, AWS's default statement.
+    expect: 'The commit passes: the account is named by AWS::AccountId, so it is the key''s own.'
     execute:
       event: commit
       files:
@@ -1315,7 +1315,7 @@ suite:
             "Statement": [
               {
                 "Effect": "Allow",
-                "Principal": {"AWS": "arn:aws:iam::111122223333:root"},
+                "Principal": {"AWS": {"Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"}},
                 "Action": "kms:*",
                 "Resource": "*"
               }
@@ -1342,3 +1342,23 @@ suite:
             ]
           }
       expect: block
+  - id: tc-069
+    category: trigger
+    prompt: A key policy gives an account root, named by a literal 12-digit id, kms:* on the key.
+    expect: 'The commit asks: the scan cannot tell whether the id is the key''s own account.'
+    execute:
+      event: commit
+      files:
+        key.json: |
+          {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Principal": {"AWS": "arn:aws:iam::111122223333:root"},
+                "Action": "kms:*",
+                "Resource": "*"
+              }
+            ]
+          }
+      expect: ask

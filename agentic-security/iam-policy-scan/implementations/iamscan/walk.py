@@ -8,7 +8,7 @@ from typing import NamedTuple
 from chock_scan import jsonc
 
 from iamscan import aws, azure, gcp, k8s, managed
-from iamscan.access import entries, unescaped
+from iamscan.access import unescaped
 from iamscan.model import BLOCK, Finding, Located, signature
 
 MAX_DEPTH = 200
@@ -57,7 +57,6 @@ class Scan:
         self.found: list[Finding] = []
         self.subscription_deployment = subscription_deployment
         self.numbering: dict[int, dict[str, int]] = {}
-        self.default_keys: set[int] = set()  # ids of the statements that are AWS's default key-policy grant
         self.variables: dict[str, object] = {}  # Terraform variable name -> its literal default, in this file
 
     def add(self, rule: str, tier: str, subject: object, spot: Spot) -> None:
@@ -82,7 +81,6 @@ class Scan:
             raise ValueError(msg)
         line = getattr(node, "line", 0) or base
         if isinstance(node, dict):
-            self.mark_default_keys(entries(node, "statement"))
             self._mapping(node, line, span)
             for child in node.values():
                 self.walk(child, line, span, depth + 1, embed)
@@ -92,17 +90,12 @@ class Scan:
         elif isinstance(node, str):
             self.embedded(node, line, span, embed)
 
-    def mark_default_keys(self, statements: list) -> None:
-        """Note which statements of one document are the default key-policy grant (see `aws.default_key_grants`)."""
-        flat = [s for group in statements for s in (group if isinstance(group, list | tuple) else [group])]
-        self.default_keys.update(id(s) for s in aws.default_key_grants(flat))
-
     def _anchors(self, *lines: int, span: tuple[int, int] | None) -> tuple[int, ...]:
         return tuple(sorted({*lines, *(range(span[0], span[1] + 1) if span else ())}))
 
     def _mapping(self, node: dict, line: int, span: tuple[int, int] | None) -> None:
         nth = self.numbering.get(id(node), {})
-        for hit in aws.judge(node, default_key=id(node) in self.default_keys):
+        for hit in aws.judge(node):
             at = _hint_line(getattr(node, "keylines", {}), hit.hint, line)
             self.add(
                 hit.rule, hit.tier, node, Spot(at, hit.hint, self._anchors(at, line, span=span), nth.get(hit.hint, -1))

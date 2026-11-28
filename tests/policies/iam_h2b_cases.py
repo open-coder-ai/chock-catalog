@@ -143,7 +143,7 @@ KMS_DEFAULT = policy(
     }
 )  # fmt: skip
 
-#: id -> (path, text, head text or None, refused today). N12 stays refused without a waiver (R13-6d).
+#: id -> (path, text, head text or None, refused today). N07 asks (a literal account id cannot be checked) and N12 blocks without a waiver (R13-6d).
 CORRECT = {
     "N01": ("iam/read.json", policy(allow(["ec2:DescribeInstances", "s3:ListAllMyBuckets", "sts:GetCallerIdentity"])),
             None, False),
@@ -153,7 +153,7 @@ CORRECT = {
             '    actions = ["s3:GetObject"]\n    resources = ["${aws_s3_bucket.b.arn}/*"]\n  }\n}\n', None, False),
     "N05": ("iam/tls.json", TLS_DENY, None, False),
     "N06": ("iam/scp.json", SCP_DENY, None, False),
-    "N07": ("kms/key.json", KMS_DEFAULT, None, False),
+    "N07": ("kms/key.json", KMS_DEFAULT, None, True),
     "N08": ("iam/org.json", policy({"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject",
                                     "Resource": "arn:aws:s3:::b/*",
                                     "Condition": {"StringEquals": {"aws:PrincipalOrgID": "o-exampleorgid"}}}),

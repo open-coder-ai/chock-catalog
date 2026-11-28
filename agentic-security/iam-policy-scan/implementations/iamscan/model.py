@@ -39,6 +39,9 @@ RULES = {
     "iam-trust-cross-account": "Role trust of another account with no sts:ExternalId or aws:MultiFactorAuthPresent condition.",
     "azure-subscription-owner": "Owner or Contributor role assignment at subscription scope. Scope it to a resource group or resource.",
     "k8s-cluster-admin-binding": "Binding to the cluster-admin role. Bind a role that names the verbs and resources needed.",
+    "kms-key-root-literal": "A key policy gives an account root kms:* on the key (AWS's default statement), naming the "
+    "account by a literal id: this scan cannot tell whether it is the key's own account. Name it with "
+    "${AWS::AccountId} or data.aws_caller_identity, or have a person confirm it.",
     "gcp-basic-role": "GCP roles/owner or roles/editor bound to a member: a basic role covers nearly every service. "
     "Bind a predefined or custom role that names the permissions needed.",
     "azure-role-wildcard": "Azure role definition with Actions '*': whoever holds it can do anything the scope allows. "

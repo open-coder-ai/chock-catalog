@@ -3,11 +3,15 @@
   "kind": "curated",
   "as_of": "2026-11-15",
   "source": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html",
-  "note": "The statement AWS puts in a key's default policy: Allow, the account's own root, kms:* on '*'. It hands the key to IAM policies of that account, not to a principal. A principal other than the account root, any other action, a Condition and a document that names two accounts' roots this way are not this shape. `principal` patterns name the account in the group `account`.",
+  "note": "The statement AWS puts in a key's default policy: Allow, the account root, kms:* on '*'. It hands the key to IAM policies of the key's own account, not to a principal. A policy document does not say whose key it is, so a literal account id cannot be checked: `literal_principal` asks. Only a root named by a construct that means the document's own account is silent: `own_principal` patterns, matched whole against the principal's text (a CloudFormation Fn::Sub, Fn::Join with a Ref, or !Sub gives its text with ${AWS::AccountId}; a Terraform template gives ${data.aws_caller_identity.<name>.account_id}). A principal other than the account root, any other action or resource, and a Condition are not this shape. Shape confirmed against the source page as served on 2026-11-27 (the page's example is the same statement); the construct patterns are this catalog's, not the page's.",
   "action": "kms:*",
   "resource": "*",
-  "principal": [
-    "arn:[\\w-]+:iam::(?P<account>\\d{12}):root",
-    "(?P<account>\\d{12})"
+  "own_principal": [
+    "arn:(?:[\\w-]+|\\$\\{[\\w.:]+\\}):iam::\\$\\{(?:AWS::AccountId|data\\.aws_caller_identity\\.\\w+\\.account_id)\\}:root",
+    "\\$\\{(?:AWS::AccountId|data\\.aws_caller_identity\\.\\w+\\.account_id)\\}"
+  ],
+  "literal_principal": [
+    "arn:[\\w-]+:iam::\\d{12}:root",
+    "\\d{12}"
   ]
 }

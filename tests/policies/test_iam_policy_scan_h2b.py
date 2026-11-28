@@ -10,7 +10,7 @@ from policies.iamkit import IMPL, gate
 
 #: The counts the review's tables give for the gate before this change, and the ones this change is held to.
 CAUGHT_BEFORE, CAUGHT_AFTER, CATCH_TOTAL = 12, 24, 24
-BLOCKED_BEFORE, BLOCKED_AFTER, CORRECT_TOTAL = 2, 1, 26
+BLOCKED_BEFORE, BLOCKED_AFTER, CORRECT_TOTAL = 2, 2, 26
 
 
 @pytest.mark.parametrize("case", sorted(cases.CATCH))

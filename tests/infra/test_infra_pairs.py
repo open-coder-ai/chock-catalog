@@ -60,6 +60,7 @@ REFUSED_CORRECT = {
     ),
     "iam-policy-scan": frozenset(
         {
+            "N07",
             "N12",
         }
     ),
