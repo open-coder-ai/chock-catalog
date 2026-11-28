@@ -271,10 +271,14 @@ def test_a_commit_is_refused_and_a_person_s_waiver_lets_it_through(
     for marker in ("CLAUDECODE", "AI_AGENT", "CHOCK_AGENT_COMMIT"):
         monkeypatch.delenv(marker, raising=False)
     repo = scriptkit.init_repo(tmp_path / "r", {"README.txt": "x\n"})
-    scriptkit.write(repo, {"policy.json": '{"Effect": "Allow", "Action": ["*"], "Resource": "*"}\n'})
-    scriptkit.git(repo, "add", "policy.json")
+    scriptkit.write(repo, {"policy.sh": '{"Effect": "Allow", "Action": ["*"], "Resource": "*"}\n'})
+    scriptkit.git(repo, "add", "policy.sh")
     code, err = gatekit.judge(POLICY, repo, gatekit.COMMIT)
-    assert code == 1 and "policy.json" in err
+    assert code == 1 and "policy.sh" in err
     scriptkit.write(repo, {"policy.json": 'Action: ["*"]  # pragma: allowlist broad-privilege\n'})
-    scriptkit.git(repo, "add", "policy.json")
+    (repo / "policy.sh").write_text(
+        (repo / "policy.json").read_text(encoding="utf-8"), encoding="utf-8"
+    )  # this gate judges scripts
+    (repo / "policy.json").unlink()
+    scriptkit.git(repo, "add", "-A")
     assert gatekit.judge(POLICY, repo, gatekit.COMMIT)[0] == 0
