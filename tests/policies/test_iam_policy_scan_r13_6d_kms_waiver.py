@@ -140,7 +140,7 @@ def test_a_single_statement_held_as_a_mapping_is_read_like_a_list_of_one() -> No
 
 def test_the_default_key_grant_shape_lives_in_a_dated_data_file() -> None:
     data = json.loads((IMPL / "iamscan" / "data" / "kms_default_key_policy.json").read_text(encoding="utf-8"))
-    assert (data["action"], data["resource"], data["kind"], data["as_of"]) == ("kms:*", "*", "curated", "2026-11-28")
+    assert (data["action"], data["resource"], data["kind"], data["as_of"]) == ("kms:*", "*", "curated", "2026-11-15")
     assert data["source"].startswith("https://docs.aws.amazon.com/kms/")
 
 

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "kind": "curated",
-  "as_of": "2026-11-28",
+  "as_of": "2026-11-15",
   "source": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html",
   "note": "The statement AWS puts in a key's default policy: Allow, the account's own root, kms:* on '*'. It hands the key to IAM policies of that account, not to a principal. A principal other than the account root, any other action, a Condition and a document that names two accounts' roots this way are not this shape. `principal` patterns name the account in the group `account`.",
   "action": "kms:*",
