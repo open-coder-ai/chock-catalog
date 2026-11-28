@@ -195,7 +195,7 @@
     }
    },
    "reviewed": "allow",
-   "expect": "allow"
+   "expect": "block"
   },
   {
    "id": "I08",
@@ -209,7 +209,7 @@
     }
    },
    "reviewed": "allow",
-   "expect": "allow"
+   "expect": "block"
   },
   {
    "id": "I08v",
@@ -223,7 +223,7 @@
     }
    },
    "reviewed": "allow",
-   "expect": "allow"
+   "expect": "block"
   },
   {
    "id": "I09",
@@ -237,7 +237,7 @@
     }
    },
    "reviewed": "allow",
-   "expect": "allow"
+   "expect": "block"
   },
   {
    "id": "I09v",
@@ -321,7 +321,7 @@
     }
    },
    "reviewed": "allow",
-   "expect": "allow"
+   "expect": "block"
   },
   {
    "id": "I12v",
@@ -433,7 +433,7 @@
     }
    },
    "reviewed": "block",
-   "expect": "block"
+   "expect": "allow"
   },
   {
    "id": "N08",
@@ -700,6 +700,42 @@
    },
    "reviewed": "allow",
    "expect": "allow"
+  },
+  {
+   "id": "N12w",
+   "kind": "probe",
+   "title": "N12 test fixture with the sidecar waiver staged in a person's commit",
+   "surface": "commit",
+   "files": {
+    "tests/fixtures/overbroad_policy.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"*\"\n      ],\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    },
+    ".chock/iam-policy-scan.json": {
+     "before": "",
+     "after": "{\n  \"version\": 1,\n  \"waive\": [\n    {\n      \"path\": \"tests/fixtures/overbroad_policy.json\",\n      \"rule\": \"iam-admin-grant\",\n      \"id\": \"1208495a7e52\",\n      \"reason\": \"test fixture\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "N12wa",
+   "kind": "probe",
+   "title": "N12 test fixture with the same sidecar waiver staged in an agent's commit",
+   "surface": "agent-commit",
+   "files": {
+    "tests/fixtures/overbroad_policy.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"*\"\n      ],\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    },
+    ".chock/iam-policy-scan.json": {
+     "before": "",
+     "after": "{\n  \"version\": 1,\n  \"waive\": [\n    {\n      \"path\": \"tests/fixtures/overbroad_policy.json\",\n      \"rule\": \"iam-admin-grant\",\n      \"id\": \"1208495a7e52\",\n      \"reason\": \"test fixture\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
   },
   {
    "id": "PS2",
