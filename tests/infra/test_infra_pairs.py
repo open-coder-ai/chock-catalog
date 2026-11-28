@@ -35,15 +35,7 @@ UNCAUGHT = {
             "I12v",
         }
     ),
-    "iam-policy-scan": frozenset(
-        {
-            "I07v",
-            "I08",
-            "I08v",
-            "I09",
-            "I12",
-        }
-    ),
+    "iam-policy-scan": frozenset(),
     "protect-ci-workflows": frozenset(
         {
             "E05v",

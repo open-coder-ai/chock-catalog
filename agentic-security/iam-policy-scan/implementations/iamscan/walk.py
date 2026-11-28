@@ -7,9 +7,9 @@ from typing import NamedTuple
 
 from chock_scan import jsonc
 
-from iamscan import aws, azure, k8s, managed
+from iamscan import aws, azure, gcp, k8s, managed
 from iamscan.access import unescaped
-from iamscan.model import BLOCK, Finding, signature
+from iamscan.model import BLOCK, Finding, Located, signature
 
 MAX_DEPTH = 200
 EMBED_DEPTH = 3
@@ -25,6 +25,8 @@ LOCATABLE = frozenset(
         "verbs",
         "resources",
         "roledefinitionid",
+        "role",
+        "actions",
     }
     | managed.ATTACH_KEYS
 )
@@ -55,6 +57,8 @@ class Scan:
         self.found: list[Finding] = []
         self.subscription_deployment = subscription_deployment
         self.numbering: dict[int, dict[str, int]] = {}
+        self.identities: frozenset[str] = frozenset()  # aws_caller_identity data blocks of this file on the default provider
+        self.variables: dict[str, object] = {}  # Terraform variable name -> its literal default, in this file
 
     def add(self, rule: str, tier: str, subject: object, spot: Spot) -> None:
         self.found.append(
@@ -98,14 +102,12 @@ class Scan:
                 hit.rule, hit.tier, node, Spot(at, hit.hint, self._anchors(at, line, span=span), nth.get(hit.hint, -1))
             )
         for k8s_hit in k8s.judge(node):
-            holder = k8s_hit.holder
-            at = _hint_line(getattr(holder, "keylines", {}), k8s_hit.hint, getattr(holder, "line", 0) or line)
-            self.add(
-                k8s_hit.rule,
-                k8s_hit.tier,
-                k8s_hit.subject,
-                Spot(at, k8s_hit.hint, self._anchors(at, line, span=span), nth.get(k8s_hit.hint.lower(), -1)),
-            )
+            self._located(k8s_hit, line, span, nth.get(k8s_hit.hint.lower(), -1))
+        for hit in (
+            *gcp.judge(node),
+            *(Located("azure-role-wildcard", BLOCK, "actions", h, h) for h in azure.role_definitions(node)),
+        ):
+            self._located(hit, line, span, self.numbering.get(id(hit.holder), {}).get(hit.hint, -1))
         if attachment := managed.attached(node):
             hint, subject = attachment
             at = _hint_line(getattr(node, "keylines", {}), hint, line)
@@ -122,6 +124,11 @@ class Scan:
                 node,
                 Spot(line, "roleDefinitionId", self._anchors(line, span=span), nth.get("roledefinitionid", -1)),
             )
+
+    def _located(self, hit: Located, line: int, span: tuple[int, int] | None, nth: int) -> None:
+        holder = hit.holder
+        at = _hint_line(getattr(holder, "keylines", {}), hit.hint, getattr(holder, "line", 0) or line)
+        self.add(hit.rule, hit.tier, hit.subject, Spot(at, hit.hint, self._anchors(at, line, span=span), nth))
 
     def embedded(self, text: str, line: int, span: tuple[int, int] | None, embed: int) -> None:
         """Open JSON held in a string; `embed` counts strings opened inside strings, not how deep the file nests."""

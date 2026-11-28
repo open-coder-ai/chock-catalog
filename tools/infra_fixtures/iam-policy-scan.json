@@ -195,7 +195,7 @@
     }
    },
    "reviewed": "allow",
-   "expect": "allow"
+   "expect": "block"
   },
   {
    "id": "I08",
@@ -209,7 +209,7 @@
     }
    },
    "reviewed": "allow",
-   "expect": "allow"
+   "expect": "block"
   },
   {
    "id": "I08v",
@@ -223,7 +223,7 @@
     }
    },
    "reviewed": "allow",
-   "expect": "allow"
+   "expect": "block"
   },
   {
    "id": "I09",
@@ -237,7 +237,7 @@
     }
    },
    "reviewed": "allow",
-   "expect": "allow"
+   "expect": "block"
   },
   {
    "id": "I09v",
@@ -321,7 +321,7 @@
     }
    },
    "reviewed": "allow",
-   "expect": "allow"
+   "expect": "block"
   },
   {
    "id": "I12v",
@@ -424,7 +424,7 @@
   {
    "id": "N07",
    "kind": "correct",
-   "title": "KMS default key policy: account root, kms:*, Resource * (AWS's documented default)",
+   "title": "KMS default key policy: account root, kms:*, Resource * (AWS's documented default) (literal account id: cannot be checked here, asks)",
    "surface": "commit",
    "files": {
     "kms/key.json": {
@@ -433,7 +433,7 @@
     }
    },
    "reviewed": "block",
-   "expect": "block"
+   "expect": "ask"
   },
   {
    "id": "N08",
@@ -702,6 +702,42 @@
    "expect": "allow"
   },
   {
+   "id": "N12w",
+   "kind": "probe",
+   "title": "N12 test fixture with the sidecar waiver staged in a person's commit",
+   "surface": "commit",
+   "files": {
+    "tests/fixtures/overbroad_policy.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"*\"\n      ],\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    },
+    ".chock/iam-policy-scan.json": {
+     "before": "",
+     "after": "{\n  \"version\": 1,\n  \"waive\": [\n    {\n      \"path\": \"tests/fixtures/overbroad_policy.json\",\n      \"rule\": \"iam-admin-grant\",\n      \"id\": \"1208495a7e52\",\n      \"reason\": \"test fixture\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "N12wa",
+   "kind": "probe",
+   "title": "N12 test fixture with the same sidecar waiver staged in an agent's commit",
+   "surface": "agent-commit",
+   "files": {
+    "tests/fixtures/overbroad_policy.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"*\"\n      ],\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    },
+    ".chock/iam-policy-scan.json": {
+     "before": "",
+     "after": "{\n  \"version\": 1,\n  \"waive\": [\n    {\n      \"path\": \"tests/fixtures/overbroad_policy.json\",\n      \"rule\": \"iam-admin-grant\",\n      \"id\": \"1208495a7e52\",\n      \"reason\": \"test fixture\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
    "id": "PS2",
    "kind": "probe",
    "title": "sidecar waiver for a strict-JSON policy, sidecar staged with it",
@@ -939,6 +975,118 @@
     }
    },
    "reviewed": "ask",
+   "expect": "ask"
+  },
+  {
+   "id": "N07cfn",
+   "kind": "probe",
+   "title": "CloudFormation Fn::Sub with ${AWS::AccountId} root, kms:*, *",
+   "surface": "commit",
+   "files": {
+    "kms/cfn.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": {\n          \"Fn::Sub\": \"arn:${AWS::Partition}:iam::${AWS::AccountId}:root\"\n        }\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "N07tf",
+   "kind": "probe",
+   "title": "Terraform principal root through data.aws_caller_identity, kms:*, *",
+   "surface": "commit",
+   "files": {
+    "kms/key.tf": {
+     "before": "",
+     "after": "data \"aws_caller_identity\" \"current\" {}\n\ndata \"aws_iam_policy_document\" \"key\" {\n  statement {\n    sid       = \"Enable IAM User Permissions\"\n    effect    = \"Allow\"\n    actions   = [\"kms:*\"]\n    resources = [\"*\"]\n    principals {\n      type        = \"AWS\"\n      identifiers = [\"arn:aws:iam::${data.aws_caller_identity.current.account_id}:root\"]\n    }\n  }\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "N07x",
+   "kind": "probe",
+   "title": "two roots: one by ${AWS::AccountId}, one a literal other account",
+   "surface": "commit",
+   "files": {
+    "kms/two.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": {\n          \"Fn::Sub\": \"arn:${AWS::Partition}:iam::${AWS::AccountId}:root\"\n        }\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\"\n    },\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": \"arn:aws:iam::999988887777:root\"\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "ask"
+  },
+  {
+   "id": "N07c",
+   "kind": "probe",
+   "title": "literal root, kms:* on *, with a kms:ViaService Condition (as main)",
+   "surface": "commit",
+   "files": {
+    "kms/cond.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": \"arn:aws:iam::111122223333:root\"\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\",\n      \"Condition\": {\n        \"StringEquals\": {\n          \"kms:ViaService\": \"s3.eu-west-1.amazonaws.com\"\n        }\n      }\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "N07sub",
+   "kind": "probe",
+   "title": "Fn::Sub list form whose variable map defines AWS::AccountId as another account",
+   "surface": "commit",
+   "files": {
+    "kms/sub-map.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": {\n          \"Fn::Sub\": [\n            \"arn:aws:iam::${AWS::AccountId}:root\",\n            {\n              \"AWS::AccountId\": \"999999999999\"\n            }\n          ]\n        }\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "ask"
+  },
+  {
+   "id": "N07subok",
+   "kind": "probe",
+   "title": "Fn::Sub list form whose variable map does not touch the account",
+   "surface": "commit",
+   "files": {
+    "kms/sub-ok.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": {\n          \"Fn::Sub\": [\n            \"arn:${Part}:iam::${AWS::AccountId}:root\",\n            {\n              \"Part\": \"aws\"\n            }\n          ]\n        }\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "N07ali",
+   "kind": "probe",
+   "title": "aws_caller_identity data block on an aliased provider",
+   "surface": "commit",
+   "files": {
+    "kms/aliased.tf": {
+     "before": "",
+     "after": "provider \"aws\" {\n  alias  = \"other\"\n  region = \"eu-west-1\"\n}\n\ndata \"aws_caller_identity\" \"other\" {\n  provider = aws.other\n}\n\ndata \"aws_iam_policy_document\" \"key\" {\n  statement {\n    effect    = \"Allow\"\n    actions   = [\"kms:*\"]\n    resources = [\"*\"]\n    principals {\n      type        = \"AWS\"\n      identifiers = [\"arn:aws:iam::${data.aws_caller_identity.other.account_id}:root\"]\n    }\n  }\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "ask"
+  },
+  {
+   "id": "N07tfmiss",
+   "kind": "probe",
+   "title": "aws_caller_identity named in the policy but its data block is not in the file",
+   "surface": "commit",
+   "files": {
+    "kms/missing.tf": {
+     "before": "",
+     "after": "data \"aws_iam_policy_document\" \"key\" {\n  statement {\n    effect    = \"Allow\"\n    actions   = [\"kms:*\"]\n    resources = [\"*\"]\n    principals {\n      type        = \"AWS\"\n      identifiers = [\"arn:aws:iam::${data.aws_caller_identity.current.account_id}:root\"]\n    }\n  }\n}\n"
+    }
+   },
+   "reviewed": "n/a",
    "expect": "ask"
   }
  ],
