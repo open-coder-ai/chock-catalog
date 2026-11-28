@@ -9,15 +9,27 @@ import pytest
 UNCAUGHT = {
     "block-wildcard-iam": frozenset(
         {
+            "I01",
             "I01v",
             "I02",
             "I02v",
+            "I03",
+            "I03v",
             "I04",
             "I04v",
             "I05",
             "I05v",
+            "I06",
             "I06v",
+            "I07",
+            "I07v",
+            "I08",
+            "I08v",
             "I09",
+            "I09v",
+            "I10",
+            "I10v",
+            "I11",
             "I11v",
             "I12",
             "I12v",
@@ -55,17 +67,7 @@ UNCAUGHT = {
 
 #: Correct work the policy blocks or asks about. A fix flips `expect` to allow and drops the id here.
 REFUSED_CORRECT = {
-    "block-wildcard-iam": frozenset(
-        {
-            "N05",
-            "N06",
-            "N07",
-            "N08",
-            "N12",
-            "N18",
-            "N22",
-        }
-    ),
+    "block-wildcard-iam": frozenset(),
     "iam-policy-scan": frozenset(
         {
             "N07",
