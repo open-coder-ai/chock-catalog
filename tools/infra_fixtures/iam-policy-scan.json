@@ -424,7 +424,7 @@
   {
    "id": "N07",
    "kind": "correct",
-   "title": "KMS default key policy: account root, kms:*, Resource * (AWS's documented default)",
+   "title": "KMS default key policy: account root, kms:*, Resource * (AWS's documented default) (literal account id: cannot be checked here, asks)",
    "surface": "commit",
    "files": {
     "kms/key.json": {
@@ -433,7 +433,7 @@
     }
    },
    "reviewed": "block",
-   "expect": "allow"
+   "expect": "ask"
   },
   {
    "id": "N08",
@@ -976,6 +976,62 @@
    },
    "reviewed": "ask",
    "expect": "ask"
+  },
+  {
+   "id": "N07cfn",
+   "kind": "probe",
+   "title": "CloudFormation Fn::Sub with ${AWS::AccountId} root, kms:*, *",
+   "surface": "commit",
+   "files": {
+    "kms/cfn.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": {\n          \"Fn::Sub\": \"arn:${AWS::Partition}:iam::${AWS::AccountId}:root\"\n        }\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "N07tf",
+   "kind": "probe",
+   "title": "Terraform principal root through data.aws_caller_identity, kms:*, *",
+   "surface": "commit",
+   "files": {
+    "kms/key.tf": {
+     "before": "",
+     "after": "data \"aws_caller_identity\" \"current\" {}\n\ndata \"aws_iam_policy_document\" \"key\" {\n  statement {\n    sid       = \"Enable IAM User Permissions\"\n    effect    = \"Allow\"\n    actions   = [\"kms:*\"]\n    resources = [\"*\"]\n    principals {\n      type        = \"AWS\"\n      identifiers = [\"arn:aws:iam::${data.aws_caller_identity.current.account_id}:root\"]\n    }\n  }\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "N07x",
+   "kind": "probe",
+   "title": "two roots: one by ${AWS::AccountId}, one a literal other account",
+   "surface": "commit",
+   "files": {
+    "kms/two.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": {\n          \"Fn::Sub\": \"arn:${AWS::Partition}:iam::${AWS::AccountId}:root\"\n        }\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\"\n    },\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": \"arn:aws:iam::999988887777:root\"\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "ask"
+  },
+  {
+   "id": "N07c",
+   "kind": "probe",
+   "title": "literal root, kms:* on *, with a kms:ViaService Condition (as main)",
+   "surface": "commit",
+   "files": {
+    "kms/cond.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": \"arn:aws:iam::111122223333:root\"\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\",\n      \"Condition\": {\n        \"StringEquals\": {\n          \"kms:ViaService\": \"s3.eu-west-1.amazonaws.com\"\n        }\n      }\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
   }
  ],
  "unrebuilt": [
