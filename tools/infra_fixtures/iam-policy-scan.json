@@ -1032,6 +1032,62 @@
    },
    "reviewed": "n/a",
    "expect": "block"
+  },
+  {
+   "id": "N07sub",
+   "kind": "probe",
+   "title": "Fn::Sub list form whose variable map defines AWS::AccountId as another account",
+   "surface": "commit",
+   "files": {
+    "kms/sub-map.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": {\n          \"Fn::Sub\": [\n            \"arn:aws:iam::${AWS::AccountId}:root\",\n            {\n              \"AWS::AccountId\": \"999999999999\"\n            }\n          ]\n        }\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "ask"
+  },
+  {
+   "id": "N07subok",
+   "kind": "probe",
+   "title": "Fn::Sub list form whose variable map does not touch the account",
+   "surface": "commit",
+   "files": {
+    "kms/sub-ok.json": {
+     "before": "",
+     "after": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"AWS\": {\n          \"Fn::Sub\": [\n            \"arn:${Part}:iam::${AWS::AccountId}:root\",\n            {\n              \"Part\": \"aws\"\n            }\n          ]\n        }\n      },\n      \"Action\": \"kms:*\",\n      \"Resource\": \"*\"\n    }\n  ]\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "N07ali",
+   "kind": "probe",
+   "title": "aws_caller_identity data block on an aliased provider",
+   "surface": "commit",
+   "files": {
+    "kms/aliased.tf": {
+     "before": "",
+     "after": "provider \"aws\" {\n  alias  = \"other\"\n  region = \"eu-west-1\"\n}\n\ndata \"aws_caller_identity\" \"other\" {\n  provider = aws.other\n}\n\ndata \"aws_iam_policy_document\" \"key\" {\n  statement {\n    effect    = \"Allow\"\n    actions   = [\"kms:*\"]\n    resources = [\"*\"]\n    principals {\n      type        = \"AWS\"\n      identifiers = [\"arn:aws:iam::${data.aws_caller_identity.other.account_id}:root\"]\n    }\n  }\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "ask"
+  },
+  {
+   "id": "N07tfmiss",
+   "kind": "probe",
+   "title": "aws_caller_identity named in the policy but its data block is not in the file",
+   "surface": "commit",
+   "files": {
+    "kms/missing.tf": {
+     "before": "",
+     "after": "data \"aws_iam_policy_document\" \"key\" {\n  statement {\n    effect    = \"Allow\"\n    actions   = [\"kms:*\"]\n    resources = [\"*\"]\n    principals {\n      type        = \"AWS\"\n      identifiers = [\"arn:aws:iam::${data.aws_caller_identity.current.account_id}:root\"]\n    }\n  }\n}\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "ask"
   }
  ],
  "unrebuilt": [
