@@ -13,6 +13,7 @@ from iamscan.aws import judge
 from iamscan.model import BLOCK
 from iamscan.walk import Scan, Spot
 
+CALLER_IDENTITY = re.compile(r"\$\{data\.aws_caller_identity\.(\w+)\.account_id\}")
 VARIABLE = re.compile(r"\bvar\.(\w+)\b(?![\w.\[(-])")
 JSONENCODE = re.compile(r"\bjsonencode\s*\(")
 TRY_FACTOR = (
@@ -39,6 +40,11 @@ def scan_block(root: hcl.Block, scan_: Scan, *, nested: bool = True) -> None:
     """
     blocks = list(hcl.walk(root) if nested else root.blocks)
     scan_.variables = _defaults(blocks)
+    scan_.identities = frozenset(
+        b.labels[1]
+        for b in blocks
+        if (b.type, b.labels[:1]) == ("data", ("aws_caller_identity",)) and len(b.labels) == 2 and not b.attr("provider")  # noqa: PLR2004
+    )
     for attr in root.attributes:
         _attribute(_resolved(attr, scan_), scan_)
     for block in blocks:
@@ -159,7 +165,7 @@ def _statement(block: hcl.Block, scan_: Scan) -> dict:
     statement = {RENAMED[a.key]: _plain(a.value) for a in attrs if a.key in RENAMED}
     statement["Effect"] = next((_plain(a.value) for a in attrs if a.key == "effect"), "Allow")
     for name, label in (("principals", "Principal"), ("not_principals", "NotPrincipal")):
-        grouped = [_principal(b) for b in block.children(name)]
+        grouped = [_principal(b, scan_) for b in block.children(name)]
         if grouped:
             statement[label] = {k: v for g in grouped for k, v in g.items()}
     conditions = [c for c in block.children("condition") if all(c.attr(k) for k in ("test", "variable", "values"))]
@@ -174,12 +180,12 @@ def _judge(block: hcl.Block, statement: dict, line: int, scan_: Scan) -> None:
         scan_.add(hit.rule, hit.tier, statement, Spot(at, hit.hint, (at, block.line, line)))
 
 
-def _principal(block: hcl.Block) -> dict:
+def _principal(block: hcl.Block, scan_: Scan) -> dict:
     ids = block.attr("identifiers")
-    return {_text(block, "type") or "AWS": _identifiers(ids) if ids else []}
+    return {_text(block, "type") or "AWS": _identifiers(ids, scan_) if ids else []}
 
 
-def _identifiers(ids: hcl.Attribute) -> object:
+def _identifiers(ids: hcl.Attribute, scan_: Scan) -> object:
     """The identifiers as `_plain` reads them, except that a template string is kept as its text: `${...}` and all.
 
     Only a list of quoted strings is read that way, element by element; anything else computed stays empty.
@@ -187,8 +193,13 @@ def _identifiers(ids: hcl.Attribute) -> object:
     value = ids.value
     quoted = QUOTED_LITERAL.findall(ids.expr)
     if isinstance(value, tuple) and len(quoted) == len(value):
-        return [q if v is hcl.COMPUTED else _plain(v) for v, q in zip(value, quoted, strict=True)]
+        return [_identity(q, scan_) if v is hcl.COMPUTED else _plain(v) for v, q in zip(value, quoted, strict=True)]
     return _plain(value)
+
+
+def _identity(template: str, scan_: Scan) -> str:
+    """A template string with each `data.aws_caller_identity.<name>` the file does not settle marked unverified."""
+    return CALLER_IDENTITY.sub(lambda m: m.group() if m.group(1) in scan_.identities else f"${{UNVERIFIED:{m.group(1)}}}", template)
 
 
 def _text(block: hcl.Block, key: str) -> str:

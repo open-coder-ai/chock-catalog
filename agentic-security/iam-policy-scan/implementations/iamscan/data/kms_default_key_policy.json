@@ -3,7 +3,7 @@
   "kind": "curated",
   "as_of": "2026-11-15",
   "source": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html",
-  "note": "The statement AWS puts in a key's default policy: Allow, the account root, kms:* on '*'. It hands the key to IAM policies of the key's own account, not to a principal. A policy document does not say whose key it is, so a literal account id cannot be checked: `literal_principal` asks. Only a root named by a construct that means the document's own account is silent: `own_principal` patterns, matched whole against the principal's text (a CloudFormation Fn::Sub, Fn::Join with a Ref, or !Sub gives its text with ${AWS::AccountId}; a Terraform template gives ${data.aws_caller_identity.<name>.account_id}). A principal other than the account root, any other action or resource, and a Condition are not this shape. Shape confirmed against the source page as served on 2026-11-27 (the page's example is the same statement); the construct patterns are this catalog's, not the page's.",
+  "note": "The statement AWS puts in a key's default policy: Allow, the account root, kms:* on '*'. It hands the key to IAM policies of the key's own account, not to a principal. A policy document does not say whose key it is, so a literal account id cannot be checked: `literal_principal` asks. Only a root named by a construct that means the document's own account is silent: `own_principal` patterns, matched whole against the principal's text (a CloudFormation Fn::Sub, Fn::Join with a Ref, or !Sub gives its text with ${AWS::AccountId}; a Terraform template gives ${data.aws_caller_identity.<name>.account_id}). A Fn::Sub list form is read with its variable map applied, so a map that defines the account makes it a literal. A Terraform aws_caller_identity names the own account only when the same file holds that data block with no `provider` argument; otherwise (`unchecked_principal`, the reference rewritten to ${UNVERIFIED:<name>}) it asks like a literal id. A principal other than the account root, any other action or resource, and a Condition are not this shape. Shape confirmed against the source page as served on 2026-11-27 (the page's example is the same statement); the construct patterns are this catalog's, not the page's.",
   "action": "kms:*",
   "resource": "*",
   "own_principal": [
@@ -13,5 +13,9 @@
   "literal_principal": [
     "arn:[\\w-]+:iam::\\d{12}:root",
     "\\d{12}"
+  ],
+  "unchecked_principal": [
+    "arn:(?:[\\w-]+|\\$\\{[\\w.:]+\\}):iam::\\$\\{UNVERIFIED:\\w+\\}:root",
+    "\\$\\{UNVERIFIED:\\w+\\}"
   ]
 }

@@ -58,7 +58,7 @@ def terraform(identifier: str, actions: str = '["kms:*"]') -> str:
 
 
 def test_a_terraform_root_through_aws_caller_identity_is_silent() -> None:
-    assert rules("key.tf", terraform(f'"{TF_ROOT}"')) == []
+    assert rules("key.tf", 'data "aws_caller_identity" "current" {}\n\n' + terraform(f'"{TF_ROOT}"')) == []
 
 
 def test_a_terraform_root_by_literal_id_asks() -> None:
@@ -167,3 +167,61 @@ def test_the_data_file_names_the_shape_its_source_and_the_check_it_did_not_make(
     assert "2026-11-27" in data["note"]
     assert data["own_principal"]
     assert data["literal_principal"]
+
+
+def test_a_sub_list_form_whose_map_leaves_the_account_alone_is_silent() -> None:
+    sub = {"Fn::Sub": ["arn:${Part}:iam::${AWS::AccountId}:root", {"Part": "aws"}]}
+    assert verdicts(root(sub)) == []
+    assert verdicts(root({"Fn::Sub": [SUB]})) == []
+    assert verdicts(root({"Fn::Sub": [SUB, {}]})) == []
+
+
+@pytest.mark.parametrize("given", ["999999999999", "123456789012"])
+def test_a_sub_list_form_whose_map_defines_the_account_asks_like_a_literal(given: str) -> None:
+    sub = {"Fn::Sub": ["arn:aws:iam::${AWS::AccountId}:root", {"AWS::AccountId": given}]}
+    assert verdicts(root(sub)) == [("kms-key-root-literal", ASK)]
+
+
+@pytest.mark.parametrize("given", [{"Ref": "Acct"}, 5, {"Fn::GetAtt": "a.b"}, "${AWS::AccountId}x", "other"])
+def test_a_sub_list_form_whose_map_defines_the_account_as_anything_else_is_refused(given: object) -> None:
+    sub = {"Fn::Sub": ["arn:aws:iam::${AWS::AccountId}:root", {"AWS::AccountId": given}]}
+    assert verdicts(root(sub)) == [("iam-service-wildcard", BLOCK)]
+
+
+def test_a_sub_list_form_with_a_map_that_is_not_a_mapping_is_read_as_if_it_had_none() -> None:
+    assert verdicts(root({"Fn::Sub": [SUB, "x"]})) == []
+    assert verdicts(root({"Fn::Sub": [SUB, {}, {}]})) == []
+    assert verdicts(root({"Fn::Sub": []})) == [("iam-service-wildcard", BLOCK)]
+
+
+ALIASED = (
+    'provider "aws" {\n  alias = "other"\n}\n\ndata "aws_caller_identity" "other" {\n  provider = aws.other\n}\n\n'
+)
+CURRENT = 'data "aws_caller_identity" "current" {}\n\n'
+
+
+def with_identity(data_blocks: str, name: str) -> str:
+    return data_blocks + terraform(f'"arn:aws:iam::${{data.aws_caller_identity.{name}.account_id}}:root"')
+
+
+def test_an_unaliased_caller_identity_in_the_same_file_is_the_own_account() -> None:
+    assert rules("key.tf", with_identity(CURRENT, "current")) == []
+
+
+def test_a_caller_identity_on_another_provider_asks() -> None:
+    assert rules("key.tf", with_identity(ALIASED, "other")) == [("kms-key-root-literal", ASK)]
+
+
+def test_a_caller_identity_whose_data_block_is_not_in_the_file_asks() -> None:
+    assert rules("key.tf", with_identity("", "current")) == [("kms-key-root-literal", ASK)]
+
+
+def test_only_the_named_identity_counts_when_the_file_holds_both() -> None:
+    assert rules("key.tf", with_identity(CURRENT + ALIASED, "current")) == []
+    assert rules("key.tf", with_identity(CURRENT + ALIASED, "other")) == [("kms-key-root-literal", ASK)]
+
+
+def test_a_caller_identity_data_block_with_no_name_does_not_count() -> None:
+    assert rules("key.tf", with_identity('data "aws_caller_identity" {}\n\n', "current")) == [
+        ("kms-key-root-literal", ASK)
+    ]

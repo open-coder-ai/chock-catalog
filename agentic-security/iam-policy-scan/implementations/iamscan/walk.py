@@ -57,6 +57,7 @@ class Scan:
         self.found: list[Finding] = []
         self.subscription_deployment = subscription_deployment
         self.numbering: dict[int, dict[str, int]] = {}
+        self.identities: frozenset[str] = frozenset()  # aws_caller_identity data blocks of this file on the default provider
         self.variables: dict[str, object] = {}  # Terraform variable name -> its literal default, in this file
 
     def add(self, rule: str, tier: str, subject: object, spot: Spot) -> None:

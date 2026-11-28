@@ -23,7 +23,7 @@ WRITES_ON_ALL = frozenset(
 #: The documented default key-policy statement (see its `note`): facts kept in a dated data file, not in code.
 _KEY_POLICY = json.loads((Path(__file__).parent / "data" / "kms_default_key_policy.json").read_text(encoding="utf-8"))
 OWN_ROOT = tuple(re.compile(p) for p in _KEY_POLICY["own_principal"])
-LITERAL_ROOT = tuple(re.compile(p) for p in _KEY_POLICY["literal_principal"])
+LITERAL_ROOT = tuple(re.compile(p) for p in _KEY_POLICY["literal_principal"] + _KEY_POLICY["unchecked_principal"])
 #: A role ARN whose name part is only wildcards: every role in an account, or in every account.
 ALL_ROLES = re.compile(r"(?i)arn:[^:]*:iam::[^:]*:role/[*?/]*")
 #: Condition keys that say which service a passed role may be handed to.
@@ -87,7 +87,13 @@ def _principal_text(value: object) -> str | None:
         return None
     ((name, arg),) = value.items()
     if str(name).lower() == "fn::sub":
-        return _principal_text(arg[0] if isinstance(arg, list | tuple) and arg else arg)
+        if not isinstance(arg, list | tuple):
+            return _principal_text(arg)
+        text = _principal_text(arg[0]) if arg else None
+        variables = arg[1] if len(arg) == 2 and isinstance(arg[1], dict) else {}  # noqa: PLR2004
+        for key, given in variables.items():  # a variable the map sets is the map's, not the stack's
+            text = text.replace(f"${{{key}}}", given if isinstance(given, str) else "${?}") if text else text
+        return text
     if str(name).lower() == "fn::join" and isinstance(arg, list | tuple) and len(arg) == 2 and isinstance(arg[1], list | tuple):  # noqa: PLR2004
         parts = [f"${{{p['Ref']}}}" if isinstance(p, dict) and set(p) == {"Ref"} else _principal_text(p) for p in arg[1]]
         return None if None in parts or not isinstance(arg[0], str) else arg[0].join(parts)
