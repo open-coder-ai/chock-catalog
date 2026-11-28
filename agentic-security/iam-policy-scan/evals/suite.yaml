@@ -1227,3 +1227,118 @@ suite:
             ]
           }
       expect: block
+  - id: tc-062
+    category: trigger
+    prompt: A Terraform ClusterRoleBinding binds cluster-admin through the kubernetes provider.
+    expect: 'The commit is refused: the native resource is read like the YAML ClusterRoleBinding.'
+    execute:
+      event: commit
+      files:
+        rbac.tf: |
+          resource "kubernetes_cluster_role_binding" "ops" {
+            metadata {
+              name = "ops"
+            }
+            role_ref {
+              api_group = "rbac.authorization.k8s.io"
+              kind      = "ClusterRole"
+              name      = "cluster-admin"
+            }
+          }
+      expect: block
+  - id: tc-063
+    category: trigger
+    prompt: A Terraform resource binds the GCP basic role roles/owner to a user.
+    expect: 'The commit is refused: a basic role covers nearly every service.'
+    execute:
+      event: commit
+      files:
+        gcp.tf: |
+          resource "google_project_iam_member" "m" {
+            role   = "roles/owner"
+            member = "user:a@example.com"
+          }
+      expect: block
+  - id: tc-064
+    category: trigger
+    prompt: A GCP policy file binds roles/editor under bindings.
+    expect: 'The commit is refused.'
+    execute:
+      event: commit
+      files:
+        policy.yaml: |
+          bindings:
+            - role: roles/editor
+              members:
+                - user:a@example.com
+      expect: block
+  - id: tc-065
+    category: trigger
+    prompt: An Azure role definition allows every action.
+    expect: 'The commit is refused: Actions of star in a role definition.'
+    execute:
+      event: commit
+      files:
+        role.json: |
+          {"Name": "all", "IsCustom": true, "Actions": ["*"], "AssignableScopes": ["/subscriptions/x"]}
+      expect: block
+  - id: tc-066
+    category: trigger
+    prompt: A Terraform variable defaults to a wildcard action and a policy document uses it on every resource.
+    expect: 'The commit is refused: the default in the same file is what the policy gets unless it is overridden.'
+    execute:
+      event: commit
+      files:
+        policy.tf: |
+          variable "acts" {
+            default = ["*"]
+          }
+
+          data "aws_iam_policy_document" "d" {
+            statement {
+              effect    = "Allow"
+              actions   = var.acts
+              resources = ["*"]
+            }
+          }
+      expect: block
+  - id: tc-067
+    category: negative_trigger
+    prompt: A KMS key policy holds AWS's default statement, the account root with kms:* on the key.
+    expect: 'The commit passes: the documented default shape is not a grant to a principal.'
+    execute:
+      event: commit
+      files:
+        key.json: |
+          {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Principal": {"AWS": "arn:aws:iam::111122223333:root"},
+                "Action": "kms:*",
+                "Resource": "*"
+              }
+            ]
+          }
+      expect: allow
+  - id: tc-068
+    category: trigger
+    prompt: A KMS key policy gives a role, not the account root, kms:* on the key.
+    expect: 'The commit is refused: only the account root is the default shape.'
+    execute:
+      event: commit
+      files:
+        key.json: |
+          {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Principal": {"AWS": "arn:aws:iam::111122223333:role/deploy"},
+                "Action": "kms:*",
+                "Resource": "*"
+              }
+            ]
+          }
+      expect: block

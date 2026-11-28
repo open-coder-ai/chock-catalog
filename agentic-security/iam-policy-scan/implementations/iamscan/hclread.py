@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from collections.abc import Iterator
 
 from chock_scan import hcl, jsonc
 
-from iamscan import azure, managed
-from iamscan.aws import judge
+from iamscan import azure, gcp, k8s, managed
+from iamscan.aws import default_key_grants, judge
 from iamscan.model import BLOCK
 from iamscan.walk import Scan, Spot
 
+VARIABLE = re.compile(r"\bvar\.(\w+)\b(?![\w.\[(-])")
 JSONENCODE = re.compile(r"\bjsonencode\s*\(")
 TRY_FACTOR = (
     8  # an expression's calls are parsed for at most this many times its length, so `)))` cannot stall the hook
@@ -35,24 +37,101 @@ def scan_block(root: hcl.Block, scan_: Scan, *, nested: bool = True) -> None:
     `nested` is False for the JSON syntax, where a value that can be read as blocks is also an attribute of its
     parent: the parent's attributes already hold what the nested blocks repeat.
     """
+    blocks = list(hcl.walk(root) if nested else root.blocks)
+    scan_.variables = _defaults(blocks)
     for attr in root.attributes:
-        _attribute(attr, scan_)
-    for block in hcl.walk(root) if nested else root.blocks:
+        _attribute(_resolved(attr, scan_), scan_)
+    for block in blocks:
         _block(block, scan_)
         for attr in block.attributes:
-            _attribute(attr, scan_)
+            _attribute(_resolved(attr, scan_), scan_)
+
+
+def _defaults(blocks: list[hcl.Block]) -> dict[str, str]:
+    """Each variable of the file with a literal string (or list of strings) default, as the expression's own text."""
+    found = {}
+    for block in blocks:
+        default = block.attr("default") if block.type == "variable" and len(block.labels) == 1 else None
+        if default and _strings(default.value):
+            found[block.labels[0]] = default.expr.strip()
+    return found
+
+
+def _strings(value: object) -> bool:
+    return isinstance(value, str) or (isinstance(value, tuple) and all(isinstance(v, str) for v in value))
+
+
+def _resolved(attr: hcl.Attribute, scan_: Scan) -> hcl.Attribute:
+    """The attribute with each `var.name` that has a literal default in this file read as that default.
+
+    A variable set elsewhere (another file, tfvars, the command line) is unknown, so it stays computed.
+    """
+    if not scan_.variables or "var." not in attr.expr:
+        return attr
+    expr = VARIABLE.sub(lambda m: scan_.variables.get(m.group(1), m.group()), attr.expr)
+    if expr == attr.expr:
+        return attr
+    try:
+        value = hcl.parse(f"x = {expr}\n").attributes[0].value
+    except (hcl.HclError, IndexError):
+        return attr
+    return dataclasses.replace(attr, expr=expr, value=value)
 
 
 def _block(block: hcl.Block, scan_: Scan) -> None:
     _attached(block, scan_)
-    if block.type == "data" and block.labels[:1] == POLICY_DOCUMENT:
-        for child in block.blocks:
-            for statement in _statements(child):
-                _judge(statement, block.line, scan_)
-    elif block.type == "resource" and block.labels[:1] == ("azurerm_role_assignment",):
+    kind, name = block.type, block.labels[0] if block.labels else ""
+    if kind == "data" and name in POLICY_DOCUMENT:
+        built = [(s, _statement(s, scan_)) for child in block.blocks for s in _statements(child)]
+        own = {id(d) for d in default_key_grants([d for _, d in built])}
+        for statement, built_statement in built:
+            _judge(statement, built_statement, block.line, scan_, default_key=id(built_statement) in own)
+    elif kind == "resource" and name == "azurerm_role_assignment":
         attrs = {a.key: (a.expr, a.value) for a in block.attributes}
         if azure.terraform_assignment(attrs):
             scan_.add("azure-subscription-owner", BLOCK, attrs, Spot(block.line, "role_definition_name", (block.line,)))
+    elif kind == "resource" and name == "azurerm_role_definition":
+        _role_definition(block, scan_)
+    elif kind == "resource" and name in k8s.TERRAFORM_BINDINGS:
+        _k8s_binding(block, scan_)
+    elif (kind == "resource" and gcp.TERRAFORM_BINDING.fullmatch(name)) or (kind == "data" and name == gcp.TERRAFORM_POLICY):
+        for binding in block.children("binding") if kind == "data" else [block]:
+            _gcp_binding(binding, scan_)
+
+
+def _role_definition(block: hcl.Block, scan_: Scan) -> None:
+    """An azurerm_role_definition with `actions = ["*"]` in a `permissions` block."""
+    for permissions in block.children("permissions"):
+        actions = permissions.attr("actions")
+        if actions and azure.terraform_definition(list(actions.value) if isinstance(actions.value, tuple) else []):
+            scan_.add("azure-role-wildcard", BLOCK, [_attrs_of(permissions)], Spot(actions.line, "actions", (actions.line,)))
+
+
+def _attrs_of(block: hcl.Block) -> list[object]:
+    """What a block says, for an id: its attributes' literal values by key."""
+    return [{a.key: _plain(a.value) for a in block.attributes}]
+
+
+def _k8s_binding(block: hcl.Block, scan_: Scan) -> None:
+    """kubernetes_cluster_role_binding and kubernetes_role_binding whose `role_ref` is cluster-admin."""
+    for ref in block.children("role_ref"):
+        named = ref.attr("name")
+        if named and isinstance(named.value, str) and k8s.names_cluster_admin([named.value]):
+            subjects = [_attrs_of(b) for b in block.children("subject")]
+            scan_.add(
+                "k8s-cluster-admin-binding",
+                k8s.TERRAFORM_BINDINGS[block.labels[0]],
+                [block.labels[0], named.value, subjects],
+                Spot(named.line, "cluster-admin", (named.line, block.line)),
+            )
+
+
+def _gcp_binding(block: hcl.Block, scan_: Scan) -> None:
+    """A resource or `binding` block whose `role` is roles/owner or roles/editor."""
+    role = block.attr("role")
+    if role and gcp.basic(role.value):
+        members = [_plain(a.value) for a in block.attributes if a.key in ("member", "members")]
+        scan_.add("gcp-basic-role", BLOCK, ["role", role.value, members], Spot(role.line, "role", (role.line, block.line)))
 
 
 def _attached(block: hcl.Block, scan_: Scan) -> None:
@@ -75,9 +154,11 @@ def _statements(child: hcl.Block) -> list[hcl.Block]:
     return []
 
 
-def _judge(block: hcl.Block, line: int, scan_: Scan) -> None:
-    statement = {RENAMED[a.key]: _plain(a.value) for a in block.attributes if a.key in RENAMED}
-    statement["Effect"] = next((_plain(a.value) for a in block.attributes if a.key == "effect"), "Allow")
+def _statement(block: hcl.Block, scan_: Scan) -> dict:
+    """A `statement` block as the policy statement it spells; a `var.x` with a literal default in this file is read."""
+    attrs = [_resolved(a, scan_) for a in block.attributes]
+    statement = {RENAMED[a.key]: _plain(a.value) for a in attrs if a.key in RENAMED}
+    statement["Effect"] = next((_plain(a.value) for a in attrs if a.key == "effect"), "Allow")
     for name, label in (("principals", "Principal"), ("not_principals", "NotPrincipal")):
         grouped = [_principal(b) for b in block.children(name)]
         if grouped:
@@ -85,7 +166,11 @@ def _judge(block: hcl.Block, line: int, scan_: Scan) -> None:
     conditions = [c for c in block.children("condition") if all(c.attr(k) for k in ("test", "variable", "values"))]
     if conditions:
         statement["Condition"] = {_text(c, "test"): {_text(c, "variable"): _values(c)} for c in conditions}
-    for hit in judge(statement):
+    return statement
+
+
+def _judge(block: hcl.Block, statement: dict, line: int, scan_: Scan, *, default_key: bool = False) -> None:
+    for hit in judge(statement, default_key=default_key):
         at = next((a.line for a in block.attributes if RENAMED.get(a.key, "").lower() == hit.hint), block.line)
         scan_.add(hit.rule, hit.tier, statement, Spot(at, hit.hint, (at, block.line, line)))
 

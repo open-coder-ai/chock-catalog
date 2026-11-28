@@ -5,8 +5,19 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
+from typing import NamedTuple
 
 BLOCK, ASK = "block", "ask"
+
+
+class Located(NamedTuple):
+    """A finding a reader reports before it has a place: the rule, the key it is about, what its id is taken from, and the mapping whose keys carry that key's line."""
+
+    rule: str
+    tier: str
+    hint: str
+    subject: object
+    holder: dict
 
 #: rule id -> what is wrong and what to do instead; a rule's tier is chosen where it fires.
 RULES = {
@@ -28,6 +39,10 @@ RULES = {
     "iam-trust-cross-account": "Role trust of another account with no sts:ExternalId or aws:MultiFactorAuthPresent condition.",
     "azure-subscription-owner": "Owner or Contributor role assignment at subscription scope. Scope it to a resource group or resource.",
     "k8s-cluster-admin-binding": "Binding to the cluster-admin role. Bind a role that names the verbs and resources needed.",
+    "gcp-basic-role": "GCP roles/owner or roles/editor bound to a member: a basic role covers nearly every service. "
+    "Bind a predefined or custom role that names the permissions needed.",
+    "azure-role-wildcard": "Azure role definition with Actions '*': whoever holds it can do anything the scope allows. "
+    "Name the provider actions the role needs.",
     "k8s-rbac-wildcard": "RBAC rule with a wildcard verb, resource or apiGroup. Name them.",
     "iam-duplicate-key": "A key a policy is read by is given twice; loaders keep different ones. Give it once.",
     "iam-unreadable": "Cannot be read with certainty, so cannot be judged. Write it in plain JSON, YAML or HCL.",

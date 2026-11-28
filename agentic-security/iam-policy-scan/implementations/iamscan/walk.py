@@ -7,9 +7,9 @@ from typing import NamedTuple
 
 from chock_scan import jsonc
 
-from iamscan import aws, azure, k8s, managed
-from iamscan.access import unescaped
-from iamscan.model import BLOCK, Finding, signature
+from iamscan import aws, azure, gcp, k8s, managed
+from iamscan.access import entries, unescaped
+from iamscan.model import BLOCK, Finding, Located, signature
 
 MAX_DEPTH = 200
 EMBED_DEPTH = 3
@@ -25,6 +25,8 @@ LOCATABLE = frozenset(
         "verbs",
         "resources",
         "roledefinitionid",
+        "role",
+        "actions",
     }
     | managed.ATTACH_KEYS
 )
@@ -55,6 +57,8 @@ class Scan:
         self.found: list[Finding] = []
         self.subscription_deployment = subscription_deployment
         self.numbering: dict[int, dict[str, int]] = {}
+        self.default_keys: set[int] = set()  # ids of the statements that are AWS's default key-policy grant
+        self.variables: dict[str, object] = {}  # Terraform variable name -> its literal default, in this file
 
     def add(self, rule: str, tier: str, subject: object, spot: Spot) -> None:
         self.found.append(
@@ -78,6 +82,7 @@ class Scan:
             raise ValueError(msg)
         line = getattr(node, "line", 0) or base
         if isinstance(node, dict):
+            self.mark_default_keys(entries(node, "statement"))
             self._mapping(node, line, span)
             for child in node.values():
                 self.walk(child, line, span, depth + 1, embed)
@@ -87,25 +92,28 @@ class Scan:
         elif isinstance(node, str):
             self.embedded(node, line, span, embed)
 
+    def mark_default_keys(self, statements: list) -> None:
+        """Note which statements of one document are the default key-policy grant (see `aws.default_key_grants`)."""
+        flat = [s for group in statements for s in (group if isinstance(group, list | tuple) else [group])]
+        self.default_keys.update(id(s) for s in aws.default_key_grants(flat))
+
     def _anchors(self, *lines: int, span: tuple[int, int] | None) -> tuple[int, ...]:
         return tuple(sorted({*lines, *(range(span[0], span[1] + 1) if span else ())}))
 
     def _mapping(self, node: dict, line: int, span: tuple[int, int] | None) -> None:
         nth = self.numbering.get(id(node), {})
-        for hit in aws.judge(node):
+        for hit in aws.judge(node, default_key=id(node) in self.default_keys):
             at = _hint_line(getattr(node, "keylines", {}), hit.hint, line)
             self.add(
                 hit.rule, hit.tier, node, Spot(at, hit.hint, self._anchors(at, line, span=span), nth.get(hit.hint, -1))
             )
         for k8s_hit in k8s.judge(node):
-            holder = k8s_hit.holder
-            at = _hint_line(getattr(holder, "keylines", {}), k8s_hit.hint, getattr(holder, "line", 0) or line)
-            self.add(
-                k8s_hit.rule,
-                k8s_hit.tier,
-                k8s_hit.subject,
-                Spot(at, k8s_hit.hint, self._anchors(at, line, span=span), nth.get(k8s_hit.hint.lower(), -1)),
-            )
+            self._located(k8s_hit, line, span, nth.get(k8s_hit.hint.lower(), -1))
+        for hit in (
+            *gcp.judge(node),
+            *(Located("azure-role-wildcard", BLOCK, "actions", h, h) for h in azure.role_definitions(node)),
+        ):
+            self._located(hit, line, span, self.numbering.get(id(hit.holder), {}).get(hit.hint, -1))
         if attachment := managed.attached(node):
             hint, subject = attachment
             at = _hint_line(getattr(node, "keylines", {}), hint, line)
@@ -122,6 +130,11 @@ class Scan:
                 node,
                 Spot(line, "roleDefinitionId", self._anchors(line, span=span), nth.get("roledefinitionid", -1)),
             )
+
+    def _located(self, hit: Located, line: int, span: tuple[int, int] | None, nth: int) -> None:
+        holder = hit.holder
+        at = _hint_line(getattr(holder, "keylines", {}), hit.hint, getattr(holder, "line", 0) or line)
+        self.add(hit.rule, hit.tier, hit.subject, Spot(at, hit.hint, self._anchors(at, line, span=span), nth))
 
     def embedded(self, text: str, line: int, span: tuple[int, int] | None, embed: int) -> None:
         """Open JSON held in a string; `embed` counts strings opened inside strings, not how deep the file nests."""

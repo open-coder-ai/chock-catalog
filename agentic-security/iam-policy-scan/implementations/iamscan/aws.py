@@ -20,6 +20,9 @@ READ_VERBS = ("get", "list", "describe", "head", "view", "lookup", "search", "ba
 WRITES_ON_ALL = frozenset(
     json.loads((Path(__file__).parent / "data" / "writes_on_all.json").read_text(encoding="utf-8"))["actions"]
 )
+#: The documented default key-policy statement (see its `note`): facts kept in a dated data file, not in code.
+_KEY_POLICY = json.loads((Path(__file__).parent / "data" / "kms_default_key_policy.json").read_text(encoding="utf-8"))
+KEY_ROOT = tuple(re.compile(p) for p in _KEY_POLICY["principal"])
 #: A role ARN whose name part is only wildcards: every role in an account, or in every account.
 ALL_ROLES = re.compile(r"(?i)arn:[^:]*:iam::[^:]*:role/[*?/]*")
 #: Condition keys that say which service a passed role may be handed to.
@@ -75,9 +78,36 @@ def is_statement(node: dict) -> bool:
     return bool(entries(node, "effect"))
 
 
-def judge(statement: dict) -> list[Hit]:
-    """The broad grants one statement makes; a Deny, and a statement with no Effect, make none."""
-    if not is_statement(statement) or is_deny(statement):
+def default_key_grants(statements: list) -> list[dict]:
+    """The statements of one document that are AWS's default key-policy grant, when they name one account's root.
+
+    Two accounts' roots granted `kms:*` in one document cannot be told apart from a grant to a foreign account, so
+    none of them is the default.
+    """
+    shaped = [(s, a) for s in statements if isinstance(s, dict) and (a := _key_root_account(s))]
+    return [s for s, _ in shaped] if len({a for _, a in shaped}) == 1 else []
+
+
+def _key_root_account(statement: dict) -> str | None:
+    """The account whose root is the only principal of an Allow of `kms:*` on `*` and nothing else, else None."""
+    if not is_statement(statement) or entries(statement, "condition") or any(k.lower() in INVERTED for k in statement):
+        return None
+    wanted = {"effect": "allow", "action": _KEY_POLICY["action"], "resource": _KEY_POLICY["resource"]}
+    if any([s.lower() for s in strings_of(statement, name)] != [want] for name, want in wanted.items()):
+        return None
+    principals = entries(statement, "principal")
+    if len(principals) != 1 or not isinstance(principals[0], dict) or len(principals[0]) != 1:
+        return None
+    ((key, value),) = principals[0].items()
+    named = literals(value)
+    if str(key).lower() != "aws" or len(named) != 1:
+        return None
+    return next((m.group("account") for r in KEY_ROOT if (m := r.fullmatch(named[0].strip()))), None)
+
+
+def judge(statement: dict, *, default_key: bool = False) -> list[Hit]:
+    """The broad grants one statement makes; a Deny, a statement with no Effect and the default key grant make none."""
+    if default_key or not is_statement(statement) or is_deny(statement):
         return []
     hits = [Hit("iam-allow-inverted", BLOCK, name) for name in INVERTED if any(k.lower() == name for k in statement)]
     return [*hits, *_actions(statement), *_principals(statement)]
