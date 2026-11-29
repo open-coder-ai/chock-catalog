@@ -20,6 +20,11 @@ DEV_GLOBS = tuple(
         "globs"
     ]
 )
+#: Capabilities a dev-only service may add with a warning (data/debug-caps.json); a missing or broken table raises
+#: and the runner refuses.
+DEBUG_CAPS = frozenset(
+    json.loads((Path(__file__).resolve().parent / "data" / "debug-caps.json").read_text(encoding="utf-8"))["caps"]
+)
 TRUTHY = frozenset({"true", "yes", "on", "1"})
 BAD_CAPS = frozenset({"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE"})
 UNCONFINED = re.compile(r"(?:seccomp|apparmor|systempaths)\s*[:=]\s*unconfined|label\s*[:=]\s*disable", re.IGNORECASE)
@@ -130,7 +135,7 @@ class Service:
     def hit(self, rule: str, row: Entry, why: str, *, lowers: bool = False) -> Hit:
         """A hit keyed without the service name, so a rename does not re-fire what the file already held.
 
-        `lowers` marks a published port or a capability, which a dev-only service only warns about.
+        `lowers` marks a published port or a debugging capability, which a dev-only service only warns about.
         """
         detail = f"{'.'.join(map(str, row.path))}={row.value}"
         return Hit(rule, row.line, detail, f"service {self.name}: {why}", lowers and self.dev)
@@ -153,7 +158,9 @@ class Service:
         if row.path == ("privileged",) and value.lower() in TRUTHY:
             yield self.hit("cm-privileged-caps", row, "privileged: true")
         elif head == "cap_add" and value.upper().removeprefix("CAP_") in BAD_CAPS:
-            yield self.hit("cm-privileged-caps", row, f"cap_add {value}", lowers=True)
+            yield self.hit(
+                "cm-privileged-caps", row, f"cap_add {value}", lowers=value.upper().removeprefix("CAP_") in DEBUG_CAPS
+            )
         elif head == "security_opt" and UNCONFINED.search(value):
             yield self.hit("cm-privileged-caps", row, f"security_opt {value}")
         elif head == "devices" and row.path[-1] in (row.path[1], "source"):

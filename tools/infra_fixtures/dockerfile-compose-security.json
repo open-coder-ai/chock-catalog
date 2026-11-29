@@ -1418,10 +1418,10 @@
   {
    "id": "S18p",
    "kind": "correct",
-   "title": "dev-only override: tag-pinned postgres published on 5432 (no secret)",
+   "title": "dev-only compose.dev.yaml: tag-pinned postgres published on 5432 (no secret)",
    "surface": "commit",
    "files": {
-    "compose.override.yaml": {
+    "compose.dev.yaml": {
      "before": "",
      "after": "services:\n  db:\n    image: postgres:16.4\n    ports:\n      - \"5432:5432\"\n"
     }
@@ -1596,6 +1596,90 @@
    },
    "reviewed": "n/a",
    "expect": "block"
+  },
+  {
+   "id": "S18o",
+   "kind": "catch",
+   "title": "docker-compose.override.yml publishes 0.0.0.0:5432: merged by every `up`, not dev-only",
+   "surface": "commit",
+   "files": {
+    "docker-compose.override.yml": {
+     "before": "",
+     "after": "services:\n  db:\n    image: postgres:16.4\n    ports:\n      - \"0.0.0.0:5432:5432\"\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "ask"
+  },
+  {
+   "id": "S18q",
+   "kind": "catch",
+   "title": "compose.override.yaml publishes a DB port: refused as on main",
+   "surface": "commit",
+   "files": {
+    "compose.override.yaml": {
+     "before": "",
+     "after": "services:\n  db:\n    image: postgres:16.4\n    ports:\n      - \"5432:5432\"\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "ask"
+  },
+  {
+   "id": "S29w",
+   "kind": "catch",
+   "title": "profiled service with cap_add SYS_ADMIN",
+   "surface": "commit",
+   "files": {
+    "compose.debug.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    profiles: [debug]\n    cap_add:\n      - SYS_ADMIN\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29x",
+   "kind": "catch",
+   "title": "dev file with cap_add ALL",
+   "surface": "commit",
+   "files": {
+    "compose.dev.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    cap_add:\n      - ALL\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29y",
+   "kind": "catch",
+   "title": "profiled service with cap_add NET_ADMIN and SYS_PTRACE: the first refuses",
+   "surface": "commit",
+   "files": {
+    "compose.debug.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    profiles: [debug]\n    cap_add:\n      - SYS_PTRACE\n      - NET_ADMIN\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29z",
+   "kind": "probe",
+   "title": "profiled service with cap_add SYS_MODULE, a cap the policy does not name",
+   "surface": "commit",
+   "files": {
+    "compose.debug.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    profiles: [debug]\n    cap_add:\n      - SYS_MODULE\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
   }
  ],
  "unrebuilt": []

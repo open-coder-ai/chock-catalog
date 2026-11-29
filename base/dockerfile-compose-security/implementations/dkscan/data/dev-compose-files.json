@@ -6,10 +6,8 @@
     "compose-multiple-files": "https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/",
     "infra-review": "open-coder-ai/org-plan:witness/reviews/2026-11-15-policy-hardening/REVIEW-infra.md case S18"
   },
-  "note": "Compose file names, lower case, that start only in development (fnmatch globs on the file name). A published DB port or a bad cap_add in such a file warns instead of refusing.",
+  "note": "Compose file names, lower case, used only when named with -f (fnmatch globs on the file name). A published DB port or a debugging cap_add in such a file warns instead of refusing. compose.override and docker-compose.override are not listed: `docker compose up` merges them by default, so they run on every up.",
   "globs": [
-    "compose.override.y*ml",
-    "docker-compose.override.y*ml",
     "compose.dev.y*ml",
     "docker-compose.dev.y*ml"
   ]
