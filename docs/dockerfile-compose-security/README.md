@@ -48,7 +48,7 @@ chock add dockerfile-compose-security
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiI0M2QxNDQ1NDRiYjEzZWFhYTJmYjg1NjE0MWVhYjA0YjAyNzVlN2Y4In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiZG9ja2VyZmlsZS1jb21wb3NlLXNlY3VyaXR5IiwidmVyc2lvbiI6IjAuNC4wIiwic2hhMjU2IjoiNzlhMDA2MmE2ZjExYzc4MmFkYjhmNTZhNDVlZjljNWRmODZjYjMyZjRlZDU0NjljNjc5MzdhMGQ3ZWY1YzQ3NCJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIyMzRhZmEzNDJlM2I4NWQ1N2E0ZjM3ZTMzOTA1NmI4NDQ2MGViZTAzIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiZG9ja2VyZmlsZS1jb21wb3NlLXNlY3VyaXR5IiwidmVyc2lvbiI6IjAuNC4wIiwic2hhMjU2IjoiMmU5NmMxNjMzZDg0NTZhYzM2YmY0MGRiY2Q0ZTgwMWQ4OTk3NmZmOGRlMWVjMTJkYzhlMzI5YTMzOGJmODVhMCJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
