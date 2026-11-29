@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import io
+from unittest import mock
+
 import pytest
 from policies import scriptkit
 
@@ -33,3 +36,14 @@ def test_an_action_is_one_a_workflow_calls_with_uses_dot_slash() -> None:
         ".github/actions/x@v1/action.yml",
         ".github/actions/x@v1/action.yaml",
     }
+
+
+def test_a_git_that_cannot_run_reads_as_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(GATE.subprocess, "run", mock.Mock(side_effect=OSError))
+    assert GATE.git("/nonexistent", "status") == ""
+
+
+def test_a_judged_write_that_drives_no_ci_passes(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = '{"event": "tool_use", "repo_root": "/nonexistent", "writes": {"src/app.py": "x = 1\\n"}}'
+    monkeypatch.setattr(GATE.sys, "stdin", io.StringIO(payload))
+    assert GATE.main() == 0
