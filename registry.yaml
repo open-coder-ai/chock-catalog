@@ -808,15 +808,15 @@ policies:
     a script makes, an existing hard link.'
 - id: protect-ci-workflows
   path: base/protect-ci-workflows
-  version: 0.2.8
+  version: 0.3.0
   artifact: rule
   enforcement: advise
   status: production
   mandatory: false
   mechanism: shell guard that refuses + script gate that asks at an agent's write and an agent's commit
   enforces: best-effort (pre-tool-use, once hooks are installed; fails open if the hook crashes)
-  eval_cases: 71
-  eval_executed: 71
+  eval_cases: 75
+  eval_executed: 75
   label:
     claude-code: {"keyword": "ask", "says": "refuses a matched shell command before it runs. Asks on an agent's file writes. It refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
     cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point"}
@@ -825,11 +825,10 @@ policies:
     devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'Asks a person before an agent weakens the checks that review its work. Shell guard refuses
-    writes to .github/workflows/, .github/actions/, .github/dependabot.y*ml (redirect, rm/mv/tee/sed
-    -i/yq -i/sponge/ curl -o, git checkout/apply, patch, cmdlets); reads and `chock sync` pass. Edit/Write
-    and an agent''s commit ask before a change to CI, hook or bot config (GitLab, Jenkins, CircleCI,
-    CODEOWNERS, husky, more). Not judged: deletions, empty writes, non-GitHub CI paths in the shell,
-    a patch not readable by path, a path set outside the command; plugin installs ship no gate.'
+    writes to CI files (GitHub workflows, actions, dependabot, GitLab, Jenkinsfile, CircleCI, more);
+    reads and `chock sync` pass. Edit/Write and an agent''s commit ask for files that drive CI: root
+    workflows, called actions, included GitLab YAML, hook and bot config. Not judged: Makefile and script
+    drivers, `gh` routes, empty writes, a patch not readable by path; plugin installs ship no gate.'
 - id: protect-commit-privacy
   path: base/protect-commit-privacy
   version: 0.2.7
@@ -1254,7 +1253,7 @@ policies:
     agent steps on untrusted text. Misses: step outputs, composite internals, custom runner labels.'
 - id: dockerfile-compose-security
   path: base/dockerfile-compose-security
-  version: 0.2.2
+  version: 0.3.0
   artifact: rule
   enforcement: block
   status: production
@@ -1269,18 +1268,18 @@ policies:
     codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
-    misses: "digest pinning (a version tag passes), build args overriding defaults, commands in variables, aliases or $'' quoting, bake and k8s files, extends or include, other file names, a moved file."
+    misses: "digest pinning, build args overriding defaults, ADD of an ARG with no default, commands in variables, aliases or $'' quoting, bake and k8s files, extends or include, other file names, a self-added profiles:."
   description: 'Blocks (some rules ask) when a change to a Dockerfile, Containerfile or compose file
-    adds: a base image with no tag, a floating tag (latest, stable, edge, lts) or an unresolvable ARG;
-    a final stage running as root; TLS or signature checks off; secret ENV/ARG/environment literals;
-    COPY of key or .env files; remote ADD without checksum; fetch piped to a shell; RUN --security=insecure;
-    chmod 777 or setuid; sudo, sshd, chpasswd; unpinned git clone; ONBUILD RUN; compose privileged,
-    broad cap_add, unconfined profiles, devices, host namespaces, runtime socket or host-root mounts,
-    DB ports on every interface. A one-line form goes to block-fetch-exec-in-files, block-unpinned-agent-components
-    or agentic-code-security only where that gate is installed and reads the file; scan-secrets lines
-    always. Misses: digest pinning (a version tag passes), build args overriding defaults, commands
-    in variables, aliases or $'''' quoting, bake and k8s files, extends or include, other file names,
-    a moved file. Friction, not a boundary.'
+    adds: an untagged, floating or unresolvable base image; a root final stage; TLS or signature checks
+    off; secret ENV/ARG/environment literals; COPY of key or .env files; remote ADD without checksum
+    (an ARG default URL too); fetch piped to a shell; RUN --security=insecure; chmod 777 or setuid;
+    sudo, sshd, chpasswd; unpinned git clone; ONBUILD RUN; compose privileged, broad cap_add, unconfined
+    profiles, devices, host namespaces, runtime socket or host-root mounts, DB ports on every interface
+    (a service with profiles: or in a compose.dev file is only noted for a port or cap_add SYS_PTRACE).
+    A one-line form goes to a sibling gate only where it is installed; scan-secrets lines always. Misses:
+    digest pinning, build args overriding defaults, ADD of an ARG with no default, commands in variables,
+    aliases or $'''' quoting, bake and k8s files, extends or include, other file names, a self-added
+    profiles:. Friction, not a boundary.'
 - id: lockfile-integrity
   path: base/lockfile-integrity
   version: 0.0.3

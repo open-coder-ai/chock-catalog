@@ -2,19 +2,23 @@
 # fmt: off
 "exec" "$(command -v python3 || command -v python)" "$0" "$@"
 # fmt: on
-# Refuse shell commands that write to CI/CD workflow config; reads and tool-driven writes pass.
-# Best effort and coarse: a write must target a workflow, composite action or dependabot file (redirect, writer verb, in-place edit, git checkout/restore, cmdlets).
+# Refuse shell commands that write to CI/CD config; reads and tool-driven writes pass.
+# Best effort and coarse: a write must target a GitHub workflow, action or dependabot file, or another CI file in ci-paths.json (redirect, writer verb, in-place edit, git checkout/restore, cmdlets).
 
+import json
 import os
 import re
 import shlex
 import sys
 from collections.abc import Callable
+from pathlib import Path
 
 from chock_shellparse import Cmd, commands, flags_of, git_parts, operands, writes_files
 
 PROTECTED = (".github/workflows", ".github/actions", ".github/dependabot.yml", ".github/dependabot.yaml")
-REASON = "shell write touching {path} (CI/CD workflow config) is refused -- an agent must not weaken the automated checks that review its own work. Ask the person to make the change from their own shell."
+# The other CI files the gate asks about (GitLab, Jenkins, CircleCI and the rest), from the data file the gate reads.
+OTHER_CI = re.compile(json.loads((Path(__file__).parent / "data" / "ci-paths.json").read_text(encoding="utf-8"))["anywhere"])
+REASON = "shell write touching {path} (CI/CD config) is refused -- an agent must not weaken the automated checks that review its own work. Ask the person to make the change from their own shell."
 NEW_BRANCH = frozenset(("-b", "-B", "--orphan"))
 CODE_FLAGS = frozenset(("-c", "-e", "--eval", "-ne"))
 INTERPRETERS = ("python", "perl", "ruby", "node", "php")
@@ -58,7 +62,9 @@ def hit(path: str, cwd: str = "") -> bool:
     """Whether a path, read from `cwd`, is protected, or is the `.github` folder that holds the protected ones (a dependency's own, under node_modules, is not)."""
     normal = fold(join(cwd, path))
     segments = normal.rstrip("/").split("/")
-    return any(part in normal for part in PROTECTED) or (segments[-1] == ".github" and "node_modules" not in segments)
+    if any(part in normal for part in PROTECTED) or (segments[-1] == ".github" and "node_modules" not in segments):
+        return True
+    return "node_modules" not in segments and bool(OTHER_CI.search(normal))
 
 
 def shown(path: str) -> str:

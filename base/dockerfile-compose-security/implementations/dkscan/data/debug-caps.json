@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "kind": "curated",
+  "as_of": "2026-11-15",
+  "source": {
+    "capabilities-7": "https://man7.org/linux/man-pages/man7/capabilities.7.html",
+    "infra-review": "open-coder-ai/org-plan:witness/reviews/2026-11-15-policy-hardening/REVIEW-infra.md case S29"
+  },
+  "note": "Capabilities a dev-only compose service may add with a warning, not a refusal: they attach a debugger and grant no host access by themselves. Any other cap_add the policy refuses stays refused.",
+  "caps": [
+    "SYS_PTRACE"
+  ]
+}

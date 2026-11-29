@@ -67,13 +67,24 @@ def _spec(case: dict) -> dict[str, Any]:
     spec["head_files"] = {p: t["before"] for p, t in files.items() if t.get("before")}
     spec["files"] = {p: t["after"] for p, t in files.items() if t.get("after") is not None}
     spec["repo_files"] = case.get("repo_files", {})
+    spec["delete"] = sorted(p for p, t in files.items() if t.get("removed"))
     return spec
+
+
+def _prepare(repo: Path, spec: dict[str, Any]) -> None:
+    """The engine's repository for the case, then each path a case marks `removed` deleted in the change, so git reports a move as a rename."""
+    prepare(repo, spec)
+    if spec.get("delete"):
+        git(repo, "rm", "-q", "-f", "--", *spec["delete"])
+
+
+execute.prepare = _prepare  # the engine's replay prepares each case through this
 
 
 def _ci(repo: Path, policy_dir: Path, spec: dict[str, Any]) -> tuple[str, str]:
     """Commit the change in the throwaway repository and judge it as CI does, against HEAD~1."""
     gate_spec, _ = execute.resolve_gate(policy_dir, ROOT)
-    prepare(repo, spec)
+    _prepare(repo, spec)
     execute._install_script(repo, policy_dir, gate_spec)
     git(repo, "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "change")
     gate_path = repo / "gate.json"

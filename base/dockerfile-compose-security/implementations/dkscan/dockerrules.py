@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable, Iterator
 from pathlib import PurePosixPath
 
-from dkscan import cmdrules, secrets, shellrules, stages
+from dkscan import cmdrules, images, secrets, shellrules, stages
 from dkscan.dockerfile import Instr, split_flags
 from dkscan.rules import Ctx, Hit
 
@@ -48,17 +48,13 @@ def env_arg(instr: Instr) -> Iterator[Hit]:
     )
     seen = secrets.scanned(instr.raw)
     for name, value in pairs:
-        if (
-            secrets.is_secret_name(name)
-            and secrets.is_literal(value)
-            and not secrets.left_to_scan_secrets(value, seen)
-        ):
+        if secrets.is_secret_name(name) and secrets.is_literal(value) and not secrets.left_to_scan_secrets(value, seen):
             yield Hit(
                 "dk-secret-arg-env", instr.line, f"{instr.keyword} {name}", f"{instr.keyword} {name} holds a literal"
             )
 
 
-def copy_add(instr: Instr, ctx: Ctx) -> Iterator[Hit]:
+def copy_add(instr: Instr, ctx: Ctx, scope: dict[str, str | None] | None = None) -> Iterator[Hit]:
     sources = _sources(instr)
     for source in sources:
         if _secret_path(source):
@@ -78,14 +74,17 @@ def copy_add(instr: Instr, ctx: Ctx) -> Iterator[Hit]:
     if why := cmdrules.mode_why(instr.flags.get("chmod", "")):
         yield Hit("dk-chmod-setuid", instr.line, f"{instr.keyword} --chmod", f"{instr.keyword} --chmod {why}")
     if instr.keyword == "ADD":
-        yield from _add_remote(instr, sources, ctx)
+        yield from _add_remote(instr, sources, ctx, scope)
 
 
-def _add_remote(instr: Instr, sources: list[str], ctx: Ctx) -> Iterator[Hit]:
+def _add_remote(instr: Instr, sources: list[str], ctx: Ctx, scope: dict[str, str | None] | None) -> Iterator[Hit]:
+    """A remote ADD source with no checksum; a `$VAR` source is judged on its default, as FROM's image is."""
     if "checksum" in instr.flags:
         return
     covered = ctx.fetch_exec_reads(instr.raw[0])
     for source in sources:
+        if scope is not None and "$" in source:
+            source = images.substitute(source, scope) or source  # noqa: PLW2901 -- no default: left as written
         if not REMOTE.match(source) or (covered and HTTP.match(source)):
             continue
         if not GIT_SOURCE.search(source):
@@ -113,14 +112,14 @@ def onbuild(instr: Instr, ctx: Ctx) -> Iterator[Hit]:
         yield from shellrules.run_hits(instr._replace(flags=flags, body_at=body_at), ctx)
 
 
-def instruction_hits(instr: Instr, ctx: Ctx) -> Iterator[Hit]:
-    """Every per-instruction finding (stage-aware FROM and USER rules live in stages)."""
+def instruction_hits(instr: Instr, ctx: Ctx, scope: dict[str, str | None] | None = None) -> Iterator[Hit]:
+    """Every per-instruction finding (stage-aware FROM and USER rules live in stages); `scope` is the variables at an ADD."""
     handlers: dict[str, Callable[[], Iterator[Hit]]] = {
         "RUN": lambda: shellrules.run_hits(instr, ctx),
         "ENV": lambda: _env_like(instr, ctx),
         "ARG": lambda: _env_like(instr, ctx),
         "COPY": lambda: copy_add(instr, ctx),
-        "ADD": lambda: copy_add(instr, ctx),
+        "ADD": lambda: copy_add(instr, ctx, scope),
         "EXPOSE": lambda: expose(instr),
         "CMD": lambda: command(instr),
         "ENTRYPOINT": lambda: command(instr),
