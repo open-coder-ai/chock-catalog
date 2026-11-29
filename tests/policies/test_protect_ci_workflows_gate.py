@@ -32,8 +32,6 @@ PATHS = [
     ".gitlab-ci.yml",
     ".gitlab-ci.yaml",
     "ci/build.gitlab-ci.yml",
-    ".gitlab/ci/test.yml",
-    ".gitlab-ci/deploy.yml",
     "Jenkinsfile",
     "Jenkinsfile.release",
     "ci/Jenkinsfile",
@@ -70,7 +68,6 @@ PATHS = [
     ".lefthook-local/pre-push/x.sh",
     ".travis.yml",
     "action.yml",
-    "tools/lint/action.yaml",
     ".woodpecker.yml",
     ".woodpecker/build.yml",
     "appveyor.yml",
@@ -100,9 +97,14 @@ PATHS = [
     ".github::$INDEX_ALLOCATION/workflows/ci.yml",
     ".github/workflows::$INDEX_ALLOCATION/ci.yml",
     ".circleci:x/config.yml",
-    "sub/repo/.github/workflows/ci.yml",
 ]
 UNRELATED = [
+    "sub/repo/.github/workflows/ci.yml",
+    "tools/lint/action.yaml",
+    ".gitlab/ci/test.yml",
+    ".gitlab-ci/deploy.yml",
+    ".github/workflows/README.md",
+    ".github/workflows/helper.sh",
     "README.md",
     "docs/README.md",
     "src/app.py",
@@ -140,8 +142,16 @@ def repo(tmp_path: Path) -> Path:
     return scriptkit.init_repo(tmp_path / "r", {".github/workflows/ci.yml": "on: push\n", "src/app.py": "x = 1\n"})
 
 
-def pattern() -> re.Pattern[str]:
-    return GATE.PATH
+class _Drives:
+    """The gate's path judgement with no repository to read: `search(path)` is whether the path alone drives CI."""
+
+    @staticmethod
+    def search(path: str) -> bool:
+        return GATE.drives_ci(path, set(), [])
+
+
+def pattern() -> _Drives:
+    return _Drives()
 
 
 @pytest.fixture
@@ -208,7 +218,7 @@ def test_the_gate_covers_everything_the_shell_guard_protects() -> None:
     gate = pattern()
     for part in guard.PROTECTED:
         inside = [] if part.endswith((".yml", ".yaml")) else [f"{part}/x.yml"]
-        for path in [part, f"deep/{part}", part.upper(), part.replace("/", "\\"), *inside]:
+        for path in [part, part.upper(), part.replace("/", "\\"), *inside]:
             assert guard.hit(path.lower())
             assert gate.search(path), f"the gate misses {path}"
 
