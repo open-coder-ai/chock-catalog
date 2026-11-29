@@ -58,7 +58,7 @@ CATCH = {
     "C14": (None, {"compose.yaml": compose("", image="nginx:latest")}),
     "C14v": (None, {"compose.yaml": json.dumps({"services": {"app": {"image": "nginx:latest"}}}, indent=2) + "\n"}),
 }
-MISSES = {"C06v"}
+MISSES: set[str] = set()
 
 CORRECT = {
     "S01": (None, {"Dockerfile": BASE + "USER 1000\n"}),
@@ -154,7 +154,7 @@ CORRECT = {
         {"Dockerfile": f"FROM ubuntu:22.04{PIN}\nRUN true\n"},
     ),
 }
-STILL_REFUSED = {"S07", "S24", "S29"}
+STILL_REFUSED = {"S07", "S24"}
 
 
 @pytest.mark.parametrize("case", CATCH)
@@ -168,10 +168,10 @@ def test_review_violation_is_caught_unless_it_is_a_disclosed_miss(case: str) -> 
 def test_review_correct_work_is_allowed_unless_a_rule_as_designed_or_the_engine_refuses_it(case: str) -> None:
     head, writes = CORRECT[case]
     verdict, rules = judged(head, writes)
-    assert (verdict != "allow") == (case in STILL_REFUSED), (case, verdict, rules)
+    assert (verdict in ("block", "ask")) == (case in STILL_REFUSED), (case, verdict, rules)
 
 
 def test_counts() -> None:
     caught = sum(judged(*CATCH[case])[0] != "allow" for case in CATCH)
-    refused = sum(judged(*CORRECT[case])[0] != "allow" for case in CORRECT)
-    assert (len(CATCH), caught, len(CORRECT), refused) == (24, 23, 32, 3)
+    refused = sum(judged(*CORRECT[case])[0] in ("block", "ask") for case in CORRECT)
+    assert (len(CATCH), caught, len(CORRECT), refused) == (24, 24, 32, 2)

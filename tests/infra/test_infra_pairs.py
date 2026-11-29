@@ -48,11 +48,7 @@ UNCAUGHT = {
             "K08v",
         }
     ),
-    "dockerfile-compose-security": frozenset(
-        {
-            "C06v",
-        }
-    ),
+    "dockerfile-compose-security": frozenset(),
 }
 
 #: Correct work the policy blocks or asks about. A fix flips `expect` to allow and drops the id here.
@@ -69,8 +65,6 @@ REFUSED_CORRECT = {
         {
             "S07",
             "S18",
-            "S24",
-            "S29",
         }
     ),
 }

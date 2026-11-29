@@ -17,8 +17,6 @@ POLICY = "dockerfile-compose-security"
 mod = dockerkit.load()
 person = dockerkit.person
 
-from dkscan.rules import DENY, RULES  # noqa: E402
-
 PIN = "@sha256:" + "0" * 64
 BASE = f"FROM alpine:3.20{PIN}\n"
 IMG = f"example/app:1.0{PIN}"
@@ -53,7 +51,8 @@ def judged(head: dict[str, str] | None, writes: dict[str, str], event: str = "co
     rules = {item["rule"] for item in fresh}
     if not rules:
         return "allow", rules
-    return ("block" if any(RULES[rule].tier == DENY for rule in rules) else "ask"), rules
+    tiers = {item["tier"] for item in fresh}
+    return ("block" if "block" in tiers else "ask" if "ask" in tiers else "warn"), rules
 
 
 def engine(repo: Path, event: str, base: str | None = None) -> int:
