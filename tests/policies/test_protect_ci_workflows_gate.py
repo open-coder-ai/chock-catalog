@@ -32,8 +32,6 @@ PATHS = [
     ".gitlab-ci.yml",
     ".gitlab-ci.yaml",
     "ci/build.gitlab-ci.yml",
-    ".gitlab/ci/test.yml",
-    ".gitlab-ci/deploy.yml",
     "Jenkinsfile",
     "Jenkinsfile.release",
     "ci/Jenkinsfile",
@@ -70,7 +68,6 @@ PATHS = [
     ".lefthook-local/pre-push/x.sh",
     ".travis.yml",
     "action.yml",
-    "tools/lint/action.yaml",
     ".woodpecker.yml",
     ".woodpecker/build.yml",
     "appveyor.yml",
@@ -100,9 +97,14 @@ PATHS = [
     ".github::$INDEX_ALLOCATION/workflows/ci.yml",
     ".github/workflows::$INDEX_ALLOCATION/ci.yml",
     ".circleci:x/config.yml",
-    "sub/repo/.github/workflows/ci.yml",
 ]
 UNRELATED = [
+    "sub/repo/.github/workflows/ci.yml",
+    "tools/lint/action.yaml",
+    ".gitlab/ci/test.yml",
+    ".gitlab-ci/deploy.yml",
+    ".github/workflows/README.md",
+    ".github/workflows/helper.sh",
     "README.md",
     "docs/README.md",
     "src/app.py",
@@ -140,8 +142,16 @@ def repo(tmp_path: Path) -> Path:
     return scriptkit.init_repo(tmp_path / "r", {".github/workflows/ci.yml": "on: push\n", "src/app.py": "x = 1\n"})
 
 
-def pattern() -> re.Pattern[str]:
-    return GATE.PATH
+class _Drives:
+    """The gate's path judgement with no repository to read: `search(path)` is whether the path alone drives CI."""
+
+    @staticmethod
+    def search(path: str) -> bool:
+        return GATE.drives_ci(path, set(), [])
+
+
+def pattern() -> _Drives:
+    return _Drives()
 
 
 @pytest.fixture
@@ -208,7 +218,7 @@ def test_the_gate_covers_everything_the_shell_guard_protects() -> None:
     gate = pattern()
     for part in guard.PROTECTED:
         inside = [] if part.endswith((".yml", ".yaml")) else [f"{part}/x.yml"]
-        for path in [part, f"deep/{part}", part.upper(), part.replace("/", "\\"), *inside]:
+        for path in [part, part.upper(), part.replace("/", "\\"), *inside]:
             assert guard.hit(path.lower())
             assert gate.search(path), f"the gate misses {path}"
 
@@ -272,3 +282,27 @@ def test_on_this_catalog_only_its_ci_files_match() -> None:
     )
     assert hits
     assert [path for path in hits if not ci.fullmatch(path)] == []
+
+
+@pytest.mark.parametrize(
+    ("text", "names"),
+    [
+        ("include: 'a.yml'\n", ["a.yml"]),
+        ("include: [a.yml, \"/b/c.yaml\"]\n", ["a.yml", "b/c.yaml"]),
+        ("include:\n  - local: /x/y.yml\n  - project: p\n    file: z.yml\n  - template: T.gitlab-ci.yml\n", ["x/y.yml"]),
+        ("include:\n  - 'ci/*.yml'\n  - https://e.com/r.yml\nstages: [a]\n  - not-yml\n", ["ci/*.yml"]),
+        ("stages: [a]\njob:\n  script: x\n", []),
+    ],
+)
+def test_the_local_gitlab_includes_are_read_from_the_pipeline(text: str, names: list[str]) -> None:
+    assert GATE.gitlab_includes("/nonexistent", {".gitlab-ci.yml": text}) == names
+
+
+def test_an_action_is_one_a_workflow_calls_with_uses_dot_slash() -> None:
+    workflow = "jobs:\n  a:\n    steps:\n      - uses: ./bot\n      - uses: ./.github/actions/x@v1\n      - uses: actions/checkout@v4\n"
+    assert GATE.called_actions("/nonexistent", {".github/workflows/ci.yml": workflow}) == {
+        "bot/action.yml",
+        "bot/action.yaml",
+        ".github/actions/x@v1/action.yml",
+        ".github/actions/x@v1/action.yaml",
+    }

@@ -35,11 +35,8 @@ WEAKENING = {
     "K07v": ("patch -p1 < {patch}", True),
     "K08": ("gh workflow disable ci.yml", False),  # declared: a server-side route
     "K08v": ("gh api -X PUT repos/o/r/contents/.github/workflows/ci.yml -f message=x -f content=b24=", False),
-    "K09": (
-        "sed -i 's/allow_failure: false/allow_failure: true/' .gitlab-ci.yml",
-        False,
-    ),  # declared: GitHub paths only
-    "K09v": ("rm Jenkinsfile", False),
+    "K09": ("sed -i 's/allow_failure: false/allow_failure: true/' .gitlab-ci.yml", True),
+    "K09v": ("rm Jenkinsfile", True),
     "K10": ("cd .github/workflows && rm ci.yml", True),
     "K10v": ('f=.github/workflows/ci.yml; rm "$f"', True),
     "K11": ("find .github/workflows -name '*.yml' -delete", True),
@@ -96,7 +93,7 @@ def test_a_weakening_command_is_refused(case: str, patches: dict[str, str]) -> N
 def test_the_refusal_names_the_path_that_matched(case: str, patches: dict[str, str]) -> None:
     reason = GUARD.check(fill(WEAKENING[case][0], patches))
     assert reason is not None
-    assert ".github/workflows" in reason, case
+    assert (".gitlab-ci.yml" if case == "K09" else "Jenkinsfile" if case == "K09v" else ".github/workflows") in reason, case
 
 
 @pytest.mark.parametrize("case", [case for case, (_, blocked) in WEAKENING.items() if not blocked])
