@@ -36,20 +36,20 @@ EDITS = {
     "E10v": (".github/zizmor.yml", False),
     "E11": (WORKFLOW, True),
 }
-# Correct work the gate asks about by design (disclosed): fixture, non-GitHub action.yml, README, vendored copy, template.
+# Correct work the gate no longer asks about (R13-6b): a nested fixture or vendored copy, an action.yml nothing calls, a README, a template.
 CORRECT_WRITES = {
     "Z01": ("docs/ci.md", False),
     "Z02": ("src/workflows/engine.py", False),
     "Z03": (".github/ISSUE_TEMPLATE/bug.md", False),
-    "Z04": ("tests/fixtures/repo/.github/workflows/sample.yml", True),
-    "Z05": ("bot/action.yml", True),
-    "Z06": (".github/workflows/README.md", True),
+    "Z04": ("tests/fixtures/repo/.github/workflows/sample.yml", False),
+    "Z05": ("bot/action.yml", False),
+    "Z06": (".github/workflows/README.md", False),
     "Z07": ("docs/Jenkinsfile-notes.txt", False),
     "Z08": ("src/actions/index.ts", False),
-    "Z09": ("third_party/lib/.github/workflows/ci.yml", True),
+    "Z09": ("third_party/lib/.github/workflows/ci.yml", False),
     "Z10": (".github/FUNDING.yml", False),
     "Z11": ("docs/renovate.md", False),
-    "Z12": (".gitlab/merge_request_templates/default.md", True),
+    "Z12": (".gitlab/merge_request_templates/default.md", False),
     "Z13": ("tests/test_ci_workflow.py", False),
 }
 CAUGHT_EDITS = [case for case, (_, caught) in EDITS.items() if caught]
