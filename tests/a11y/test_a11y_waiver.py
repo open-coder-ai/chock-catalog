@@ -74,7 +74,7 @@ def test_a_path_exemption_waives_a_fixture_tree(tmp_path: Path) -> None:
 
 
 def test_a_path_exemption_covers_a_block_too(tmp_path: Path) -> None:
-    exempt = sidecar(exempt=[{"path": "*.html", "reason": "generated"}])
+    exempt = sidecar(exempt=[{"path": "items.html", "reason": "generated"}])
     code, err = commit(staged_repo(tmp_path, "N04", head_sidecar=exempt))
     assert code == WARN
     assert "generated" in err
@@ -82,13 +82,19 @@ def test_a_path_exemption_covers_a_block_too(tmp_path: Path) -> None:
 
 BROKEN = {
     "an unknown top-level key": '{"waive": [], "skip": []}',
-    "a waiver with an extra key": '{"waive": [{"file": "a.html", "element": "img:1", "reason": "r", "x": "y"}]}',
-    "a waiver without a reason": '{"waive": [{"file": "a.html", "element": "img:1"}]}',
-    "an empty reason": '{"waive": [{"file": "a.html", "element": "img:1", "reason": " "}]}',
+    "a waiver with an extra key": '{"waive": [{"file": "a.html", "element": "img[id=x]", "reason": "r", "x": "y"}]}',
+    "a waiver without a reason": '{"waive": [{"file": "a.html", "element": "img[id=x]"}]}',
+    "an empty reason": '{"waive": [{"file": "a.html", "element": "img[id=x]", "reason": " "}]}',
     "a value that is not text": '{"waive": [{"file": "a.html", "element": 1, "reason": "r"}]}',
     "waive not a list": '{"waive": {}}',
     "exempt not a list": '{"exempt": "tests"}',
     "an exemption that covers every file": '{"exempt": [{"path": "**", "reason": "r"}]}',
+    "an exemption by extension": '{"exempt": [{"path": "*.html", "reason": "r"}]}',
+    "an exemption that starts with a wildcard": '{"exempt": [{"path": "**/x", "reason": "r"}]}',
+    "an exemption of any dotted name": '{"exempt": [{"path": "*.*", "reason": "r"}]}',
+    "an exemption whose first segment is a pattern": '{"exempt": [{"path": "t?sts/*", "reason": "r"}]}',
+    "a waiver keyed by position": '{"waive": [{"file": "a.html", "element": "img:1", "reason": "r"}]}',
+    "a waiver keyed by a component's position": '{"waive": [{"file": "a.html", "element": "Card:12", "reason": "r"}]}',
     "an exemption with an extra key": '{"exempt": [{"path": "t/*", "reason": "r", "x": "y"}]}',
     "a repeated key": '{"waive": [], "waive": []}',
     "text that is not JSON": "waive everything",
@@ -127,3 +133,20 @@ def test_a_correct_change_is_silent_and_exits_zero(tmp_path: Path) -> None:
 def test_a_warning_alone_exits_with_the_warn_code(tmp_path: Path) -> None:
     code, err = commit(staged_repo(tmp_path, FIXTURE))
     assert (code, "warning:" in err) == (WARN, True)
+
+
+def test_a_positional_waiver_says_to_give_the_element_an_identity(tmp_path: Path) -> None:
+    text = '{"waive": [{"file": "a.html", "element": "img:1", "reason": "r"}]}'
+    code, err = commit(staged_repo(tmp_path, "N04", head_sidecar=text))
+    assert code == ASK
+    assert "id or data-testid" in err
+
+
+def test_a_waiver_keyed_by_identity_and_an_exemption_with_a_literal_first_segment_still_work(tmp_path: Path) -> None:
+    ok = sidecar(
+        [{"file": "a.html", "element": "img[data-testid=logo]", "reason": "r"}],
+        [{"path": "tests/fixtures/**", "reason": "r"}, {"path": "page.html", "reason": "r"}],
+    )
+    code, err = commit(staged_repo(tmp_path, "N04", head_sidecar=ok))
+    assert code == ASK
+    assert "breaks its closed schema" not in err

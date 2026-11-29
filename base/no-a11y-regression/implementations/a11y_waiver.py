@@ -5,6 +5,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import os
+import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,6 +19,10 @@ EXIT_ASK, EXIT_WARN = FACTS["exit"]["ask"], FACTS["exit"]["warn"]
 _FALSY = frozenset({"", "0", "false", "no", "off"})
 #: Each kind of entry and its keys, in the order an entry stores them.
 _KINDS = {"waive": ("file", "element", "reason"), "exempt": ("path", "reason")}
+
+#: The ref the guard prints for an element with no identity: a tag and its ordinal, which names whatever sits there.
+_POSITIONAL = re.compile(r"[^\[\]]+:\d+")
+_WILDCARDS = frozenset("*?[")
 
 #: ("waive", file, element, reason) or ("exempt", path glob, reason)
 Entry = tuple[str, ...]
@@ -74,8 +79,11 @@ def entries(text: str) -> frozenset[Entry]:
                 msg = f"a `{kind}` entry is not exactly {{{', '.join(order)}}}, all non-empty text"
                 raise SidecarError(msg)
             fields = [_norm(item[k]) if k in ("file", "path") else item[k] for k in order]
-            if kind == "exempt" and not fields[0].strip("*/"):
-                msg = "an exemption that covers every file"
+            if kind == "waive" and _POSITIONAL.fullmatch(fields[1]):
+                msg = f"{fields[1]!r} names a position, not an element: give the element an id or data-testid first"
+                raise SidecarError(msg)
+            if kind == "exempt" and (not (first := fields[0].split("/")[0]) or _WILDCARDS & set(first)):
+                msg = f"the exemption {fields[0]!r} does not start with a literal directory or file name"
                 raise SidecarError(msg)
             found.add((kind, *fields))
     return frozenset(found)

@@ -172,25 +172,28 @@ def test_git_that_cannot_run_shows_nothing(monkeypatch: pytest.MonkeyPatch, tmp_
 
 def test_a_waiver_reads_back_with_its_reason_and_its_exemptions() -> None:
     text = sidecar(
-        [{"file": "./a\\b.html", "element": "img:1", "reason": "r1"}],
+        [{"file": "./a\\b.html", "element": "img[id=x]", "reason": "r1"}],
         [{"path": "gen/*", "reason": "r2"}],
     )
     honoured = WAIVER.read(text, None, person=False)
-    assert honoured.reason("a/b.html", "img:1") == "r1"
+    assert honoured.reason("a/b.html", "img[id=x]") == "r1"
     assert honoured.reason("gen/deep/x.html", "img:9") == "r2"
     assert honoured.reason("a/b.html", "img:2") is None
     assert honoured.added == []
 
 
 def test_a_change_adds_entries_beyond_head_and_only_a_person_is_held_to_them() -> None:
-    head = sidecar([{"file": "a.html", "element": "img:1", "reason": "r"}])
+    head = sidecar([{"file": "a.html", "element": "img[id=x]", "reason": "r"}])
     both = sidecar(
-        [{"file": "a.html", "element": "img:1", "reason": "r"}, {"file": "b.html", "element": "img:1", "reason": "s"}]
+        [
+            {"file": "a.html", "element": "img[id=x]", "reason": "r"},
+            {"file": "b.html", "element": "img[id=x]", "reason": "s"},
+        ]
     )
     agent, person = WAIVER.read(head, both, person=False), WAIVER.read(head, both, person=True)
-    assert agent.added == person.added == [("waive", "b.html", "img:1", "s")]
-    assert (agent.reason("b.html", "img:1"), person.reason("b.html", "img:1")) == (None, "s")
-    assert agent.reason("a.html", "img:1") == "r"
+    assert agent.added == person.added == [("waive", "b.html", "img[id=x]", "s")]
+    assert (agent.reason("b.html", "img[id=x]"), person.reason("b.html", "img[id=x]")) == (None, "s")
+    assert agent.reason("a.html", "img[id=x]") == "r"
 
 
 def test_an_agent_adding_a_waiver_to_a_commit_that_breaks_nothing_is_still_asked_about(tmp_path: Path) -> None:
