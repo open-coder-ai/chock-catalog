@@ -46,8 +46,6 @@ UNCAUGHT = {
             "K07",
             "K08",
             "K08v",
-            "K09",
-            "K09v",
         }
     ),
     "dockerfile-compose-security": frozenset(
@@ -66,15 +64,7 @@ REFUSED_CORRECT = {
             "N12",
         }
     ),
-    "protect-ci-workflows": frozenset(
-        {
-            "Z04",
-            "Z05",
-            "Z06",
-            "Z09",
-            "Z12",
-        }
-    ),
+    "protect-ci-workflows": frozenset(),
     "dockerfile-compose-security": frozenset(
         {
             "S07",

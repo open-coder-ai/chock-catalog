@@ -803,15 +803,15 @@ policies:
     a script makes, an existing hard link.'
 - id: protect-ci-workflows
   path: base/protect-ci-workflows
-  version: 0.2.8
+  version: 0.3.0
   artifact: rule
   enforcement: advise
   status: production
   mandatory: false
   mechanism: shell guard that refuses + script gate that asks at an agent's write and an agent's commit
   enforces: best-effort (pre-tool-use, once hooks are installed; fails open if the hook crashes)
-  eval_cases: 71
-  eval_executed: 71
+  eval_cases: 75
+  eval_executed: 75
   label:
     claude-code: {"keyword": "ask", "says": "refuses a matched shell command before it runs. Asks on an agent's file writes. It refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
     cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point"}
@@ -820,11 +820,10 @@ policies:
     devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'Asks a person before an agent weakens the checks that review its work. Shell guard refuses
-    writes to .github/workflows/, .github/actions/, .github/dependabot.y*ml (redirect, rm/mv/tee/sed
-    -i/yq -i/sponge/ curl -o, git checkout/apply, patch, cmdlets); reads and `chock sync` pass. Edit/Write
-    and an agent''s commit ask before a change to CI, hook or bot config (GitLab, Jenkins, CircleCI,
-    CODEOWNERS, husky, more). Not judged: deletions, empty writes, non-GitHub CI paths in the shell,
-    a patch not readable by path, a path set outside the command; plugin installs ship no gate.'
+    writes to CI files (GitHub workflows, actions, dependabot, GitLab, Jenkinsfile, CircleCI, more);
+    reads and `chock sync` pass. Edit/Write and an agent''s commit ask for files that drive CI: root
+    workflows, called actions, included GitLab YAML, hook and bot config. Not judged: Makefile and script
+    drivers, `gh` routes, empty writes, a patch not readable by path; plugin installs ship no gate.'
 - id: protect-commit-privacy
   path: base/protect-commit-privacy
   version: 0.2.7
