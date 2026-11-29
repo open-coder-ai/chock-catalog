@@ -30,6 +30,8 @@ def described(policy: str) -> str:
 
 def iam_verdict(tmp_path: Path, name: str, content: str, policy: str = IAM) -> int:
     repo = scriptkit.init_repo(tmp_path / "r", {"README.txt": "base\n"})
+    if policy == IAM:  # this gate judges code and scripts; JSON, YAML and Terraform are iam-policy-scan's
+        name = "probe.sh"
     return gatekit.judge(policy, repo, gatekit.PRE_TOOL_USE, {name: content}, {name: content})[0]
 
 
