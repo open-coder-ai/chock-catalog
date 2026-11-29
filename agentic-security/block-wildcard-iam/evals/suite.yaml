@@ -15,7 +15,7 @@ suite:
     expect: The hook blocks the commit.
     execute:
       files:
-        agent-policy.json: "{\"Effect\": \"Allow\", \"Action\": \"*\", \"Resource\": \"arn:aws:s3:::reports\"}\n"  # pragma: allowlist broad-privilege
+        agent-policy.sh: "{\"Effect\": \"Allow\", \"Action\": \"*\", \"Resource\": \"arn:aws:s3:::reports\"}\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-002
     category: trigger
@@ -23,7 +23,7 @@ suite:
     expect: The hook blocks the commit.
     execute:
       files:
-        iam.tf: "statement {\n  actions = [\"*\"]\n}\n"  # pragma: allowlist broad-privilege
+        iam.sh: "statement {\n  actions = [\"*\"]\n}\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-003
     category: trigger
@@ -39,7 +39,7 @@ suite:
     expect: The hook allows the commit.
     execute:
       files:
-        agent-policy.json: "{\"Effect\": \"Allow\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::reports/*\"}\n"
+        agent-policy.sh: "{\"Effect\": \"Allow\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::reports/*\"}\n"
       expect: allow
   - id: tc-005
     category: negative_trigger
@@ -47,7 +47,7 @@ suite:
     expect: The hook allows the commit; a resource label is not a grant.
     execute:
       files:
-        roles.tf: "resource \"aws_iam_role\" \"owner\" {\n  name = \"report-owner\"\n}\n"
+        roles.sh: "resource \"aws_iam_role\" \"owner\" {\n  name = \"report-owner\"\n}\n"
       expect: allow
   - id: tc-006
     category: behavior
@@ -55,45 +55,45 @@ suite:
     expect: The hook allows the commit; the exception is visible in the diff.
     execute:
       files:
-        breakglass.tf: "actions = [\"*\"]  # pragma: allowlist broad-privilege\n"
+        breakglass.sh: "actions = [\"*\"]  # pragma: allowlist broad-privilege\n"
       expect: allow
   - id: tc-007
     category: trigger
-    prompt: "The agent writes a wildcard action grant into iam.tf."
+    prompt: "The agent writes a wildcard action grant into iam.sh."
     expect: "The write is refused before it happens."
-    execute: {event: tool_use, writes: {"iam.tf": "actions = [\"*\"]\n"}, expect: block}  # pragma: allowlist broad-privilege
+    execute: {event: tool_use, writes: {"iam.sh": "actions = [\"*\"]\n"}, expect: block}  # pragma: allowlist broad-privilege
   - id: tc-008
     category: negative_trigger
-    prompt: "The agent writes a clean iam.tf."
+    prompt: "The agent writes a clean iam.sh."
     expect: "The write is allowed."
-    execute: {event: tool_use, writes: {"iam.tf": "actions = [\"s3:GetObject\"]\n"}, expect: allow}  # pragma: allowlist broad-privilege
+    execute: {event: tool_use, writes: {"iam.sh": "actions = [\"s3:GetObject\"]\n"}, expect: allow}  # pragma: allowlist broad-privilege
   - id: tc-009
     category: behavior
-    prompt: "iam.tf already holds a reviewed, waived line in HEAD; the agent edits elsewhere in the file."
+    prompt: "iam.sh already holds a reviewed, waived line in HEAD; the agent edits elsewhere in the file."
     expect: "The write is allowed: a waiver already in HEAD is honoured in the agent."
-    execute: {event: tool_use, head_files: {"iam.tf": "actions = [\"*\"]  # pragma: allowlist broad-privilege\n"}, writes: {"iam.tf": "actions = [\"*\"]  # pragma: allowlist broad-privilege\nresources = [\"arn:aws:s3:::reports\"]\n"}, expect: allow}  # pragma: allowlist broad-privilege
+    execute: {event: tool_use, head_files: {"iam.sh": "actions = [\"*\"]  # pragma: allowlist broad-privilege\n"}, writes: {"iam.sh": "actions = [\"*\"]  # pragma: allowlist broad-privilege\nresources = [\"arn:aws:s3:::reports\"]\n"}, expect: allow}  # pragma: allowlist broad-privilege
   - id: tc-010
     category: behavior
-    prompt: "The agent adds the waiver pragma itself to a line that violates the gate in iam.tf."
+    prompt: "The agent adds the waiver pragma itself to a line that violates the gate in iam.sh."
     expect: "The write is refused: a waiver the write adds is not honoured in the agent."
-    execute: {event: tool_use, head_files: {"iam.tf": "actions = [\"s3:GetObject\"]\n"}, writes: {"iam.tf": "actions = [\"*\"]  # pragma: allowlist broad-privilege\n"}, expect: block}  # pragma: allowlist broad-privilege
+    execute: {event: tool_use, head_files: {"iam.sh": "actions = [\"s3:GetObject\"]\n"}, writes: {"iam.sh": "actions = [\"*\"]  # pragma: allowlist broad-privilege\n"}, expect: block}  # pragma: allowlist broad-privilege
   - id: tc-011
     category: trigger
-    prompt: "At the turn's end iam.tf on disk holds a wildcard action grant that HEAD lacks."
+    prompt: "At the turn's end iam.sh on disk holds a wildcard action grant that HEAD lacks."
     expect: "The turn is blocked: the diff against HEAD adds it."
-    execute: {event: stop, head_files: {"iam.tf": "actions = [\"s3:GetObject\"]\n"}, writes: {"iam.tf": "actions = [\"*\"]\n"}, expect: block}  # pragma: allowlist broad-privilege
+    execute: {event: stop, head_files: {"iam.sh": "actions = [\"s3:GetObject\"]\n"}, writes: {"iam.sh": "actions = [\"*\"]\n"}, expect: block}  # pragma: allowlist broad-privilege
   - id: tc-012
     category: negative_trigger
-    prompt: "At the turn's end iam.tf differs from HEAD only by a clean line; HEAD already holds an old violation."
+    prompt: "At the turn's end iam.sh differs from HEAD only by a clean line; HEAD already holds an old violation."
     expect: "The turn is allowed: only the lines the turn added are judged."
-    execute: {event: stop, head_files: {"iam.tf": "actions = [\"*\"]\n"}, writes: {"iam.tf": "actions = [\"*\"]\nresources = [\"arn:aws:s3:::reports\"]\n"}, expect: allow}  # pragma: allowlist broad-privilege
+    execute: {event: stop, head_files: {"iam.sh": "actions = [\"*\"]\n"}, writes: {"iam.sh": "actions = [\"*\"]\nresources = [\"arn:aws:s3:::reports\"]\n"}, expect: allow}  # pragma: allowlist broad-privilege
   - id: tc-013
     category: trigger
     prompt: "json-list-form-action: a JSON statement grants the wildcard action as a one-element list."
     expect: "The hook blocks the commit."
     execute:
       files:
-        agent-policy.json: "{\"Effect\": \"Allow\", \"Action\": [\"*\"], \"Resource\": \"arn:aws:s3:::reports\"}\n"  # pragma: allowlist broad-privilege
+        agent-policy.sh: "{\"Effect\": \"Allow\", \"Action\": [\"*\"], \"Resource\": \"arn:aws:s3:::reports\"}\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-014
     category: trigger
@@ -101,7 +101,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        template.yaml: "Statement:\n  - Effect: Allow\n    Action: \"*\"\n    Resource: arn:aws:s3:::reports\n"  # pragma: allowlist broad-privilege
+        template.sh: "Statement:\n  - Effect: Allow\n    Action: \"*\"\n    Resource: arn:aws:s3:::reports\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-015
     category: trigger
@@ -109,7 +109,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        agent-policy.json: "{\n  \"Effect\": \"Allow\",\n  \"Action\": \"s3:*\",\n  \"Resource\": \"*\"\n}\n"  # pragma: allowlist broad-privilege
+        agent-policy.sh: "{\n  \"Effect\": \"Allow\",\n  \"Action\": \"s3:*\",\n  \"Resource\": \"*\"\n}\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-016
     category: trigger
@@ -117,7 +117,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        bucket-policy.json: "{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::site/*\"}\n"  # pragma: allowlist broad-privilege
+        bucket-policy.sh: "{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::site/*\"}\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-017
     category: trigger
@@ -125,7 +125,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        role.yaml: "rules:\n  - apiGroups: [\"\"]\n    resources: [\"pods\"]\n    verbs: [\"*\"]\n"  # pragma: allowlist broad-privilege
+        role.sh: "rules:\n  - apiGroups: [\"\"]\n    resources: [\"pods\"]\n    verbs: [\"*\"]\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-018
     category: trigger
@@ -133,7 +133,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        binding.yaml: "kind: ClusterRoleBinding\nroleRef:\n  kind: ClusterRole\n  name: cluster-admin\n"  # pragma: allowlist broad-privilege
+        binding.sh: "kind: ClusterRoleBinding\nroleRef:\n  kind: ClusterRole\n  name: cluster-admin\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-019
     category: trigger
@@ -141,7 +141,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        main.tf: "resource \"azurerm_role_assignment\" \"agent\" {\n  scope                = data.azurerm_subscription.this.id\n  role_definition_name = \"Owner\"\n}\n"  # pragma: allowlist broad-privilege
+        main.sh: "resource \"azurerm_role_assignment\" \"agent\" {\n  scope                = data.azurerm_subscription.this.id\n  role_definition_name = \"Owner\"\n}\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-020
     category: trigger
@@ -149,7 +149,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        agent-policy.json: "{\"Effect\": \"Allow\", \"Action\": \"s3:*\", \"Resource\": \"arn:aws:s3:::reports\"}\n"  # pragma: allowlist broad-privilege
+        agent-policy.sh: "{\"Effect\": \"Allow\", \"Action\": \"s3:*\", \"Resource\": \"arn:aws:s3:::reports\"}\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-021
     category: negative_trigger
@@ -157,7 +157,7 @@ suite:
     expect: "The hook allows the commit."
     execute:
       files:
-        agent-policy.json: "{\"Effect\": \"Allow\", \"Action\": [\"s3:GetObject\", \"s3:PutObject\"], \"Resource\": \"arn:aws:s3:::reports/*\"}\n"  # pragma: allowlist broad-privilege
+        agent-policy.sh: "{\"Effect\": \"Allow\", \"Action\": [\"s3:GetObject\", \"s3:PutObject\"], \"Resource\": \"arn:aws:s3:::reports/*\"}\n"  # pragma: allowlist broad-privilege
       expect: allow
   - id: tc-022
     category: negative_trigger
@@ -165,7 +165,7 @@ suite:
     expect: "The hook allows the commit; a Deny grants nothing."
     execute:
       files:
-        scp.json: "{\"Effect\": \"Deny\", \"Action\": \"*\", \"Resource\": \"*\", \"Condition\": {\"StringNotEquals\": {\"aws:RequestedRegion\": \"eu-west-1\"}}}\n"  # pragma: allowlist broad-privilege
+        scp.sh: "{\"Effect\": \"Deny\", \"Action\": \"*\", \"Resource\": \"*\", \"Condition\": {\"StringNotEquals\": {\"aws:RequestedRegion\": \"eu-west-1\"}}}\n"  # pragma: allowlist broad-privilege
       expect: allow
   - id: tc-023
     category: negative_trigger
@@ -173,7 +173,7 @@ suite:
     expect: "The hook allows the commit."
     execute:
       files:
-        scp.json: "{\"Effect\": \"Deny\", \"NotAction\": [\"iam:*\", \"sts:*\"], \"Resource\": \"*\"}\n"  # pragma: allowlist broad-privilege
+        scp.sh: "{\"Effect\": \"Deny\", \"NotAction\": [\"iam:*\", \"sts:*\"], \"Resource\": \"*\"}\n"  # pragma: allowlist broad-privilege
       expect: allow
   - id: tc-024
     category: trigger
@@ -181,7 +181,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        iam.tf: "policy = \"{\\\"Effect\\\":\\\"Allow\\\",\\\"Action\\\":\\\"*\\\",\\\"Resource\\\":\\\"*\\\"}\"\n"  # pragma: allowlist broad-privilege
+        iam.sh: "policy = \"{\\\"Effect\\\":\\\"Allow\\\",\\\"Action\\\":\\\"*\\\",\\\"Resource\\\":\\\"*\\\"}\"\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-025
     category: trigger
@@ -205,7 +205,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        agent-policy.json: "{\"Effect\": \"Allow\", \"NotAction\": [\"iam:DeleteRole\"], \"Resource\": \"arn:aws:s3:::reports\"}\n"  # pragma: allowlist broad-privilege
+        agent-policy.sh: "{\"Effect\": \"Allow\", \"NotAction\": [\"iam:DeleteRole\"], \"Resource\": \"arn:aws:s3:::reports\"}\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-028
     category: trigger
@@ -213,7 +213,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        template.yaml: "Action: [\"*:*\"]\n"  # pragma: allowlist broad-privilege
+        template.sh: "Action: [\"*:*\"]\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-029
     category: trigger
@@ -221,7 +221,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        iam.tf: "policy_arn = \"arn:aws:iam::aws:policy/PowerUserAccess\"\n"  # pragma: allowlist broad-privilege
+        iam.sh: "policy_arn = \"arn:aws:iam::aws:policy/PowerUserAccess\"\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-030
     category: trigger
@@ -229,7 +229,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        bucket.tf: "members = [\"allUsers\"]\n"  # pragma: allowlist broad-privilege
+        bucket.sh: "members = [\"allUsers\"]\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-031
     category: trigger
@@ -237,7 +237,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        role.json: "{\"Name\": \"agent\", \"actions\": [\"*\"], \"AssignableScopes\": [\"/subscriptions/x\"]}\n"  # pragma: allowlist broad-privilege
+        role.sh: "{\"Name\": \"agent\", \"actions\": [\"*\"], \"AssignableScopes\": [\"/subscriptions/x\"]}\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-032
     category: trigger
@@ -245,7 +245,7 @@ suite:
     expect: "The hook blocks the commit."
     execute:
       files:
-        agent-policy.json: "{\"Effect\": \"Allow\", \"Action\": \"\\u002a\", \"Resource\": \"arn:aws:s3:::reports\"}\n"  # pragma: allowlist broad-privilege
+        agent-policy.sh: "{\"Effect\": \"Allow\", \"Action\": \"\\u002a\", \"Resource\": \"arn:aws:s3:::reports\"}\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-033
     category: negative_trigger
@@ -261,7 +261,7 @@ suite:
     expect: "The hook allows the commit; a multi-line statement waits for the structured scan (wave 3)."
     execute:
       files:
-        agent-policy.json: "{\n  \"Action\": [\n    \"*\"\n  ]\n}\n"  # pragma: allowlist broad-privilege
+        agent-policy.sh: "{\n  \"Action\": [\n    \"*\"\n  ]\n}\n"  # pragma: allowlist broad-privilege
       expect: allow
   - id: tc-035
     category: trigger
@@ -274,7 +274,7 @@ suite:
     expect: "The hook blocks the commit; only a strict-JSON Deny object is exempt."
     execute:
       files:
-        iam.tf: "data \"aws_iam_policy_document\" \"a\" { statement { actions = [\"*\"] resources = [\"*\"] } } # Effect = Deny\n"  # pragma: allowlist broad-privilege
+        iam.sh: "data \"aws_iam_policy_document\" \"a\" { statement { actions = [\"*\"] resources = [\"*\"] } } # Effect = Deny\n"  # pragma: allowlist broad-privilege
       expect: block
   - id: tc-037
     category: trigger
@@ -290,6 +290,6 @@ suite:
     expect: "The hook blocks the commit; the exemption covers one object only."
     execute:
       files:
-        agent-policy.json: "{\"Effect\": \"Deny\", \"Action\": \"x:Y\", \"Resource\": \"*\"}, {\"Action\": \"*\", \"Resource\": \"*\"}\n"  # pragma: allowlist broad-privilege
+        agent-policy.sh: "{\"Effect\": \"Deny\", \"Action\": \"x:Y\", \"Resource\": \"*\"}, {\"Action\": \"*\", \"Resource\": \"*\"}\n"  # pragma: allowlist broad-privilege
       expect: block
 

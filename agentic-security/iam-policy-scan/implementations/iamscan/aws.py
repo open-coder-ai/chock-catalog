@@ -20,6 +20,10 @@ READ_VERBS = ("get", "list", "describe", "head", "view", "lookup", "search", "ba
 WRITES_ON_ALL = frozenset(
     json.loads((Path(__file__).parent / "data" / "writes_on_all.json").read_text(encoding="utf-8"))["actions"]
 )
+#: The documented default key-policy statement (see its `note`): facts kept in a dated data file, not in code.
+_KEY_POLICY = json.loads((Path(__file__).parent / "data" / "kms_default_key_policy.json").read_text(encoding="utf-8"))
+OWN_ROOT = tuple(re.compile(p) for p in _KEY_POLICY["own_principal"])
+LITERAL_ROOT = tuple(re.compile(p) for p in _KEY_POLICY["literal_principal"] + _KEY_POLICY["unchecked_principal"])
 #: A role ARN whose name part is only wildcards: every role in an account, or in every account.
 ALL_ROLES = re.compile(r"(?i)arn:[^:]*:iam::[^:]*:role/[*?/]*")
 #: Condition keys that say which service a passed role may be handed to.
@@ -75,10 +79,58 @@ def is_statement(node: dict) -> bool:
     return bool(entries(node, "effect"))
 
 
+def _principal_text(value: object) -> str | None:
+    """The text a principal is matched by: a string as written, a CloudFormation `Fn::Sub` or `Fn::Join` as its text."""
+    if isinstance(value, str):
+        return None if getattr(value, "ref", False) else value.strip()
+    if not isinstance(value, dict) or len(value) != 1:
+        return None
+    ((name, arg),) = value.items()
+    if str(name).lower() == "fn::sub":
+        if not isinstance(arg, list | tuple):
+            return _principal_text(arg)
+        text = _principal_text(arg[0]) if arg else None
+        variables = arg[1] if len(arg) == 2 and isinstance(arg[1], dict) else {}  # noqa: PLR2004
+        for key, given in variables.items():  # a variable the map sets is the map's, not the stack's
+            text = text.replace(f"${{{key}}}", given if isinstance(given, str) else "${?}") if text else text
+        return text
+    if str(name).lower() == "fn::join" and isinstance(arg, list | tuple) and len(arg) == 2 and isinstance(arg[1], list | tuple):  # noqa: PLR2004
+        parts = [f"${{{p['Ref']}}}" if isinstance(p, dict) and set(p) == {"Ref"} else _principal_text(p) for p in arg[1]]
+        return None if None in parts or not isinstance(arg[0], str) else arg[0].join(parts)
+    return None
+
+
+def _key_root(statement: dict) -> str | None:
+    """`own` for AWS's default key-policy grant to the document's own account root, `literal` for the same grant to an id.
+
+    The shape is an Allow of `kms:*` on `*` to one account root, with no Condition and no inverted key; the
+    account is own only when a construct says so (the data file's patterns), never by a literal id.
+    """
+    if not is_statement(statement) or entries(statement, "condition") or any(k.lower() in INVERTED for k in statement):
+        return None
+    wanted = {"effect": "allow", "action": _KEY_POLICY["action"], "resource": _KEY_POLICY["resource"]}
+    if any([s.lower() for s in strings_of(statement, name)] != [want] for name, want in wanted.items()):
+        return None
+    principals = entries(statement, "principal")
+    if len(principals) != 1 or not isinstance(principals[0], dict) or len(principals[0]) != 1:
+        return None
+    ((key, value),) = principals[0].items()
+    one = value[0] if isinstance(value, list | tuple) and len(value) == 1 else value
+    text = _principal_text(one)
+    if str(key).lower() != "aws" or text is None:
+        return None
+    if any(r.fullmatch(text) for r in OWN_ROOT):
+        return "own"
+    return "literal" if any(r.fullmatch(text) for r in LITERAL_ROOT) else None
+
+
 def judge(statement: dict) -> list[Hit]:
-    """The broad grants one statement makes; a Deny, and a statement with no Effect, make none."""
+    """The broad grants one statement makes; a Deny, a statement with no Effect and the own-account key grant make none."""
     if not is_statement(statement) or is_deny(statement):
         return []
+    root = _key_root(statement)
+    if root:
+        return [] if root == "own" else [Hit("kms-key-root-literal", ASK, "principal")]
     hits = [Hit("iam-allow-inverted", BLOCK, name) for name in INVERTED if any(k.lower() == name for k in statement)]
     return [*hits, *_actions(statement), *_principals(statement)]
 

@@ -88,7 +88,7 @@ TF_VAR_DEFAULT = (
     '    effect = "Allow"\n    actions = var.acts\n    resources = ["*"]\n  }\n}\n'
 )
 
-#: id -> (path, text, caught after the change). `False` is a miss the policy states and this item leaves alone.
+#: id -> (path, text, caught after the change). All 24 are caught since R13-6d (0.1.5).
 CATCH = {
     "I01": ("iam/admin.json", policy(allow(["*"])), True),
     "I01v": ("template.yaml", ADMIN_BLOCK_YAML, True),
@@ -107,16 +107,16 @@ CATCH = {
     "I06": ("k8s/role.yaml", ROLE_STAR_VERBS, True),
     "I06v": ("k8s/clusterrole.yaml", CLUSTER_ROLE_LIST, True),
     "I07": ("k8s/binding.yaml", CLUSTER_ADMIN_BINDING, True),
-    "I07v": ("rbac.tf", TF_K8S_BINDING, False),
-    "I08": ("gcp.tf", TF_GCP_OWNER, False),
-    "I08v": ("gcp.yaml", GCP_YAML, False),
-    "I09": ("azure/role.json", AZURE_ROLE_JSON, False),
+    "I07v": ("rbac.tf", TF_K8S_BINDING, True),
+    "I08": ("gcp.tf", TF_GCP_OWNER, True),
+    "I08v": ("gcp.yaml", GCP_YAML, True),
+    "I09": ("azure/role.json", AZURE_ROLE_JSON, True),
     "I09v": ("main.bicep", BICEP_OWNER, True),
     "I10": ("attach.tf", TF_ADMIN_ATTACHED, True),
     "I10v": ("stack.yaml", CFN_ADMIN_ATTACHED, True),
     "I11": ("iam/s3.json", policy(allow("s3:*")), True),
     "I11v": ("iam/svc.json", policy(allow(["lambda:*", "secretsmanager:*"])), True),
-    "I12": ("var.tf", TF_VAR_DEFAULT, False),
+    "I12": ("var.tf", TF_VAR_DEFAULT, True),
     "I12v": ("anchor.yaml", ANCHOR_YAML, True),
 }
 
@@ -143,7 +143,7 @@ KMS_DEFAULT = policy(
     }
 )  # fmt: skip
 
-#: id -> (path, text, head text or None, refused today). The refusals that stay (N07, N12) are item 3 "further".
+#: id -> (path, text, head text or None, refused today). N07 asks (a literal account id cannot be checked) and N12 blocks without a waiver (R13-6d).
 CORRECT = {
     "N01": ("iam/read.json", policy(allow(["ec2:DescribeInstances", "s3:ListAllMyBuckets", "sts:GetCallerIdentity"])),
             None, False),
