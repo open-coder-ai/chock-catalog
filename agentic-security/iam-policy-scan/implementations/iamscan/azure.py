@@ -53,6 +53,47 @@ def arm_assignment(node: dict, *, subscription_deployment: bool) -> bool:
     return any(at_subscription(s) for s in scopes) if scopes else subscription_deployment
 
 
+#: Keys that make a mapping with `actions` an Azure role definition's permissions and not some other `actions` list.
+PERMISSION_KEYS = frozenset({"notactions", "dataactions", "notdataactions", "assignablescopes"})
+BICEP_DEFINITION = re.compile(r"(?im)^[ \t]*resource\s+\w+\s+'Microsoft\.Authorization/roleDefinitions@[^']*'\s*=")
+BICEP_ACTIONS = re.compile(r"(?im)^[ \t]*actions\s*:\s*\[([^\]]*)\]")
+
+
+def _every_action(value: object) -> bool:
+    return "*" in (s.strip() for s in literals(value))
+
+
+def role_definitions(node: dict) -> list[dict]:
+    """The permission mappings in or under one mapping that allow every action: Azure CLI and ARM role JSON, YAML.
+
+    A mapping counts when its `Actions` sit beside a key only a role definition has, or when it is an entry of
+    `permissions`. An entry that has such a key is judged where the walk reaches it, so it is not named twice.
+    """
+    own = [node] if PERMISSION_KEYS & {str(k).lower() for k in node} else []
+    inner = [
+        p
+        for group in entries(node, "permissions")
+        for p in (group if isinstance(group, list | tuple) else [group])
+        if isinstance(p, dict) and not PERMISSION_KEYS & {str(k).lower() for k in p}
+    ]
+    return [p for p in (*own, *inner) if any(_every_action(v) for v in entries(p, "actions"))]
+
+
+def terraform_definition(actions: list[object]) -> bool:
+    """`actions` of each `permissions` block of an azurerm_role_definition."""
+    return any(_every_action(a) for a in actions)
+
+
+def bicep_definitions(text: str) -> list[int]:
+    """Lines of role definitions in a Bicep file whose `actions` array holds `'*'`."""
+    found = []
+    for match in list(BICEP_DEFINITION.finditer(text))[: MAX_BICEP_RESOURCES + 1]:
+        body = _body(text, match.end())
+        if any(re.fullmatch(r"\s*'\*'\s*", item) for a in BICEP_ACTIONS.findall(body) for item in re.split(r"[,\n]", a)):
+            found.append(text.count("\n", 0, match.start()) + 1)
+    return found
+
+
 def terraform_assignment(attrs: dict[str, tuple[str, object]]) -> bool:
     """`attrs` maps an azurerm_role_assignment's attribute to (source text, literal value)."""
     name = attrs.get("role_definition_name", ("", ""))[1]

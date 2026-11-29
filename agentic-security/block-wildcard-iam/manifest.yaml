@@ -1,35 +1,18 @@
 id: block-wildcard-iam
 name: "Block Wildcard IAM Grants"
-version: "0.1.6"
+version: "0.2.0"
 description: >
-  Pre-commit gate for the mechanizable slice of ASI03, one line at a time, in IaC,
-  config, policy and CDK files, comments skipped: a wildcard action or
-  principal (a bare Resource star is iam-policy-scan's), any quote style
-  (JSON, YAML, Terraform, CDK, escaped JSON), whole-service wildcards on s3, iam,
-  sts, kms and ec2 actions, Allow with an inverted key, administrator, power-user
-  and IAM-admin managed policies, GCP owner and editor roles and public members,
-  Kubernetes RBAC wildcards and cluster-admin, Azure wildcard actions and Owner.
-  Only a one-line strict-JSON AWS Deny is exempt. Friction, not a security boundary:
-  grants split across lines (iam-policy-scan reads those), partial wildcards, unlisted services and roles, YAML
-  aliases or tags and runtime-built grants pass; other Deny forms and
-  admission-webhook wildcards are refused. Escape: 'pragma: allowlist
-  broad-privilege' on the same line, honoured at commit; at agent tool-use only
-  when that exact line is already committed in HEAD.
-  Use iam-policy-scan.
+  One-line gate for wildcard IAM grants in scripts and code (.sh, .bash, .ps1, .ts, .java, .cs, .go), comments
+  skipped: wildcard action or principal, service wildcards, inverted Allow, admin policies, GCP owner or public
+  members, k8s wildcards, Azure Owner. JSON, YAML, Terraform, ARM, Bicep and k8s files are iam-policy-scan's;
+  install both. Friction, not a boundary: grants split across lines, partial wildcards and runtime-built grants
+  pass. Escape: the pragma in the gate message, on the line.
 artifact: hook
 applies_to:
-  # Files that can hold an IAM, RBAC or role grant: IaC, config, policy data, deploy scripts, CDK sources. No
-  # exclusion exists (fnmatch, `*` crosses `/`), so a .json or .yaml fixture still falls in; Markdown, Python and
-  # JavaScript sources are out of scope.
+  # Files iam-policy-scan does not read whole: shell scripts and CDK or other code sources, judged one line at a
+  # time. JSON, YAML, Terraform, ARM, Bicep and k8s files (the suffixes in iam-policy-scan's iamscan/files.py)
+  # are iam-policy-scan's; tests/policies/test_iam_scope_pair.py fails if the two lists drift.
   paths:
-  - "*.tf"
-  - "*.tfvars"
-  - "*.hcl"
-  - "*.bicep"
-  - "*.template"
-  - "*.json"
-  - "*.yaml"
-  - "*.yml"
   - "*.sh"
   - "*.bash"
   - "*.ps1"
@@ -193,3 +176,7 @@ changelog:
   date: '2026-11-17'
   changes:
   - "Status production -> draft (owner decision 2026-11-15, CAT-S1; review record discovery/2026-11-15-review-container-iam-ci-policies.md). Measured after 0.1.5: catches 12 of 24 and refuses 7 of 26 correct cases, a line gate that cannot see the Deny, condition or HEAD beside a grant; use iam-policy-scan, which catches 19 of 24 and refuses 2 of 26. No rule, script or eval changed."
+- version: 0.2.0
+  date: '2026-11-28'
+  changes:
+  - "Narrowed to the files iam-policy-scan does not read whole (R13-6e, owner decision D-R13-6e (a)): applies_to.paths drops .json, .yaml, .yml, .tf, .tfvars, .hcl, .bicep and .template and keeps .sh, .bash, .ps1, .ts, .java, .cs and .go; the description says to pair it with iam-policy-scan. The manifest has no recommends or pairs field, so none was added. Measured by tools/check_infra_pairs.py on the review's cases: caught 12 of 24 before, 0 of 24 after (every review catch is a JSON, YAML, Terraform or Bicep file, iam-policy-scan's; it catches 19 of 24); correct work refused 7 of 26 before (N05, N06, N07, N08, N12, N18, N22), 0 of 26 after. Python and JavaScript stay out of scope: adding them refused N24. The line regex is unchanged. tests/policies/test_iam_scope_pair.py fails if this scope and iam-policy-scan's suffixes drift."

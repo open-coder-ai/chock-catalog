@@ -19,7 +19,7 @@ from iamscan.walk import LOCATABLE, Scan, Spot, number
 #: A file this gate never opens unless its text mentions something a grant is made of.
 PREFILTER = re.compile(
     r"(?i)effect|principal|notaction|\bstatement\b|\bverbs\b|rolebinding|clusterrole|roleassignment|azurerm_role"
-    r"|administratoraccess"
+    r"|administratoraccess|role_binding|roles/(?:owner|editor)|roledefinition|assignablescopes"
 )
 #: What a JSON file over the size limit must hold to be plausibly a policy: an Allow, a rule's verbs or a binding.
 GRANT_SHAPE = re.compile(
@@ -143,6 +143,8 @@ def _bicep(text: str, scan: Scan) -> None:
         raise ValueError(msg)
     for line in lines:
         scan.add("azure-subscription-owner", BLOCK, ["bicep", line], Spot(line, "roleDefinitionId", (line,)))
+    for line in azure.bicep_definitions(text):
+        scan.add("azure-role-wildcard", BLOCK, ["bicep", line], Spot(line, "actions", (line,)))
 
 
 def _key_spots(text: str) -> dict[str, list[int]]:

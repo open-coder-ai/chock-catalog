@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from collections.abc import Iterator
 
 from chock_scan import hcl, jsonc
 
-from iamscan import azure, managed
+from iamscan import azure, managed, tfroles
 from iamscan.aws import judge
 from iamscan.model import BLOCK
+from iamscan.tfroles import plain as _plain
 from iamscan.walk import Scan, Spot
 
+CALLER_IDENTITY = re.compile(r"\$\{data\.aws_caller_identity\.(\w+)\.account_id\}")
+VARIABLE = re.compile(r"\bvar\.(\w+)\b(?![\w.\[(-])")
 JSONENCODE = re.compile(r"\bjsonencode\s*\(")
 TRY_FACTOR = (
     8  # an expression's calls are parsed for at most this many times its length, so `)))` cannot stall the hook
@@ -35,24 +39,65 @@ def scan_block(root: hcl.Block, scan_: Scan, *, nested: bool = True) -> None:
     `nested` is False for the JSON syntax, where a value that can be read as blocks is also an attribute of its
     parent: the parent's attributes already hold what the nested blocks repeat.
     """
+    blocks = list(hcl.walk(root) if nested else root.blocks)
+    scan_.variables = _defaults(blocks)
+    scan_.identities = frozenset(
+        b.labels[1]
+        for b in blocks
+        if (b.type, b.labels[:1]) == ("data", ("aws_caller_identity",)) and len(b.labels) == 2 and not b.attr("provider")  # noqa: PLR2004
+    )
     for attr in root.attributes:
-        _attribute(attr, scan_)
-    for block in hcl.walk(root) if nested else root.blocks:
+        _attribute(_resolved(attr, scan_), scan_)
+    for block in blocks:
         _block(block, scan_)
         for attr in block.attributes:
-            _attribute(attr, scan_)
+            _attribute(_resolved(attr, scan_), scan_)
+
+
+def _defaults(blocks: list[hcl.Block]) -> dict[str, str]:
+    """Each variable of the file with a literal string (or list of strings) default, as the expression's own text."""
+    found = {}
+    for block in blocks:
+        default = block.attr("default") if block.type == "variable" and len(block.labels) == 1 else None
+        if default and _strings(default.value):
+            found[block.labels[0]] = default.expr.strip()
+    return found
+
+
+def _strings(value: object) -> bool:
+    return isinstance(value, str) or (isinstance(value, tuple) and all(isinstance(v, str) for v in value))
+
+
+def _resolved(attr: hcl.Attribute, scan_: Scan) -> hcl.Attribute:
+    """The attribute with each `var.name` that has a literal default in this file read as that default.
+
+    A variable set elsewhere (another file, tfvars, the command line) is unknown, so it stays computed.
+    """
+    if not scan_.variables or "var." not in attr.expr:
+        return attr
+    expr = VARIABLE.sub(lambda m: scan_.variables.get(m.group(1), m.group()), attr.expr)
+    if expr == attr.expr:
+        return attr
+    try:
+        value = hcl.parse(f"x = {expr}\n").attributes[0].value
+    except (hcl.HclError, IndexError):
+        return attr
+    return dataclasses.replace(attr, expr=expr, value=value)
 
 
 def _block(block: hcl.Block, scan_: Scan) -> None:
     _attached(block, scan_)
-    if block.type == "data" and block.labels[:1] == POLICY_DOCUMENT:
+    kind, name = block.type, block.labels[0] if block.labels else ""
+    if kind == "data" and name in POLICY_DOCUMENT:
         for child in block.blocks:
             for statement in _statements(child):
-                _judge(statement, block.line, scan_)
-    elif block.type == "resource" and block.labels[:1] == ("azurerm_role_assignment",):
+                _judge(statement, _statement(statement, scan_), block.line, scan_)
+    elif kind == "resource" and name == "azurerm_role_assignment":
         attrs = {a.key: (a.expr, a.value) for a in block.attributes}
         if azure.terraform_assignment(attrs):
             scan_.add("azure-subscription-owner", BLOCK, attrs, Spot(block.line, "role_definition_name", (block.line,)))
+    else:
+        tfroles.grant(block, scan_)
 
 
 def _attached(block: hcl.Block, scan_: Scan) -> None:
@@ -75,24 +120,47 @@ def _statements(child: hcl.Block) -> list[hcl.Block]:
     return []
 
 
-def _judge(block: hcl.Block, line: int, scan_: Scan) -> None:
-    statement = {RENAMED[a.key]: _plain(a.value) for a in block.attributes if a.key in RENAMED}
-    statement["Effect"] = next((_plain(a.value) for a in block.attributes if a.key == "effect"), "Allow")
+def _statement(block: hcl.Block, scan_: Scan) -> dict:
+    """A `statement` block as the policy statement it spells; a `var.x` with a literal default in this file is read."""
+    attrs = [_resolved(a, scan_) for a in block.attributes]
+    statement = {RENAMED[a.key]: _plain(a.value) for a in attrs if a.key in RENAMED}
+    statement["Effect"] = next((_plain(a.value) for a in attrs if a.key == "effect"), "Allow")
     for name, label in (("principals", "Principal"), ("not_principals", "NotPrincipal")):
-        grouped = [_principal(b) for b in block.children(name)]
+        grouped = [_principal(b, scan_) for b in block.children(name)]
         if grouped:
             statement[label] = {k: v for g in grouped for k, v in g.items()}
     conditions = [c for c in block.children("condition") if all(c.attr(k) for k in ("test", "variable", "values"))]
     if conditions:
         statement["Condition"] = {_text(c, "test"): {_text(c, "variable"): _values(c)} for c in conditions}
+    return statement
+
+
+def _judge(block: hcl.Block, statement: dict, line: int, scan_: Scan) -> None:
     for hit in judge(statement):
         at = next((a.line for a in block.attributes if RENAMED.get(a.key, "").lower() == hit.hint), block.line)
         scan_.add(hit.rule, hit.tier, statement, Spot(at, hit.hint, (at, block.line, line)))
 
 
-def _principal(block: hcl.Block) -> dict:
+def _principal(block: hcl.Block, scan_: Scan) -> dict:
     ids = block.attr("identifiers")
-    return {_text(block, "type") or "AWS": _plain(ids.value) if ids else []}
+    return {_text(block, "type") or "AWS": _identifiers(ids, scan_) if ids else []}
+
+
+def _identifiers(ids: hcl.Attribute, scan_: Scan) -> object:
+    """The identifiers as `_plain` reads them, except that a template string is kept as its text: `${...}` and all.
+
+    Only a list of quoted strings is read that way, element by element; anything else computed stays empty.
+    """
+    value = ids.value
+    quoted = QUOTED_LITERAL.findall(ids.expr)
+    if isinstance(value, tuple) and len(quoted) == len(value):
+        return [_identity(q, scan_) if v is hcl.COMPUTED else _plain(v) for v, q in zip(value, quoted, strict=True)]
+    return _plain(value)
+
+
+def _identity(template: str, scan_: Scan) -> str:
+    """A template string with each `data.aws_caller_identity.<name>` the file does not settle marked unverified."""
+    return CALLER_IDENTITY.sub(lambda m: m.group() if m.group(1) in scan_.identities else f"${{UNVERIFIED:{m.group(1)}}}", template)
 
 
 def _text(block: hcl.Block, key: str) -> str:
@@ -103,17 +171,6 @@ def _text(block: hcl.Block, key: str) -> str:
 def _values(block: hcl.Block) -> object:
     attr = block.attr("values")
     return _plain(attr.value) if attr else []
-
-
-def _plain(value: object) -> object:
-    """A literal as the walker reads it: tuples are lists, anything computed is dropped to an empty string."""
-    if value is hcl.COMPUTED:
-        return ""
-    if isinstance(value, tuple):
-        return [_plain(v) for v in value]
-    if isinstance(value, dict):
-        return {k: _plain(v) for k, v in value.items()}
-    return value
 
 
 def _attribute(attr: hcl.Attribute, scan_: Scan) -> None:

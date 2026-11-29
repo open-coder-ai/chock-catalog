@@ -1,4 +1,6 @@
-"""block-wildcard-iam against the hardening review's cases (REVIEW-infra 2.2 and 5), each through the real commit gate."""
+"""block-wildcard-iam against the hardening review's cases (REVIEW-infra 2.2 and 5), each through the real commit gate.
+
+Its scope is code, CDK and scripts; the review's JSON, YAML, Terraform and Bicep cases are iam-policy-scan's."""
 
 from __future__ import annotations
 
@@ -271,12 +273,6 @@ CORRECT = [
     Case("BW6", {"build.config.js": "module.exports = { resources: ['*'] };\n"}, False),
 ]
 
-#: Correct work this line gate still refuses by design: the line carries no sign of the Deny, the condition or the legacy HEAD.
-STILL_REFUSED = {"N05", "N06", "N07", "N08", "N12", "N18", "N22"}
-
-#: The review's catches the gate keeps once a bare resource wildcard is left to the structured scan.
-STILL_CAUGHT = {"I01", "I03", "I03v", "I06", "I07", "I07v", "I08", "I08v", "I09v", "I10", "I10v", "I11"}
-
 
 def verdict(tmp_path: Path, case: Case, monkeypatch: pytest.MonkeyPatch) -> bool:
     """Whether the gate refuses `case` staged in a fresh repository, judged as a person's commit."""
@@ -288,13 +284,13 @@ def verdict(tmp_path: Path, case: Case, monkeypatch: pytest.MonkeyPatch) -> bool
     return gatekit.judge(POLICY, repo, gatekit.COMMIT)[0] != 0
 
 
-@pytest.mark.parametrize("case", [c for c in CATCH if c.id in STILL_CAUGHT], ids=lambda c: c.id)
-def test_a_violation_the_line_gate_catches_is_still_refused(
+@pytest.mark.parametrize("case", CATCH, ids=lambda c: c.id)
+def test_a_file_iam_policy_scan_reads_is_not_judged_here(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: Case
 ) -> None:
-    assert verdict(tmp_path, case, monkeypatch)
+    assert not verdict(tmp_path, case, monkeypatch)
 
 
-@pytest.mark.parametrize("case", [c for c in CORRECT if c.id not in STILL_REFUSED], ids=lambda c: c.id)
+@pytest.mark.parametrize("case", CORRECT, ids=lambda c: c.id)
 def test_correct_work_is_allowed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: Case) -> None:
     assert not verdict(tmp_path, case, monkeypatch)
