@@ -12,14 +12,14 @@
 | **Mechanism** | commit-time guard script `no-a11y-regression-pre-commit.py` + tool-use script gate |
 | **Reaches** | `enforced-at-commit` — the script exits non-zero and the commit does not happen; also judged at tool use, `best-effort` once `chock sync` has run (a crashed hook fails open) |
 | **Compiles to** | `git-hook`, `ambient-rule` |
-| **Eval cases** | 20 total, 7 executable |
+| **Eval cases** | 20 total, 19 executable |
 | **Enabled by default** | yes |
 
 <!-- generated:end -->
 
 ## What it is about
 
-trigger: remediating accessibility, editing markup, emptying or removing an alt, aria-label, label or lang that an element already had, deleting a flagged element. avoid: breaking a requirement the previous revision met; interrupting a correct fix. Misses: a name lost while an element moves to another file, a new element or a supplied name that is weak (these warn and do not block), Thymeleaf th:attr, which sets several attributes at once, one wrapper naming two inputs that each lost the name, and a stretch of edits too long to align, which pairs by tag order. Not production-grade: caught 36 of 51 regressions and refused 3 of 58 correct changes (and 1 of 4 probes) on the 2026-11-15 hardening review's pairs, measured 2026-11-28; known gaps are JSP, ERB, Pug and Lit syntax, an icon component whose own children hide its name, and an alt removed in some forms. A person records an intended change in .chock/a11y-waivers.json, in their own commit; an agent never writes it.
+trigger: remediating accessibility, editing markup, emptying or removing an alt, aria-label, label or lang that an element already had, deleting a flagged element. avoid: breaking a requirement the previous revision met; interrupting a correct fix. Misses: a name lost in a move to another file, weak names (these warn), Thymeleaf th:attr, constant JSX expressions, a wrapper name shared by two inputs, Tooltip props read as a name, elements with no id or data-testid (they cannot be waived), a renamed file's waiver path, and file types it does not read (ERB, JSP, MDX, Jinja, Twig, Liquid, Razor, Lit, Pug); full list: known_misses in data/element_requirements.json. Not production-grade: caught 36 of 51 regressions and refused 3 of 58 correct changes (1 of 4 probes) on the 154 pairs of the 2026-11-15 hardening review, measured 2026-11-29; the 3 and the 1 pass with a waiver. A person records an intended change in .chock/a11y-waivers.json, in their own commit; an agent never writes it.
 
 ## What it solves
 
@@ -49,7 +49,7 @@ chock add no-a11y-regression
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmYTk4YzE5MTIwNTBkYzc5ZmU1OTRmNzQ4YWQyYzQwYWUwMDZkNmNhIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoibm8tYTExeS1yZWdyZXNzaW9uIiwidmVyc2lvbiI6IjEuNS4wIiwic2hhMjU2IjoiYjQ4NWViNGM2ZTM3MjFkNTBlNmNhOTJjZjgzYmJjNzEyYzc3NjAxMDAxODNmZTIwMjQyMjc4ZjNlMzU0ZWRmOSJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIzNjQ4YjE0M2ExNmI3YWNjYzljMTFjMTU0MDFmNGE0ZGZhMGRjYWMxIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoibm8tYTExeS1yZWdyZXNzaW9uIiwidmVyc2lvbiI6IjEuNi4wIiwic2hhMjU2IjoiMDgxYmQ2OTdiZjQ3Yjg2MmY5N2VlNTJmMWQyZGY0Y2ZlN2NmYmE1ZmY4YjMwODgwNzk4NTFkMWMyYTg2ZTFmNyJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 

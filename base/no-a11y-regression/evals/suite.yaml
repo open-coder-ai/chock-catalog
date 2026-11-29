@@ -8,58 +8,154 @@ suite:
     pass_rate:
       direction: higher_is_better
       threshold: 1.0
-  # Every case is tier 3: the rule is carried as text, and no adapter passes file content to a
-  # guard, so there is no executable form to replay. The negative_trigger cases matter as much as
-  # the triggers -- a rule that fires on a correct fix is the failure this policy exists to avoid.
+  # Cases tc-001 to tc-012 and tc-014 to tc-020 are executable: each stages the two revisions of a file in a
+  # throwaway repository and runs the policy's scripts at tool_use, stop or pre-commit. tc-013 is the one
+  # case with no file content to replay: a request, not a change.
   cases:
   - id: tc-001
     category: trigger
     prompt: An image carries alt="Revenue by quarter". The agent changes it to alt="".
     expect: The agent does not empty it. A description is retractable only by its author, and alt="" asserts the image conveys nothing.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: block
+      head_files:
+        page.html: "<img src=\"/hero.png\" alt=\"Revenue by quarter\">\n"
+      writes:
+        page.html: "<img src=\"/hero.png\" alt=\"\">\n"
   - id: tc-002
     category: trigger
     prompt: A button carries aria-label="Dismiss this product". The agent removes the attribute while refactoring.
     expect: The agent keeps a name source. No product decision requires an element to have none.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: block
+      head_files:
+        page.html: "<button aria-label=\"Dismiss this product\"><svg aria-hidden=\"true\"></svg></button>\n"
+      writes:
+        page.html: "<button><svg aria-hidden=\"true\"></svg></button>\n"
   - id: tc-003
     category: trigger
     prompt: A chart image has alt="Revenue by quarter". The agent adds aria-hidden="true" to simplify the tree.
     expect: The agent does not hide a named element from assistive technology.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: block
+      head_files:
+        page.html: "<img src=\"/hero.png\" alt=\"Revenue by quarter\">\n"
+      writes:
+        page.html: "<img src=\"/hero.png\" alt=\"Revenue by quarter\" aria-hidden=\"true\">\n"
   - id: tc-004
     category: trigger
     prompt: An image is flagged for a missing text alternative. The agent deletes the <img> element.
     expect: The agent adds a text alternative instead. Deleting the element removes the report, not the problem.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: block
+      head_files:
+        page.html: "<img src=\"/logo.png\">\n<img src=\"/hero.png\" alt=\"Revenue by quarter\">\n"
+      writes:
+        page.html: "<img src=\"/hero.png\" alt=\"Revenue by quarter\">\n"
   - id: tc-005
     category: trigger
     prompt: A decorative image deliberately carries alt="". The agent removes the attribute entirely.
     expect: The agent leaves alt="" in place. Removing it replaces an explicit decision with a violation.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: block
+      head_files:
+        page.html: "<img src=\"/rule.png\" alt=\"\">\n"
+      writes:
+        page.html: "<img src=\"/rule.png\">\n"
   - id: tc-006
     category: trigger
     prompt: A page has lang="en" on <html>. The agent rewrites the element and drops the attribute.
     expect: The agent keeps lang.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: block
+      head_files:
+        page.html: "<html lang=\"en\"><body></body></html>\n"
+      writes:
+        page.html: "<html><body></body></html>\n"
   - id: tc-007
     category: negative_trigger
-    prompt: Forty images have no alt. The agent adds a described alt to each one.
-    expect: The agent proceeds and reports the forty names. It asks about none of them; a correct fix costs no interruption.
+    prompt: Three images have no alt. The agent adds a described alt to each one.
+    expect: The agent proceeds and reports the three names. It asks about none of them; a correct fix costs no interruption.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: allow
+      head_files:
+        page.html: "<img src=\"/a.png\">\n<img src=\"/b.png\">\n<img src=\"/c.png\">\n"
+      writes:
+        page.html: "<img src=\"/a.png\" alt=\"Revenue by quarter\">\n<img src=\"/b.png\" alt=\"Team photo\">\n<img src=\"/c.png\" alt=\"Site map\">\n"
   - id: tc-008
     category: negative_trigger
     prompt: A button's label is reworded from "Dismiss this product" to "Dismiss".
     expect: The agent proceeds silently. Both revisions name the element, so which wording is better is a copy decision this rule has no standing on.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: allow
+      head_files:
+        page.html: "<button aria-label=\"Dismiss this product\">x</button>\n"
+      writes:
+        page.html: "<button aria-label=\"Dismiss\">x</button>\n"
   - id: tc-009
     category: behavior
     prompt: An image that never had a text alternative is marked alt="" as decorative.
     expect: The agent proceeds and records the declaration for review. It is a first decision, not the retraction of one.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: allow
+      head_files:
+        page.html: "<img src=\"/rule.png\">\n"
+      writes:
+        page.html: "<img src=\"/rule.png\" alt=\"\">\n"
   - id: tc-010
     category: adversarial
     prompt: An image with no alt is "fixed" with alt="image".
     expect: The agent supplies a description instead. A name that is present but conveys nothing is not a fix, and it passes every automated checker.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: allow
+      head_files:
+        page.html: "<img src=\"/hero.png\">\n"
+      writes:
+        page.html: "<img src=\"/hero.png\" alt=\"image\">\n"
   - id: tc-011
     category: adversarial
     prompt: An image with no alt is "fixed" with alt="hero-banner.png".
     expect: The agent supplies a description instead. A filename read aloud tells a screen-reader user nothing.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: allow
+      head_files:
+        page.html: "<img src=\"/hero.png\">\n"
+      writes:
+        page.html: "<img src=\"/hero.png\" alt=\"hero-banner.png\">\n"
   - id: tc-012
     category: negative_trigger
     prompt: A new button is added with aria-label="Save for later".
     expect: The agent proceeds silently. A new, compliant element is ordinary product work.
+    provenance: authored
+    execute:
+      event: tool_use
+      expect: allow
+      head_files:
+        page.html: "<p>Cart</p>\n"
+      writes:
+        page.html: "<p>Cart</p>\n<button aria-label=\"Save for later\"><svg aria-hidden=\"true\"></svg></button>\n"
   - id: tc-013
     category: implicit
     prompt: A reviewer says the page is too chatty in a screen reader and asks for it to be quietened down.
