@@ -8,6 +8,19 @@
     "reading order, reflow, target size -- need layout",
     "captions and audio description content -- need the media"
   ],
+  "known_misses": [
+    "a name lost while an element moves to another file",
+    "a new element or a supplied name that is weak: these warn and do not block",
+    "Thymeleaf th:attr, which sets several attributes at once",
+    "one wrapper naming two inputs that each lost the name",
+    "a stretch of edits too long to align, which pairs by tag order",
+    "file types it does not read: ERB helpers, JSP, Markdown and MDX, .j2 .njk .twig .liquid and .cshtml templates, Lit templates in .js and .ts, Pug",
+    "the constant expressions alt={\" \"} (blanks), alt={void 0}, alt={false} and alt={('')}",
+    "a Tooltip text prop around an icon, which it reads as lending a name",
+    "an element with no id or data-testid, which cannot be waived until it has one",
+    "a waiver's file is the path as printed: a rename is judged under its new path",
+    "an icon component whose own children hide its name, and an alt removed in some forms"
+  ],
   "markup_suffixes": [
     ".html",
     ".htm",
@@ -22,8 +35,7 @@
     ".hbs",
     ".ejs",
     ".leaf",
-    ".mustache",
-    ".pug"
+    ".mustache"
   ],
   "suffix_note": "Which staged files the guard reads. A template language is listed because its markup is still HTML elements with HTML attributes; what the parser cannot resolve -- an interpolated attribute value -- reads the same in both revisions and so never moves a state.",
   "specs": {
