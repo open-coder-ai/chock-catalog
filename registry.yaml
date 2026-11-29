@@ -468,7 +468,7 @@ policies:
     avoid: persisting file contents, git history, or task intermediates as memory.'
 - id: no-a11y-regression
   path: base/no-a11y-regression
-  version: 1.4.0
+  version: 1.5.0
   artifact: rule
   enforcement: block
   status: draft
@@ -478,11 +478,11 @@ policies:
   eval_cases: 20
   eval_executed: 7
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: "a name lost while an element moves to another file, a new element or a supplied name that is weak (these warn and do not block), Thymeleaf th:attr, which sets several attributes at once, one wrapper naming two inputs that each lost the name, and a stretch of edits too long to align, which pairs by tag order."
   description: 'trigger: remediating accessibility, editing markup, emptying or removing an alt, aria-label,
     label or lang that an element already had, deleting a flagged element. avoid: breaking a requirement
@@ -490,9 +490,10 @@ policies:
     to another file, a new element or a supplied name that is weak (these warn and do not block), Thymeleaf
     th:attr, which sets several attributes at once, one wrapper naming two inputs that each lost the
     name, and a stretch of edits too long to align, which pairs by tag order. Not production-grade:
-    caught 36 of 51 regressions and refused 3 of 58 correct changes on the 2026-11-15 hardening review''s
-    pairs, measured 2026-11-28; known gaps are JSP, ERB, Pug and Lit syntax, an icon component whose
-    own children hide its name, and an alt removed in some forms.'
+    caught 36 of 51 regressions and refused 3 of 58 correct changes (and 1 of 4 probes) on the 2026-11-15
+    hardening review''s pairs, measured 2026-11-28; known gaps are JSP, ERB, Pug and Lit syntax, an
+    icon component whose own children hide its name, and an alt removed in some forms. A person records
+    an intended change in .chock/a11y-waivers.json, in their own commit; an agent never writes it.'
 - id: owasp-asi01-agent-goal-hijack
   path: agentic-security/owasp-asi01-agent-goal-hijack
   version: 0.0.2
@@ -802,15 +803,15 @@ policies:
     a script makes, an existing hard link.'
 - id: protect-ci-workflows
   path: base/protect-ci-workflows
-  version: 0.2.8
+  version: 0.3.0
   artifact: rule
   enforcement: advise
   status: production
   mandatory: false
   mechanism: shell guard that refuses + script gate that asks at an agent's write and an agent's commit
   enforces: best-effort (pre-tool-use, once hooks are installed; fails open if the hook crashes)
-  eval_cases: 71
-  eval_executed: 71
+  eval_cases: 75
+  eval_executed: 75
   label:
     claude-code: {"keyword": "ask", "says": "refuses a matched shell command before it runs. Asks on an agent's file writes. It refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
     cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point"}
@@ -819,11 +820,10 @@ policies:
     devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'Asks a person before an agent weakens the checks that review its work. Shell guard refuses
-    writes to .github/workflows/, .github/actions/, .github/dependabot.y*ml (redirect, rm/mv/tee/sed
-    -i/yq -i/sponge/ curl -o, git checkout/apply, patch, cmdlets); reads and `chock sync` pass. Edit/Write
-    and an agent''s commit ask before a change to CI, hook or bot config (GitLab, Jenkins, CircleCI,
-    CODEOWNERS, husky, more). Not judged: deletions, empty writes, non-GitHub CI paths in the shell,
-    a patch not readable by path, a path set outside the command; plugin installs ship no gate.'
+    writes to CI files (GitHub workflows, actions, dependabot, GitLab, Jenkinsfile, CircleCI, more);
+    reads and `chock sync` pass. Edit/Write and an agent''s commit ask for files that drive CI: root
+    workflows, called actions, included GitLab YAML, hook and bot config. Not judged: Makefile and script
+    drivers, `gh` routes, empty writes, a patch not readable by path; plugin installs ship no gate.'
 - id: protect-commit-privacy
   path: base/protect-commit-privacy
   version: 0.2.7
