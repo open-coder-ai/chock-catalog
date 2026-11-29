@@ -57,8 +57,9 @@ def is_root(user: str) -> bool:
 class Walker:
     """One pass over a Dockerfile's instructions, collecting stage facts and image findings."""
 
-    def __init__(self, ctx: Ctx | None = None) -> None:
+    def __init__(self, ctx: Ctx | None = None, scopes: dict[int, dict[str, str | None]] | None = None) -> None:
         self.ctx = ctx or Ctx()
+        self.scopes = scopes if scopes is not None else {}
         self.globals: dict[str, str | None] = {}
         self.stages: list[Stage] = []
         self.names: dict[str, int] = {}
@@ -82,7 +83,9 @@ class Walker:
             self.hits.append(Hit("dk-from-unresolved", instr.line, detail, f"{detail}: a variable with no default"))
             return
         if images.judge(resolved) == "floating":
-            self.hits.append(Hit("dk-from-floating", instr.line, detail, f"{what} {resolved}: no tag, or a floating tag"))
+            self.hits.append(
+                Hit("dk-from-floating", instr.line, detail, f"{what} {resolved}: no tag, or a floating tag")
+            )
 
     def from_(self, instr: Instr) -> None:
         found = words(instr.args)
@@ -124,6 +127,9 @@ class Walker:
 
     def sources(self, instr: Instr) -> None:
         """COPY --from=<image> and RUN --mount=...,from=<image> pull an image; a stage does not."""
+        if instr.keyword == "ADD":
+            self.scopes[instr.line] = dict(self.scope())
+            return
         refs = [instr.flags["from"]] if instr.keyword == "COPY" and "from" in instr.flags else []
         refs += MOUNT_FROM.findall(instr.flags.get("mount", "")) if instr.keyword == "RUN" else []
         for ref in refs:
@@ -156,13 +162,16 @@ class Walker:
 HANDLERS = {"FROM": Walker.from_, "ARG": Walker.arg, "ENV": Walker.env, "USER": Walker.user}
 
 
-def walk(instrs: list[Instr], ctx: Ctx | None = None) -> list[Hit]:
-    walker = Walker(ctx)
+def walk(
+    instrs: list[Instr], ctx: Ctx | None = None, scopes: dict[int, dict[str, str | None]] | None = None
+) -> list[Hit]:
+    """Every stage-aware finding; `scopes`, when given, is filled with the variables in force at each ADD, by line."""
+    walker = Walker(ctx, scopes)
     for instr in instrs:
         handler = HANDLERS.get(instr.keyword)
         if handler:
             handler(walker, instr)
-        elif instr.keyword in ("COPY", "RUN"):
+        elif instr.keyword in ("COPY", "RUN", "ADD"):
             walker.sources(instr)
     final = walker.final_user()
     return walker.hits + ([final] if final else [])

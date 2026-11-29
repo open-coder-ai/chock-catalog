@@ -2,14 +2,24 @@
 
 from __future__ import annotations
 
+import json
 import posixpath
 import re
 from collections.abc import Iterator
+from fnmatch import fnmatchcase
+from pathlib import Path
 
 from dkscan import images, secrets
 from dkscan.composeyaml import Entry, UnreadableError, flatten, services
 from dkscan.rules import Ctx, Hit
 
+#: Names of compose files that start only in development (data/dev-compose-files.json); a missing or broken table
+#: raises and the runner refuses.
+DEV_GLOBS = tuple(
+    json.loads((Path(__file__).resolve().parent / "data" / "dev-compose-files.json").read_text(encoding="utf-8"))[
+        "globs"
+    ]
+)
 TRUTHY = frozenset({"true", "yes", "on", "1"})
 BAD_CAPS = frozenset({"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE"})
 UNCONFINED = re.compile(r"(?:seccomp|apparmor|systempaths)\s*[:=]\s*unconfined|label\s*[:=]\s*disable", re.IGNORECASE)
@@ -104,15 +114,26 @@ def short_port(value: str) -> bool:
     return _port_hit(parts[-1], host_ip)
 
 
+def dev_file(path: str) -> bool:
+    """Whether a compose file's name says it is for development only (an override or a dev file)."""
+    return any(fnmatchcase(path.rsplit("/", 1)[-1].lower(), glob) for glob in DEV_GLOBS)
+
+
 class Service:
     def __init__(self, name: str, rows: list[Entry], lines: list[str], ctx: Ctx) -> None:
         self.ctx = ctx
         self.name, self.rows, self.lines = name, rows, lines
         self.by_path = {row.path: row for row in rows}
+        profiled = any(row.path[0] == "profiles" and row.scalar and row.value.strip() for row in rows)
+        self.dev = ctx.dev_file or profiled
 
-    def hit(self, rule: str, row: Entry, why: str) -> Hit:
-        """A hit keyed without the service name, so a rename does not re-fire what the file already held."""
-        return Hit(rule, row.line, f"{'.'.join(map(str, row.path))}={row.value}", f"service {self.name}: {why}")
+    def hit(self, rule: str, row: Entry, why: str, *, lowers: bool = False) -> Hit:
+        """A hit keyed without the service name, so a rename does not re-fire what the file already held.
+
+        `lowers` marks a published port or a capability, which a dev-only service only warns about.
+        """
+        detail = f"{'.'.join(map(str, row.path))}={row.value}"
+        return Hit(rule, row.line, detail, f"service {self.name}: {why}", lowers and self.dev)
 
     def line_text(self, row: Entry) -> str:
         return self.lines[row.line - 1] if 0 < row.line <= len(self.lines) else ""
@@ -132,7 +153,7 @@ class Service:
         if row.path == ("privileged",) and value.lower() in TRUTHY:
             yield self.hit("cm-privileged-caps", row, "privileged: true")
         elif head == "cap_add" and value.upper().removeprefix("CAP_") in BAD_CAPS:
-            yield self.hit("cm-privileged-caps", row, f"cap_add {value}")
+            yield self.hit("cm-privileged-caps", row, f"cap_add {value}", lowers=True)
         elif head == "security_opt" and UNCONFINED.search(value):
             yield self.hit("cm-privileged-caps", row, f"security_opt {value}")
         elif head == "devices" and row.path[-1] in (row.path[1], "source"):
@@ -172,7 +193,7 @@ class Service:
     def port(self, row: Entry, value: str) -> Iterator[Hit]:
         short = len(row.path) == ITEM and short_port(value)
         if short or (row.path[-1] == "target" and _port_hit(value, self.get("ports", row.path[1], "host_ip"))):
-            yield self.hit("cm-ports-all-interfaces", row, f"port {value} published on every interface")
+            yield self.hit("cm-ports-all-interfaces", row, f"port {value} published on every interface", lowers=True)
 
     def image(self) -> Iterator[Hit]:
         row = self.by_path.get(("image",))
@@ -184,7 +205,9 @@ class Service:
             return
         resolved = images.substitute(row.value.strip(), {})
         if resolved is None or images.judge(resolved) == "floating":
-            yield self.hit("cm-image-floating", row, f"image {row.value} has no tag, a floating tag, or no value to judge")
+            yield self.hit(
+                "cm-image-floating", row, f"image {row.value} has no tag, a floating tag, or no value to judge"
+            )
 
 
 def compose_hits(text: str, ctx: Ctx | None = None) -> list[Hit]:

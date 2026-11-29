@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from dkscan import dockerfile, dockerrules, stages
-from dkscan.compose import compose_hits
+from dkscan.compose import compose_hits, dev_file
 from dkscan.context import Repo, agent_commit
 from dkscan.rules import DENY, RULES, Ctx, Hit
 
@@ -26,7 +26,7 @@ NOT_DOCKERFILE = re.compile(
 COMPOSE = re.compile(r"^(?:docker-)?compose(?:[._-][\w.-]+)?\.ya?ml$", re.IGNORECASE)
 WAIVER = re.compile(r"chock:\s*allow\s+([\w-]+)")
 COMMENT = re.compile(r"^\s*#")
-EXIT_BLOCK, EXIT_ASK = 1, 3
+EXIT_BLOCK, EXIT_ASK, EXIT_WARN = 1, 3, 4
 PERSON_EVENTS = frozenset({"commit", "push", "ci"})
 UNREADABLE = "cm-unreadable"
 
@@ -56,9 +56,10 @@ def dockerfile_hits(path: str, instrs: list[dockerfile.Instr], payload: dict, re
         pins_elsewhere=repo.pins_reads(),
         node_tls_elsewhere=repo.node_tls_reads(path),
     )
-    hits = stages.walk(instrs, ctx)
+    scopes: dict[int, dict[str, str | None]] = {}
+    hits = stages.walk(instrs, ctx, scopes)
     for instr in instrs:
-        hits.extend(dockerrules.instruction_hits(instr, ctx))
+        hits.extend(dockerrules.instruction_hits(instr, ctx, scopes.get(instr.line)))
     return hits
 
 
@@ -98,7 +99,7 @@ def findings(payload: dict) -> list[dict]:
             continue
         instrs = None
         if kind == "compose":
-            hits = compose_hits(text, Ctx(pins_elsewhere=repo.pins_reads()))
+            hits = compose_hits(text, Ctx(pins_elsewhere=repo.pins_reads(), dev_file=dev_file(norm)))
         else:
             instrs = dockerfile.parse(text)
             hits = dockerfile_hits(norm, instrs, payload, repo)
@@ -107,7 +108,9 @@ def findings(payload: dict) -> list[dict]:
             if any(hit.rule in WAIVER.findall(mark) for mark in marks.get(hit.line, ())):
                 continue
             rule = RULES[hit.rule]
+            tier = "warn" if hit.warn else "block" if rule.tier == DENY else "ask"
             item = {
+                "tier": tier,
                 "key": f"{hit.rule}|{' '.join(hit.detail.split())[:400]}",
                 "path": norm,
                 "line": hit.line,
@@ -143,7 +146,8 @@ def main() -> int:
         "it, committing from their own shell; in the agent only a line already committed in HEAD counts.",
         file=sys.stderr,
     )
-    return EXIT_BLOCK if any(RULES[item["rule"]].tier == DENY for item in found) else EXIT_ASK
+    tiers = {item["tier"] for item in found}
+    return EXIT_BLOCK if "block" in tiers else EXIT_ASK if "ask" in tiers else EXIT_WARN
 
 
 if __name__ == "__main__":

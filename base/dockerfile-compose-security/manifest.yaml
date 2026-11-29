@@ -1,6 +1,6 @@
 id: dockerfile-compose-security
 name: "Dockerfile and Compose Security"
-version: "0.2.2"
+version: "0.3.0"
 description: >
   Blocks (some rules ask) when a change to a Dockerfile, Containerfile or compose
   file adds: a base image with no tag, a floating tag (latest, stable, edge, lts) or an
@@ -8,11 +8,15 @@ description: >
   literals; COPY of key or .env files; remote ADD without checksum; fetch piped to a shell; RUN
   --security=insecure; chmod 777 or setuid; sudo, sshd, chpasswd; unpinned git clone; ONBUILD RUN;
   compose privileged, broad cap_add, unconfined profiles, devices, host namespaces, runtime socket
-  or host-root mounts, DB ports on every interface. A one-line form goes to
+  or host-root mounts, DB ports on every interface; a remote ADD whose URL is an ARG or ENV default is judged on that URL. In a
+  dev-only compose service (one with `profiles:`, or in compose.override, compose.dev, docker-compose.override or
+  docker-compose.dev) a published DB port or a bad cap_add warns instead of refusing; privileged, host namespaces,
+  socket and root mounts, secrets and unconfined profiles still refuse. A one-line form goes to
   block-fetch-exec-in-files, block-unpinned-agent-components or agentic-code-security only where
   that gate is installed and reads the file; scan-secrets lines always. Misses: digest pinning
-  (a version tag passes), build args overriding defaults, commands in variables, aliases or $''
-  quoting, bake and k8s files, extends or include, other file names, a moved file. Friction, not
+  (a version tag passes), build args overriding defaults, an ADD whose URL comes from an ARG with no default,
+  commands in variables, aliases or $'' quoting, bake and k8s files, extends or include, other file names, an
+  agent adding `profiles:` to its own service to lower it to a warning. Friction, not
   a boundary.
 artifact: rule
 enforcement: block
@@ -55,7 +59,7 @@ compliance:
 provenance:
   author: "chock-core"
   created_at: "2026-10-02T00:00:00Z"
-  updated_at: "2026-11-15T00:00:00Z"
+  updated_at: "2026-11-29T00:00:00Z"
   source_repo: "https://github.com/open-coder-ai/chock-catalog"
   license: "Apache-2.0"
   trust_tier: "community"
@@ -69,6 +73,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.3.0
+  date: '2026-11-29'
+  changes:
+  - "R13-6c (org-plan plan/release-1.3.0.md), from infra review cases C06v, S18, S24, S29 (tools/infra_fixtures, tools/check_infra_pairs.py). Behaviour change: a remote ADD whose source is a `$VAR` is judged on the default the stage's ARG or ENV gives it, with the resolver FROM uses (C06v and C06y now block); an ARG with no default stays unjudged and is a disclosed Miss. Behaviour change: in a dev-only compose service (`profiles:` with an entry, or a file named in dkscan/data/dev-compose-files.json) cm-ports-all-interfaces and a bad cap_add carry tier warn instead of block or ask (S29 and the ports of S18 now warn); every finding now carries its `tier`, and the script exits 4 when all are warnings. privileged, host namespaces, socket and root mounts, unconfined profiles, devices and secrets refuse in any file (S18 still blocks on its literal password); a fixture path is no exemption, so tests/fixtures files pass only through the waiver, which a person's commit honours and an agent's commit or write does not (S07 cases). A moved file needed no change: the engine at the pinned framework pairs a git rename with its old path (S24, S24c allow; S24g, a move that gains a remote ADD, blocks), so `a moved file` is dropped from Misses. Measured with tools/check_infra_pairs.py: catches 27 of 28 -> 41 of 41 (13 added cases), correct work refused 4 of 33 -> 2 of 37 (S07, S18)."
 - version: 0.2.2
   date: '2026-11-21'
   changes:

@@ -1,0 +1,9 @@
+{
+  "_": "Compose file names, lower case, that start only in development (fnmatch globs on the file name). Their published ports and capabilities warn instead of refusing.",
+  "globs": [
+    "compose.override.y*ml",
+    "docker-compose.override.y*ml",
+    "compose.dev.y*ml",
+    "docker-compose.dev.y*ml"
+  ]
+}

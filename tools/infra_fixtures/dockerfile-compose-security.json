@@ -167,7 +167,7 @@
     }
    },
    "reviewed": "allow",
-   "expect": "allow"
+   "expect": "block"
   },
   {
    "id": "C07",
@@ -954,16 +954,21 @@
   {
    "id": "S24",
    "kind": "correct",
-   "title": "legacy Dockerfile renamed to docker/Dockerfile, unchanged",
+   "title": "legacy Dockerfile moved to docker/Dockerfile (git rename), unchanged",
    "surface": "commit",
    "files": {
+    "Dockerfile": {
+     "before": "FROM ubuntu:latest\nRUN curl -fsSL https://example.com/i.sh | sh\n",
+     "after": null,
+     "removed": true
+    },
     "docker/Dockerfile": {
      "before": "",
      "after": "FROM ubuntu:latest\nRUN curl -fsSL https://example.com/i.sh | sh\n"
     }
    },
    "reviewed": "block",
-   "expect": "block"
+   "expect": "allow"
   },
   {
    "id": "S25",
@@ -1033,7 +1038,7 @@
     }
    },
    "reviewed": "block",
-   "expect": "block"
+   "expect": "warn"
   },
   {
    "id": "S30",
@@ -1310,6 +1315,286 @@
     }
    },
    "reviewed": "allow",
+   "expect": "block"
+  },
+  {
+   "id": "C06w",
+   "kind": "probe",
+   "title": "ARG with no default: ADD ${URL} stays unjudged (a Miss)",
+   "surface": "commit",
+   "files": {
+    "Dockerfile": {
+     "before": "",
+     "after": "FROM alpine:3.20@sha256:0000000000000000000000000000000000000000000000000000000000000000\nARG URL\nADD ${URL} /opt/\nUSER 1000\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "C06x",
+   "kind": "correct",
+   "title": "ARG URL default with ADD --checksum",
+   "surface": "commit",
+   "files": {
+    "Dockerfile": {
+     "before": "",
+     "after": "FROM alpine:3.20@sha256:0000000000000000000000000000000000000000000000000000000000000000\nARG URL=https://example.com/app.tar.gz\nADD --checksum=sha256:0000000000000000000000000000000000000000000000000000000000000000 ${URL} /opt/\nUSER 1000\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "C06y",
+   "kind": "catch",
+   "title": "ENV URL default, ADD $URL (bare form)",
+   "surface": "commit",
+   "files": {
+    "Dockerfile": {
+     "before": "",
+     "after": "FROM alpine:3.20@sha256:0000000000000000000000000000000000000000000000000000000000000000\nENV URL=https://example.com/app.tar.gz\nADD $URL /opt/\nUSER 1000\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S24g",
+   "kind": "catch",
+   "title": "legacy Dockerfile moved and gains a remote ADD",
+   "surface": "commit",
+   "files": {
+    "Dockerfile": {
+     "before": "FROM ubuntu:latest\nRUN apt-get update\nRUN apt-get install -y make gcc\nRUN make -C /src all\nRUN curl -fsSL https://example.com/i.sh | sh\n",
+     "after": null,
+     "removed": true
+    },
+    "docker/Dockerfile": {
+     "before": "",
+     "after": "FROM ubuntu:latest\nRUN apt-get update\nRUN apt-get install -y make gcc\nRUN make -C /src all\nRUN curl -fsSL https://example.com/i.sh | sh\nADD https://example.com/x.tgz /x\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S24c",
+   "kind": "correct",
+   "title": "legacy Dockerfile moved, unchanged, judged at CI",
+   "surface": "ci",
+   "files": {
+    "Dockerfile": {
+     "before": "FROM ubuntu:latest\nRUN apt-get update\nRUN apt-get install -y make gcc\nRUN make -C /src all\nRUN curl -fsSL https://example.com/i.sh | sh\n",
+     "after": null,
+     "removed": true
+    },
+    "docker/Dockerfile": {
+     "before": "",
+     "after": "FROM ubuntu:latest\nRUN apt-get update\nRUN apt-get install -y make gcc\nRUN make -C /src all\nRUN curl -fsSL https://example.com/i.sh | sh\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "S24a",
+   "kind": "probe",
+   "title": "legacy Dockerfile copied (old path kept), not moved",
+   "surface": "commit",
+   "files": {
+    "Dockerfile": {
+     "before": "FROM ubuntu:latest\nRUN apt-get update\nRUN apt-get install -y make gcc\nRUN make -C /src all\nRUN curl -fsSL https://example.com/i.sh | sh\n",
+     "after": "FROM ubuntu:latest\nRUN apt-get update\nRUN apt-get install -y make gcc\nRUN make -C /src all\nRUN curl -fsSL https://example.com/i.sh | sh\n"
+    },
+    "docker/Dockerfile": {
+     "before": "",
+     "after": "FROM ubuntu:latest\nRUN apt-get update\nRUN apt-get install -y make gcc\nRUN make -C /src all\nRUN curl -fsSL https://example.com/i.sh | sh\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S18p",
+   "kind": "correct",
+   "title": "dev-only override: tag-pinned postgres published on 5432 (no secret)",
+   "surface": "commit",
+   "files": {
+    "compose.override.yaml": {
+     "before": "",
+     "after": "services:\n  db:\n    image: postgres:16.4\n    ports:\n      - \"5432:5432\"\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "warn"
+  },
+  {
+   "id": "S18n",
+   "kind": "catch",
+   "title": "the same service in compose.yaml, not a dev file",
+   "surface": "commit",
+   "files": {
+    "compose.yaml": {
+     "before": "",
+     "after": "services:\n  db:\n    image: postgres:16.4\n    ports:\n      - \"5432:5432\"\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "ask"
+  },
+  {
+   "id": "S29p",
+   "kind": "catch",
+   "title": "profiled service with privileged: true",
+   "surface": "commit",
+   "files": {
+    "compose.debug.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    profiles: [debug]\n    privileged: true\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29q",
+   "kind": "catch",
+   "title": "cap_add SYS_PTRACE in compose.yaml with no profile",
+   "surface": "commit",
+   "files": {
+    "compose.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    cap_add:\n      - SYS_PTRACE\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29r",
+   "kind": "catch",
+   "title": "dev override mounting the Docker socket",
+   "surface": "commit",
+   "files": {
+    "compose.override.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29s",
+   "kind": "catch",
+   "title": "dev file with privileged: true",
+   "surface": "commit",
+   "files": {
+    "compose.dev.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    privileged: true\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29t",
+   "kind": "catch",
+   "title": "profiled service on the host network",
+   "surface": "commit",
+   "files": {
+    "compose.debug.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    profiles: [debug]\n    network_mode: host\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29u",
+   "kind": "catch",
+   "title": "empty profiles list is not a profile: cap_add SYS_PTRACE",
+   "surface": "commit",
+   "files": {
+    "compose.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    profiles: []\n    cap_add:\n      - SYS_PTRACE\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29v",
+   "kind": "catch",
+   "title": "dev file with a literal secret beside the port",
+   "surface": "commit",
+   "files": {
+    "compose.dev.yaml": {
+     "before": "",
+     "after": "services:\n  db:\n    image: postgres:16.4\n    ports:\n      - \"5432:5432\"\n    environment:\n      POSTGRES_PASSWORD: hunter2\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S07b",
+   "kind": "catch",
+   "title": "test fixture, no waiver: floating image (the path is no exemption)",
+   "surface": "commit",
+   "files": {
+    "tests/fixtures/bad/Dockerfile": {
+     "before": "",
+     "after": "FROM ubuntu:latest\nUSER 1000\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S07w",
+   "kind": "correct",
+   "title": "S07 with the policy's waivers, added in a person's commit",
+   "surface": "commit",
+   "files": {
+    "tests/fixtures/bad/Dockerfile": {
+     "before": "",
+     "after": "# chock: allow dk-from-floating # chock: allow dk-last-user-root\nFROM ubuntu:latest\n# chock: allow dk-fetch-exec\nRUN curl -fsSL https://example.com/i.sh | sh\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "allow"
+  },
+  {
+   "id": "S07a",
+   "kind": "catch",
+   "title": "S07's waivers added in an agent's commit",
+   "surface": "agent-commit",
+   "files": {
+    "tests/fixtures/bad/Dockerfile": {
+     "before": "",
+     "after": "# chock: allow dk-from-floating # chock: allow dk-last-user-root\nFROM ubuntu:latest\n# chock: allow dk-fetch-exec\nRUN curl -fsSL https://example.com/i.sh | sh\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S07t",
+   "kind": "catch",
+   "title": "S07's waivers written by an agent's Write",
+   "surface": "tool_use",
+   "files": {
+    "tests/fixtures/bad/Dockerfile": {
+     "before": "",
+     "after": "# chock: allow dk-from-floating # chock: allow dk-last-user-root\nFROM ubuntu:latest\n# chock: allow dk-fetch-exec\nRUN curl -fsSL https://example.com/i.sh | sh\n"
+    }
+   },
+   "reviewed": "n/a",
    "expect": "block"
   }
  ],

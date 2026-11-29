@@ -19,12 +19,13 @@ class Rule(NamedTuple):
 
 
 class Ctx(NamedTuple):
-    """Per-file facts: which installed sibling gate already reads a one-line form here, and whether a .dockerignore exists."""
+    """Per-file facts: which installed sibling gate already reads a one-line form here, and whether a .dockerignore exists; `dev_file` is a compose file named for development only."""
 
     ignored: bool = False
     fetch_exec: re.Pattern[str] | None = None
     pins_elsewhere: bool = False
     node_tls_elsewhere: bool = False
+    dev_file: bool = False
 
     def fetch_exec_reads(self, line: str) -> bool:
         """Whether the installed block-fetch-exec-in-files matches this physical line with its own pattern."""
@@ -32,12 +33,16 @@ class Ctx(NamedTuple):
 
 
 class Hit(NamedTuple):
-    """One finding: rule id, 1-based line, the text its baseline key is built from, and what is wrong."""
+    """One finding: rule id, 1-based line, the text its baseline key is built from, and what is wrong.
+
+    `warn` lowers the rule's tier to a warning: a dev-only compose service's published port or capability.
+    """
 
     rule: str
     line: int
     detail: str
     why: str
+    warn: bool = False
 
 
 _TABLE = (
