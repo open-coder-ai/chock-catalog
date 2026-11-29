@@ -17,7 +17,7 @@ from chock_shellparse import Cmd, commands, flags_of, git_parts, operands, write
 
 PROTECTED = (".github/workflows", ".github/actions", ".github/dependabot.yml", ".github/dependabot.yaml")
 # The other CI files the gate asks about (GitLab, Jenkins, CircleCI and the rest), from the data file the gate reads.
-OTHER_CI = re.compile(json.loads(Path(__file__).with_name("ci-paths.json").read_text(encoding="utf-8"))["anywhere"])
+OTHER_CI = re.compile(json.loads((Path(__file__).parent / "data" / "ci-paths.json").read_text(encoding="utf-8"))["anywhere"])
 REASON = "shell write touching {path} (CI/CD config) is refused -- an agent must not weaken the automated checks that review its own work. Ask the person to make the change from their own shell."
 NEW_BRANCH = frozenset(("-b", "-B", "--orphan"))
 CODE_FLAGS = frozenset(("-c", "-e", "--eval", "-ne"))

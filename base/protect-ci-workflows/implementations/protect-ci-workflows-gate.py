@@ -23,7 +23,7 @@ MESSAGE = (
 )
 GIT_SECONDS = 10
 # Every pattern lives in this file beside the script; the code only applies them.
-PATHS = json.loads(Path(__file__).with_name("ci-paths.json").read_text(encoding="utf-8"))
+PATHS = json.loads((Path(__file__).parent / "data" / "ci-paths.json").read_text(encoding="utf-8"))
 ANYWHERE = re.compile(PATHS["anywhere"])
 ROOTED = [re.compile(pattern) for pattern in PATHS["rooted"]]
 WORKFLOW = re.compile(PATHS["workflow_dir"])
