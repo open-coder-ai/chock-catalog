@@ -22,8 +22,7 @@
     ".hbs",
     ".ejs",
     ".leaf",
-    ".mustache",
-    ".pug"
+    ".mustache"
   ],
   "suffix_note": "Which staged files the guard reads. A template language is listed because its markup is still HTML elements with HTML attributes; what the parser cannot resolve -- an interpolated attribute value -- reads the same in both revisions and so never moves a state.",
   "specs": {
