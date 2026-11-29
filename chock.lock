@@ -126,9 +126,9 @@
       "id": "protect-ci-workflows",
       "version": "0.0.1",
       "managed": false,
-      "sha256": "ff28435c96d6f5f97a7fc3e7aab69882acfbdb32b6be60a524615ea9377c025a",
+      "sha256": "92e8bfa10a99de0aaa40ae5cc6425cb02e4a9d107610fc947c71a011e7dc744a",
       "source": "local",
-      "artifacts_sha256": "5edf3105e1cd5aa628a1d6bc1af294a3ae9b12e81a9ca66927c471e72da97c7f"
+      "artifacts_sha256": "a25b49e6924046516e834393bdb604dc8f52a3836d4b348cb5ccb52897688944"
     },
     {
       "id": "protect-commit-privacy",
