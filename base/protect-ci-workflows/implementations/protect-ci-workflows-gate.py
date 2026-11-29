@@ -50,8 +50,13 @@ def fold(path: str) -> str:
 def git(root: str, *args: str) -> str:
     """What git prints in the repository, or nothing where git cannot say."""
     try:
-        done = subprocess.run(
-            ["git", "-C", root, *args], capture_output=True, text=True, timeout=GIT_SECONDS, check=False, errors="replace"
+        done = subprocess.run(  # noqa: S603 -- a fixed read-only git argv, no shell
+            ["git", "-C", root, *args],  # noqa: S607 -- git from PATH, as the runner uses it
+            capture_output=True,
+            text=True,
+            timeout=GIT_SECONDS,
+            check=False,
+            errors="replace",
         )
     except (OSError, subprocess.SubprocessError):
         return ""

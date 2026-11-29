@@ -288,8 +288,11 @@ def test_on_this_catalog_only_its_ci_files_match() -> None:
     ("text", "names"),
     [
         ("include: 'a.yml'\n", ["a.yml"]),
-        ("include: [a.yml, \"/b/c.yaml\"]\n", ["a.yml", "b/c.yaml"]),
-        ("include:\n  - local: /x/y.yml\n  - project: p\n    file: z.yml\n  - template: T.gitlab-ci.yml\n", ["x/y.yml"]),
+        ('include: [a.yml, "/b/c.yaml"]\n', ["a.yml", "b/c.yaml"]),
+        (
+            "include:\n  - local: /x/y.yml\n  - project: p\n    file: z.yml\n  - template: T.gitlab-ci.yml\n",
+            ["x/y.yml"],
+        ),
         ("include:\n  - 'ci/*.yml'\n  - https://e.com/r.yml\nstages: [a]\n  - not-yml\n", ["ci/*.yml"]),
         ("stages: [a]\njob:\n  script: x\n", []),
     ],

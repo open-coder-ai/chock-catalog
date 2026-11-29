@@ -93,7 +93,9 @@ def test_a_weakening_command_is_refused(case: str, patches: dict[str, str]) -> N
 def test_the_refusal_names_the_path_that_matched(case: str, patches: dict[str, str]) -> None:
     reason = GUARD.check(fill(WEAKENING[case][0], patches))
     assert reason is not None
-    assert (".gitlab-ci.yml" if case == "K09" else "Jenkinsfile" if case == "K09v" else ".github/workflows") in reason, case
+    assert (
+        ".gitlab-ci.yml" if case == "K09" else "Jenkinsfile" if case == "K09v" else ".github/workflows"
+    ) in reason, case
 
 
 @pytest.mark.parametrize("case", [case for case, (_, blocked) in WEAKENING.items() if not blocked])
