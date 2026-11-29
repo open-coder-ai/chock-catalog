@@ -1270,7 +1270,7 @@ policies:
     (an ARG default URL too); fetch piped to a shell; RUN --security=insecure; chmod 777 or setuid;
     sudo, sshd, chpasswd; unpinned git clone; ONBUILD RUN; compose privileged, broad cap_add, unconfined
     profiles, devices, host namespaces, runtime socket or host-root mounts, DB ports on every interface
-    (a service with profiles: or in a compose.dev file only warns on a port or cap_add SYS_PTRACE).
+    (a service with profiles: or in a compose.dev file is only noted for a port or cap_add SYS_PTRACE).
     A one-line form goes to a sibling gate only where it is installed; scan-secrets lines always. Misses:
     digest pinning, build args overriding defaults, ADD of an ARG with no default, commands in variables,
     aliases or $'''' quoting, bake and k8s files, extends or include, other file names, a self-added
