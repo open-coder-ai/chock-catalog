@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "kind": "curated",
-  "as_of": "2026-11-29",
+  "as_of": "2026-11-15",
   "source": {
     "compose-multiple-files": "https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/",
     "infra-review": "open-coder-ai/org-plan:witness/reviews/2026-11-15-policy-hardening/REVIEW-infra.md case S18"
