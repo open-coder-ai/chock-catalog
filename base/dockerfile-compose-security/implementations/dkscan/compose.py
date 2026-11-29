@@ -26,7 +26,11 @@ DEBUG_CAPS = frozenset(
     json.loads((Path(__file__).resolve().parent / "data" / "debug-caps.json").read_text(encoding="utf-8"))["caps"]
 )
 TRUTHY = frozenset({"true", "yes", "on", "1"})
-BAD_CAPS = frozenset({"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE"})
+#: Capabilities cap_add may not name (data/refused-caps.json, a name per reason); a missing or broken table raises and
+#: the runner refuses.
+BAD_CAPS = frozenset(
+    json.loads((Path(__file__).resolve().parent / "data" / "refused-caps.json").read_text(encoding="utf-8"))["caps"]
+)
 UNCONFINED = re.compile(r"(?:seccomp|apparmor|systempaths)\s*[:=]\s*unconfined|label\s*[:=]\s*disable", re.IGNORECASE)
 NAMESPACES = frozenset({"network_mode", "pid", "ipc", "userns_mode", "uts", "cgroup"})
 #: Container runtime sockets: each hands the container the host's runtime, as docker.sock does.

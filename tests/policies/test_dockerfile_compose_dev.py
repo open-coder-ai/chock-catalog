@@ -69,3 +69,40 @@ def test_add_url_from_a_default_is_judged_on_the_default(prefix: str, line: str,
         {"event": "commit", "repo_root": dockerkit.BARE, "writes": {"Dockerfile": BASE + prefix + line + "USER 1000\n"}}
     )
     assert ({f["rule"] for f in found} == {"dk-add-remote"}) is refused
+
+
+@pytest.mark.parametrize(
+    "cap",
+    [
+        "SYS_MODULE",
+        "SYS_RAWIO",
+        "DAC_READ_SEARCH",
+        "SYS_BOOT",
+        "BPF",
+        "PERFMON",
+        "SYS_TIME",
+        "MAC_ADMIN",
+        "MAC_OVERRIDE",
+        "NET_RAW",
+        "CAP_BPF",
+        "bpf",
+    ],
+)
+@pytest.mark.parametrize("prefix", ["", "    profiles: [x]\n"])
+def test_other_dangerous_caps_refuse_even_in_a_profiled_service(cap: str, prefix: str) -> None:
+    body = f"{prefix}    cap_add:\n      - {cap}\n"
+    assert tiers("compose.yaml", f"services:\n  app:\n{IMG}{body}")["cm-privileged-caps"] == "block"
+
+
+def test_default_caps_are_silent() -> None:
+    body = "    cap_add:\n      - CHOWN\n      - NET_BIND_SERVICE\n"
+    assert "cm-privileged-caps" not in tiers("compose.yaml", f"services:\n  app:\n{IMG}{body}")
+
+
+def test_refused_caps_table_names_the_four_old_and_ten_new_caps() -> None:
+    data = Path(__file__).resolve().parents[2] / "base" / POLICY / "implementations" / "dkscan" / "data"
+    refused = set(json.loads((data / "refused-caps.json").read_text(encoding="utf-8"))["caps"])
+    debug = set(json.loads((data / "debug-caps.json").read_text(encoding="utf-8"))["caps"])
+    assert {"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE"} <= refused
+    assert len(refused) == 14
+    assert debug == {"SYS_PTRACE"}
