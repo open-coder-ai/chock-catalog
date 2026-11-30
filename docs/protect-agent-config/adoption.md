@@ -50,7 +50,7 @@ Installed pre-push dispatcher to …/.git/hooks/pre-push
 No git-pre-push.sh policies found; pre-push dispatcher unchanged
 Installed commit-msg dispatcher to …/.git/hooks/commit-msg
 No git-commit-msg.sh policies found; commit-msg dispatcher unchanged
-Registered 3 PreToolUse/Stop hook(s) in .claude/settings.json
+Registered 4 PreToolUse/Stop hook(s) in .claude/settings.json
   claude_code: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run, recorded 2026-09-07)
 Registered 3 hook entr(y/ies) in .gemini/settings.json
   gemini_cli: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis vendor-source, recorded 2026-08-28)
@@ -77,7 +77,7 @@ Installed pre-push dispatcher to …/.git/hooks/pre-push
 No git-pre-push.sh policies found; pre-push dispatcher unchanged
 Installed commit-msg dispatcher to …/.git/hooks/commit-msg
 No git-commit-msg.sh policies found; commit-msg dispatcher unchanged
-Registered 3 PreToolUse/Stop hook(s) in .claude/settings.json
+Registered 4 PreToolUse/Stop hook(s) in .claude/settings.json
 Registered 3 Cursor hook entr(y/ies) in .cursor/hooks.json
 Registered 2 hook entr(y/ies) in .agents/hooks.json
 Registered 3 hook entr(y/ies) in .codex/hooks.json
@@ -1760,6 +1760,7 @@ protect-agent-config  [deterministic]
 .chock/compiled/protect-agent-config/pre-tool-use/openhands-write-hooks.json
 .chock/compiled/protect-agent-config/pre-tool-use/pretooluse-write.json
 .chock/compiled/protect-agent-config/pre-tool-use/pretooluse.json
+.chock/compiled/protect-agent-config/pre-tool-use/skillshell.json
 .chock/compiled/protect-agent-config/pre-tool-use/tabnine-hooks.json
 .chock/compiled/protect-agent-config/pre-tool-use/windsurf-hooks.json
 .chock/compiled/protect-agent-config/stop/antigravity-hooks.json
