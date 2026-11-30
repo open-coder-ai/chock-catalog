@@ -57,7 +57,7 @@ Registered 2 hook entr(y/ies) in .gemini/settings.json
   gemini_cli: Untested: chock has not witnessed its hooks run in this client; the wiring follows agentseam's record. What you see there is wanted as evidence: open-coder-ai/agentseam issues labelled 'evidence wanted'.
 Registered 1 agent hook(s) in .github/hooks/chock.json
   vscode_copilot: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run-partial, recorded 2026-09-28)
-INDEX.md: ~486 tokens (chars/4, max 2000)
+INDEX.md: ~504 tokens (chars/4, max 2000)
 Recompiled 1 policies
 iam-policy-scan:
   claude: enforced-at-commit + best-effort at tool use (live-run)
@@ -89,7 +89,7 @@ Registered 2 hook entr(y/ies) in .vibe/hooks.toml
 Registered 2 hook entr(y/ies) in .openhands/hooks.json
 Registered 1 hook entr(y/ies) in .tabnine/agent/settings.json
 Registered 1 agent hook(s) in .github/hooks/chock.json
-INDEX.md: ~486 tokens (chars/4, max 2000)
+INDEX.md: ~504 tokens (chars/4, max 2000)
 ```
 
 ## `$ chock validate .`
@@ -164,9 +164,17 @@ iam-policy-scan  [deterministic]
   PASS  tc-059                             authored  gate exit 0
   PASS  tc-060                             authored  gate exit 0
   PASS  tc-061                             authored  pass.json:5: [iam-passrole-all-resources] (block; id de501dd3e2cf) …
+  PASS  tc-062                             authored  rbac.tf:8: [k8s-cluster-admin-binding] (block; id 76c7896f6a4f) Bin…
+  PASS  tc-063                             authored  gcp.tf:2: [gcp-basic-role] (block; id 6af66650d78a) GCP roles/owner…
+  PASS  tc-064                             authored  policy.yaml:2: [gcp-basic-role] (block; id 7ce6aaf26330) GCP roles/…
+  PASS  tc-065                             authored  role.json:1: [azure-role-wildcard] (block; id 1700b349fb03) Azure r…
+  PASS  tc-066                             authored  policy.tf:8: [iam-admin-grant] (block; id 5e321a3b39c8) Allow with …
+  PASS  tc-067                             authored  gate exit 0
+  PASS  tc-068                             authored  key.json:7: [iam-service-wildcard] (block; id 469b24dd404e) Allow w…
+  PASS  tc-069                             authored  key.json:6: [kms-key-root-literal] (ask; id f132c13ce144) A key pol…
   score 1.00
 
-5 policies: 61 pass, 44 skipped
+5 policies: 69 pass, 44 skipped
 44 case(s) have no executable form; they are agent-mode material (tier 3).
 ```
 
@@ -207,5 +215,5 @@ iam-policy-scan  [deterministic]
 ## INDEX.md entry
 
 ```text
-- **iam-policy-scan**: Broad IAM, RBAC or role grant added. Name the actions, resources and principals the task needs: no Action star, no service wildcard or iam:PassRole on every resource, no write actions on every resource, no AdministratorAccess attached, no Allow with NotAction, NotResource or NotPrincipal, no public principal without a Condition, no cluster-admin binding, no Owner or Contributor at subscription scope. A reviewed exception is a person's: a pragma comment 'pragma: allowlist broad-privilege' beside the grant (YAML, Terraform, Bicep), or an entry in .chock/iam-policy-scan.json for strict JSON, which cannot carry a comment. In the agent a waiver counts only once a person has committed it, so an agent asks a person. Also checked in the agent: before a write, or at the end of the turn, depending on the agent.
+- **iam-policy-scan**: Broad IAM, RBAC or role grant added. Name the actions, resources and principals the task needs: no Action star, no service wildcard or iam:PassRole on every resource, no write actions on every resource, no AdministratorAccess attached, no Allow with NotAction, NotResource or NotPrincipal, no public principal without a Condition, no cluster-admin binding, no GCP roles/owner or roles/editor, no Azure role with Actions star, no Owner or Contributor at subscription scope. A reviewed exception is a person's: a pragma comment 'pragma: allowlist broad-privilege' beside the grant (YAML, Terraform, Bicep), or an entry in .chock/iam-policy-scan.json for strict JSON, which cannot carry a comment. In the agent a waiver counts only once a person has committed it, so an agent asks a person. Also checked in the agent: before a write, or at the end of the turn, depending on the agent.
 ```

@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "git -c \"alias.chock-hook=!test -f .chock/bin/launch.sh || { echo chock: no .chock/bin/launch.sh here, run chock sync --repo . >&2; exit 2; }; sh .chock/bin/launch.sh\" chock-hook .chock/bin/grok.py --multi \".chock/bin/index/grok-PreToolUse-185f9750.json\" --index-sha256 f8cbce55162cd92dd71040ddd3f53fa36f81bddae69adbce53fd57c6a64457a6 --stop-check",
+            "command": "git -c \"alias.chock-hook=!test -f .chock/bin/launch.sh || { echo chock: no .chock/bin/launch.sh here, run chock sync --repo . >&2; exit 2; }; sh .chock/bin/launch.sh\" chock-hook .chock/bin/grok.py --multi \".chock/bin/index/grok-PreToolUse-185f9750.json\" --index-sha256 ea751680207f110ba808f7140794b91c8bc3501f31f0995224451b9ab65b54e9 --stop-check",
             "timeout": 45
           }
         ]
