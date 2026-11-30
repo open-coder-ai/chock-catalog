@@ -1669,13 +1669,69 @@
   },
   {
    "id": "S29z",
-   "kind": "probe",
-   "title": "profiled service with cap_add SYS_MODULE, a cap the policy does not name",
+   "kind": "catch",
+   "title": "profiled service with cap_add SYS_MODULE: only SYS_PTRACE is lowered",
    "surface": "commit",
    "files": {
     "compose.debug.yaml": {
      "before": "",
      "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    profiles: [debug]\n    cap_add:\n      - SYS_MODULE\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29za",
+   "kind": "catch",
+   "title": "plain service with cap_add SYS_RAWIO",
+   "surface": "commit",
+   "files": {
+    "compose.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    cap_add:\n      - SYS_RAWIO\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29zb",
+   "kind": "catch",
+   "title": "plain service with cap_add BPF",
+   "surface": "commit",
+   "files": {
+    "compose.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    cap_add:\n      - BPF\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29zc",
+   "kind": "catch",
+   "title": "plain service with cap_add NET_RAW",
+   "surface": "commit",
+   "files": {
+    "compose.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    cap_add:\n      - NET_RAW\n"
+    }
+   },
+   "reviewed": "n/a",
+   "expect": "block"
+  },
+  {
+   "id": "S29zd",
+   "kind": "correct",
+   "title": "plain service with cap_add CHOWN, a default capability",
+   "surface": "commit",
+   "files": {
+    "compose.yaml": {
+     "before": "",
+     "after": "services:\n  app:\n    image: example/app:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000\n    cap_add:\n      - CHOWN\n"
     }
    },
    "reviewed": "n/a",

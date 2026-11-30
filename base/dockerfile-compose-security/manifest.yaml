@@ -1,16 +1,16 @@
 id: dockerfile-compose-security
 name: "Dockerfile and Compose Security"
-version: "0.3.0"
+version: "0.4.0"
 description: >
   Blocks (some rules ask) when a change to a Dockerfile, Containerfile or compose file adds: an untagged,
   floating or unresolvable base image; a root final stage; TLS or signature checks off; secret
   ENV/ARG/environment literals; COPY of key or .env files; remote ADD without checksum (an ARG default
   URL too); fetch piped to a shell; RUN --security=insecure; chmod 777 or setuid; sudo, sshd, chpasswd;
-  unpinned git clone; ONBUILD RUN; compose privileged, broad cap_add, unconfined profiles, devices, host
-  namespaces, runtime socket or host-root mounts, DB ports on every interface (a service with profiles: or
-  in a compose.dev file is only noted for a port or cap_add SYS_PTRACE). A one-line form goes to a sibling gate
+  unpinned git clone; ONBUILD RUN; compose privileged, dangerous cap_add, unconfined profiles, devices, host
+  namespaces, runtime socket or host-root mounts, DB ports on every interface (a profiled or compose.dev
+  service only notes a port or cap_add SYS_PTRACE). A one-line form goes to a sibling gate
   only where it is installed; scan-secrets lines always. Misses: digest pinning, build args overriding
-  defaults, ADD of an ARG with no default, commands in variables, aliases or $'' quoting, bake and k8s
+  defaults, ADD of an ARG with no default, an unlisted cap_add, commands in variables, aliases or $'' quoting, bake and k8s
   files, extends or include, other file names, a self-added profiles:. Friction, not a boundary.
 artifact: rule
 enforcement: block
@@ -34,7 +34,7 @@ hook:
       A Dockerfile or compose change weakens the container's isolation or supply chain (each finding
       names its rule, weakness and fix). Pin images to a version tag (a digest is better), end the final stage with a
       non-root USER, keep TLS and signature checks on, pass secrets with RUN --mount=type=secret or
-      compose secrets, and drop privileged, broad cap_add, host namespaces and host-root or Docker
+      compose secrets, and drop privileged, dangerous cap_add, host namespaces and host-root or Docker
       socket mounts. Deny-tier findings block; ask-tier findings ask a person. A person may keep a reviewed
       finding with '# chock: allow <rule-id>' on the line or the comment line above it; in the agent
       only a line already committed in HEAD counts, so an agent asks a person.
@@ -67,6 +67,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.4.0
+  date: '2026-11-29'
+  changes:
+  - "R13-6f (org-plan plan/release-1.3.0.md), from the R13-6c review probe S29z. Behaviour change: cap_add now refuses the capabilities named in dkscan/data/refused-caps.json, with Docker's and capabilities(7)'s documentation per entry: the four it refused (ALL, SYS_ADMIN, NET_ADMIN, SYS_PTRACE) plus SYS_MODULE, SYS_RAWIO, DAC_READ_SEARCH, SYS_BOOT, BPF, PERFMON, SYS_TIME, MAC_ADMIN, MAC_OVERRIDE and NET_RAW (a CAP_ prefix and case are ignored; the list was a constant in compose.py). SYS_PTRACE alone keeps its dev-only warning (debug-caps.json); no other cap is lowered, so SYS_MODULE in a profiled service now blocks (S29z flips from allow to block; S29za SYS_RAWIO, S29zb BPF and S29zc NET_RAW block in a plain service; S29zd CHOWN, a default capability, stays silent). Description Misses now name an unlisted cap_add; the description is cut to fit the schema limit of 1024. Measured with tools/check_infra_pairs.py: catches 46 of 46 -> 50 of 50, correct work refused 2 of 37 -> 2 of 38 (S07, S18 as before); the only verdicts that moved are S29z and the four new cases."
 - version: 0.3.0
   date: '2026-11-29'
   changes:

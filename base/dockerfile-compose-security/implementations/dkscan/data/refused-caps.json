@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "kind": "curated",
+  "as_of": "2026-11-29",
+  "source": {
+    "capabilities-7": "https://man7.org/linux/man-pages/man7/capabilities.7.html",
+    "docker-runtime-privilege": "https://docs.docker.com/engine/containers/run/#runtime-privilege-and-linux-capabilities",
+    "compose-cap-add": "https://docs.docker.com/reference/compose-file/services/#cap_add",
+    "infra-review": "open-coder-ai/org-plan:witness/reviews/2026-11-15-policy-hardening/REVIEW-infra.md case S29z"
+  },
+  "note": "Capabilities a compose service's cap_add may not name; Docker drops these by default and the kernel's capabilities(7) says why each is dangerous. A name is matched upper-case without a CAP_ prefix. Only the caps in debug-caps.json are lowered to a warning in a dev-only service.",
+  "caps": {
+    "ALL": "Docker: every capability, the same reach as privileged for capabilities",
+    "SYS_ADMIN": "capabilities(7): the catch-all (mount, namespaces, many ioctls); close to root on the host",
+    "NET_ADMIN": "capabilities(7): reconfigure interfaces, routing and firewall rules",
+    "SYS_PTRACE": "capabilities(7): trace and read any process's memory; lowered to a warning in a dev-only service (debug-caps.json)",
+    "SYS_MODULE": "capabilities(7): load and unload kernel modules, which is arbitrary kernel code",
+    "SYS_RAWIO": "capabilities(7): raw I/O ports and /dev/mem, /dev/kmem",
+    "DAC_READ_SEARCH": "capabilities(7): bypass file read and directory search checks; open_by_handle_at escapes the container's mounts (the shocker attack)",
+    "SYS_BOOT": "capabilities(7): reboot and load a new kernel with kexec",
+    "BPF": "capabilities(7): load eBPF programs and create maps",
+    "PERFMON": "capabilities(7): performance monitoring and tracing, which reads kernel and other processes' data",
+    "SYS_TIME": "capabilities(7): set the system clock, which is shared with the host",
+    "MAC_ADMIN": "capabilities(7): override or change the Mandatory Access Control configuration (SELinux, Smack, AppArmor)",
+    "MAC_OVERRIDE": "capabilities(7): override Mandatory Access Control",
+    "NET_RAW": "capabilities(7): raw and packet sockets, which allow spoofing and sniffing; Docker grants it by default, and cap_add names it only to keep it"
+  }
+}
