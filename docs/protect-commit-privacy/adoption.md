@@ -50,7 +50,7 @@ Installed pre-push dispatcher to …/.git/hooks/pre-push
 No git-pre-push.sh policies found; pre-push dispatcher unchanged
 Installed commit-msg dispatcher to …/.git/hooks/commit-msg
 Registered 1 commit-msg policy implementation(s)
-Registered 1 PreToolUse/Stop hook(s) in .claude/settings.json
+Registered 2 PreToolUse/Stop hook(s) in .claude/settings.json
   claude_code: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run, recorded 2026-09-07)
 Registered 1 hook entr(y/ies) in .gemini/settings.json
   gemini_cli: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis vendor-source, recorded 2026-08-28)
@@ -77,7 +77,7 @@ Installed pre-push dispatcher to …/.git/hooks/pre-push
 No git-pre-push.sh policies found; pre-push dispatcher unchanged
 Installed commit-msg dispatcher to …/.git/hooks/commit-msg
 Registered 1 commit-msg policy implementation(s)
-Registered 1 PreToolUse/Stop hook(s) in .claude/settings.json
+Registered 2 PreToolUse/Stop hook(s) in .claude/settings.json
 Registered 1 Cursor hook entr(y/ies) in .cursor/hooks.json
 Registered 1 hook entr(y/ies) in .agents/hooks.json
 Registered 1 hook entr(y/ies) in .codex/hooks.json
@@ -162,6 +162,7 @@ protect-commit-privacy  [deterministic]
 .chock/compiled/protect-commit-privacy/pre-tool-use/mistral_vibe-hooks.json
 .chock/compiled/protect-commit-privacy/pre-tool-use/openhands-hooks.json
 .chock/compiled/protect-commit-privacy/pre-tool-use/pretooluse.json
+.chock/compiled/protect-commit-privacy/pre-tool-use/skillshell.json
 .chock/compiled/protect-commit-privacy/pre-tool-use/tabnine-hooks.json
 .chock/compiled/protect-commit-privacy/pre-tool-use/windsurf-hooks.json
 ```

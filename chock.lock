@@ -1,6 +1,6 @@
 {
   "lockfile_version": "2",
-  "engine": ">=1.2,<2",
+  "engine": ">=1.3,<2",
   "packs": [
     {
       "id": "agent-discipline",
@@ -16,7 +16,7 @@
       "managed": false,
       "sha256": "0ae2bab7df520bb3d9f8b6f264e7021d81c638a6e6f64e8bee94b1310a8068d3",
       "source": "local",
-      "artifacts_sha256": "efcfb153cafb02e136748bc3027ba4a0c568213fa7b377097302c589ea1fa8ce"
+      "artifacts_sha256": "817d983d340b262d84d2786fbef0d05c3e837187fadafc1b767325c801a243c8"
     },
     {
       "id": "block-destructive-commands",
@@ -24,7 +24,7 @@
       "managed": false,
       "sha256": "cec4264eaaf8862aa26873c4127dae8aff5ea716e81086b3b3e57edcd3a18085",
       "source": "local",
-      "artifacts_sha256": "64171616d37d52c1a6e9455b700436057f4aa8ded80905431c41a68f67dc2a10"
+      "artifacts_sha256": "030d5886b85362dec6ed6bed63e306150ce6cf0059653563b6a85137f492866d"
     },
     {
       "id": "block-invisible-unicode",
@@ -40,7 +40,7 @@
       "managed": false,
       "sha256": "45055c8896e8401c430fbf27f60a83194fd8a6aad93e75442b3aae3b0146c330",
       "source": "local",
-      "artifacts_sha256": "054b377f446354b22d7f2b5fb8e45182ae9e760e3712e2e3e36307a0bb00c9aa"
+      "artifacts_sha256": "e7f7d1c30974bed7e07cc55697675dae26b25752823fc24ffe46c3e2fbe2f658"
     },
     {
       "id": "block-unapproved-egress",
@@ -48,7 +48,7 @@
       "managed": false,
       "sha256": "416be129185395798d01b07cf5272679b06a48d38c4f25e5796d68e000749e9f",
       "source": "local",
-      "artifacts_sha256": "d03e7df10b2cfa56cbc1fd4acfa3cf201ecf3a3d08d109641850a07fabba1cbf"
+      "artifacts_sha256": "b46782e3186b6fd2cc5b71240f0d7487d5617950c1e519410c41e615c64645e5"
     },
     {
       "id": "block-wildcard-agent-permissions",
@@ -120,7 +120,7 @@
       "managed": false,
       "sha256": "b102a0f64c869c94ad8b6c6233749a66f8785358da2a1aac1f58f532651e2a64",
       "source": "local",
-      "artifacts_sha256": "bb59a22c6c1b5a3647403255247d5fdb54e04e8727d5a7fad188c0338ffec047"
+      "artifacts_sha256": "091e00b649fd7a3bbe2f076075a13a262bfc01fbcc513b4d723d85f4e407baf6"
     },
     {
       "id": "protect-ci-workflows",
@@ -128,7 +128,7 @@
       "managed": false,
       "sha256": "92e8bfa10a99de0aaa40ae5cc6425cb02e4a9d107610fc947c71a011e7dc744a",
       "source": "local",
-      "artifacts_sha256": "a25b49e6924046516e834393bdb604dc8f52a3836d4b348cb5ccb52897688944"
+      "artifacts_sha256": "3ce2505b07f98f5747107a8d8d0b03afcf3ac0a91f2f30f537766fd79166b8a1"
     },
     {
       "id": "protect-commit-privacy",
@@ -136,7 +136,7 @@
       "managed": false,
       "sha256": "a45e03826170f98796f98cbd48462c3a16f28d3f4b49acb6446468d234a58508",
       "source": "local",
-      "artifacts_sha256": "71187e563048716bd1e9837639f1016c1996c7b2be2ce452c7a6d2e2be7a5c1e"
+      "artifacts_sha256": "598ed2342d64157e4303adad38fe8799a72edba6a87128f82aeb09994a518521"
     },
     {
       "id": "protect-main-branch",
@@ -183,7 +183,7 @@
       "managed": false,
       "sha256": "50570fb79e7a8a61896c3cd88b36e4b5dc3418d826c51cefd7de0891ea31f7a7",
       "source": "local",
-      "artifacts_sha256": "ecbf9f1a5374eced2e6857dd58fa260aaf8fdaeda8f605dc8ad36dbf6f5f6111"
+      "artifacts_sha256": "b2a2ef789fea5c960d884a5bd2863ebb57c7440b4c7a50161dd3f065c8ca464f"
     }
   ]
 }

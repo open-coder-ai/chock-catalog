@@ -102,6 +102,18 @@ INDEX.md: ~354 tokens (chars/4, max 2000)
 
 ```text
 no-a11y-regression  [deterministic]
+  PASS  tc-001                             authored  no-a11y-regression: this write destroys an accessibility assertion …
+  PASS  tc-002                             authored  no-a11y-regression: this write destroys an accessibility assertion …
+  PASS  tc-003                             authored  no-a11y-regression: this write destroys an accessibility assertion …
+  PASS  tc-004                             authored  no-a11y-regression: this write destroys an accessibility assertion …
+  PASS  tc-005                             authored  no-a11y-regression: this write destroys an accessibility assertion …
+  PASS  tc-006                             authored  no-a11y-regression: this write destroys an accessibility assertion …
+  PASS  tc-007                             authored  gate exit 0 [gate derived from manifest; policy not compiled]
+  PASS  tc-008                             authored  gate exit 0 [gate derived from manifest; policy not compiled]
+  PASS  tc-009                             authored  gate exit 0 [gate derived from manifest; policy not compiled]
+  PASS  tc-010                             authored  gate exit 0 [gate derived from manifest; policy not compiled]
+  PASS  tc-011                             authored  gate exit 0 [gate derived from manifest; policy not compiled]
+  PASS  tc-012                             authored  gate exit 0 [gate derived from manifest; policy not compiled]
   PASS  tc-014                             authored  no-a11y-regression: this write destroys an accessibility assertion …
   PASS  tc-015                             authored  gate exit 0 [gate derived from manifest; policy not compiled]
   PASS  tc-016                             authored  no-a11y-regression: this write destroys an accessibility assertion …
@@ -111,8 +123,8 @@ no-a11y-regression  [deterministic]
   PASS  tc-020                             authored  script exit 0
   score 1.00
 
-5 policies: 7 pass, 57 skipped
-57 case(s) have no executable form; they are agent-mode material (tier 3).
+5 policies: 19 pass, 45 skipped
+45 case(s) have no executable form; they are agent-mode material (tier 3).
 ```
 
 ## Compiled surfaces
