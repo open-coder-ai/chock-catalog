@@ -28,15 +28,19 @@ def write(path: str, version: str) -> dict[str, str]:
 @pytest.mark.parametrize("version", BAD)
 @pytest.mark.parametrize("path", list(FORMS))
 def test_listed_release_is_refused(path: str, version: str) -> None:
-    assert keys(write(path, version)) == [f"ioc|pypi|agent-framework|{version}"]
+    found = keys(write(path, version))
+    assert found == [f"ioc|pypi|agent-framework|{version}"]
 
 
 @pytest.mark.parametrize("version", OK)
 @pytest.mark.parametrize("path", list(FORMS))
 def test_neighbouring_release_is_allowed(path: str, version: str) -> None:
-    assert keys(write(path, version)) == []
+    found = keys(write(path, version))
+    assert found == []
 
 
 def test_name_spellings_resolve_to_the_package() -> None:
-    assert keys({"requirements.txt": "Agent_Framework==1.26.1\n"}) == ["ioc|pypi|agent-framework|1.26.1"]
-    assert keys({"requirements.txt": "agent-framework-core==1.26.1\n"}) == []
+    spelled = keys({"requirements.txt": "Agent_Framework==1.26.1\n"})
+    sibling = keys({"requirements.txt": "agent-framework-core==1.26.1\n"})
+    assert spelled == ["ioc|pypi|agent-framework|1.26.1"]
+    assert sibling == []
