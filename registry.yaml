@@ -1723,3 +1723,26 @@ policies:
     literals. Installed with chock it refuses the prompt; a plugin alone carries text only. No name-based
     rule, so code that mentions a password passes. Allows AWS example keys, masked keys and variable
     names. Misses: a bare password, a split or encoded value, a vendor shape not listed. No waiver.'
+- id: block-commit-trailers
+  path: base/block-commit-trailers
+  version: 0.1.0
+  artifact: rule
+  enforcement: advise
+  status: draft
+  mandatory: false
+  mechanism: commit-time guard script
+  enforces: enforced-at-commit
+  eval_cases: 12
+  eval_executed: 10
+  label:
+    claude-code: {"keyword": "advise", "says": "text only in a plugin. Nothing in the plugin stops a violation. The plugin does not carry the enforcement the manifest declares"}
+    cursor: {"keyword": "advise", "says": "text only in a plugin. Nothing in the plugin stops a violation. The plugin does not carry the enforcement the manifest declares"}
+    codex: {"keyword": "advise", "says": "text only in a plugin. Nothing in the plugin stops a violation. The plugin does not carry the enforcement the manifest declares"}
+    copilot: {"keyword": "advise", "says": "text only in a plugin. Nothing in the plugin stops a violation. The plugin does not carry the enforcement the manifest declares"}
+    devin: {"keyword": "advise", "says": "text only in a plugin. Nothing in the plugin stops a violation. The plugin does not carry the enforcement the manifest declares"}
+    misses: "CI does not run this check, and a message that never passes through git commit is not read."
+  description: 'A repo lists the commit trailers it will not accept in .chock/commit-trailers.json (Co-Authored-By
+    naming an agent, Generated-by). A commit-msg hook reads the final trailer block as git interpret-trailers
+    does and asks on a banned key, case-insensitive, with an optional value regex. No list allows all.
+    A person answers with CHOCK_ALLOW; an agent''s commit is refused. Misses: CI does not run this check,
+    and a message that never passes through git commit is not read.'
