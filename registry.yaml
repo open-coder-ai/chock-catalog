@@ -1723,3 +1723,26 @@ policies:
     literals. Installed with chock it refuses the prompt; a plugin alone carries text only. No name-based
     rule, so code that mentions a password passes. Allows AWS example keys, masked keys and variable
     names. Misses: a bare password, a split or encoded value, a vendor shape not listed. No waiver.'
+- id: ask-uncommitted-deletes
+  path: base/ask-uncommitted-deletes
+  version: 0.1.0
+  artifact: rule
+  enforcement: advise
+  status: draft
+  mandatory: false
+  mechanism: guard script
+  enforces: best-effort (pre-tool-use, once hooks are installed; fails open if the hook crashes)
+  eval_cases: 50
+  eval_executed: 26
+  label:
+    claude-code: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs"}
+    codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    misses: "scripts, find -delete, redirections."
+  description: 'Best effort, ask only. Asks a person before a shell command deletes or overwrites a
+    file git holds no copy of: an untracked file, or a tracked file with uncommitted changes. Reads
+    rm, git checkout and git restore of a path, git rm -f, and mv or cp onto a file; globs are expanded.
+    Ignored files, clean tracked files and paths outside the repository pass. Misses: scripts, find
+    -delete, redirections.'
