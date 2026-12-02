@@ -1723,3 +1723,28 @@ policies:
     literals. Installed with chock it refuses the prompt; a plugin alone carries text only. No name-based
     rule, so code that mentions a password passes. Allows AWS example keys, masked keys and variable
     names. Misses: a bare password, a split or encoded value, a vendor shape not listed. No waiver.'
+- id: task-scope
+  path: base/task-scope
+  version: 0.1.0
+  artifact: rule
+  enforcement: advise
+  status: draft
+  mandatory: false
+  mechanism: script
+  enforces: enforced-at-commit
+  eval_cases: 18
+  eval_executed: 16
+  label:
+    claude-code: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
+    codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    misses: "writes a script makes, a hard link, a file changed and reverted within one turn, a changed binary file at the turn's end, CI (event scripts do not run there)."
+  description: 'Keeps an agent inside the task. A person commits .chock/task-scope, one glob per line,
+    read from HEAD only; no file means no task and everything is allowed. A shell guard (best effort)
+    and an Edit/Write gate refuse a write, delete, rename or symlink outside the globs; the turn''s
+    end refuses every time, whatever the shell did; at commit it asks. Always writable: .followups.md.
+    Globs: * and ? stay in one segment, ** spans segments, a trailing / is the folder and all under
+    it, case-sensitive. Misses: writes a script makes, a hard link, a file changed and reverted within
+    one turn, a changed binary file at the turn''s end, CI (event scripts do not run there).'

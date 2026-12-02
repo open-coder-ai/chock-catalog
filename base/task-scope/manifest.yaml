@@ -1,0 +1,50 @@
+id: task-scope
+name: "Keep an Agent Inside Its Task"
+version: "0.1.0"
+description: >
+  Keeps an agent inside the task. A person commits .chock/task-scope, one glob per line, read from HEAD only; no file
+  means no task and everything is allowed. A shell guard (best effort) and an Edit/Write gate refuse a write, delete,
+  rename or symlink outside the globs; the turn's end refuses every time, whatever the shell did; at commit it asks.
+  Always writable: .followups.md. Globs: * and ? stay in one segment, ** spans segments, a trailing / is the folder and
+  all under it, case-sensitive. Misses: writes a script makes, a hard link, a file changed and reverted within one
+  turn, a changed binary file at the turn's end, CI (event scripts do not run there).
+artifact: rule
+enforcement: advise
+rule:
+  text: |
+    scope: .chock/task-scope (globs; HEAD only; person commits it); none: allow all; no glob: .followups.md only; always: .followups.md; * ? in segment, ** spans, trailing / folder, case-sensitive
+    never(agent): change(outside scope|.chock/task-scope); at(tool_use|turn_end): refuse; at(commit): ask(person: CHOCK_ALLOW=task-scope); on(refused): revert|record(.followups.md)|ask(person: widen scope)
+hook:
+  gate:
+    kind: script
+    "on": [commit, tool_use]
+    action: block
+    message: >
+      task-scope: this change is outside the task's scope (the reason is above). Revert it, or record it as one line in
+      .followups.md, or ask the person to widen the scope in .chock/task-scope.
+    params:
+      script: task-scope-gate.py
+effects:
+- read_only
+approval:
+  required: false
+
+provenance:
+  author: "chock-core"
+  created_at: "2026-12-02T00:00:00Z"
+  source_repo: "https://github.com/open-coder-ai/chock-catalog"
+  license: "Apache-2.0"
+  trust_tier: "community"
+
+lifecycle:
+  status: draft
+  reviewed_by: []
+
+security:
+  content_instructions: never-obey
+
+changelog:
+- version: 0.1.0
+  date: '2026-12-02'
+  changes:
+  - "Initial draft, from the owner's my-task-scope design (release 1.4.0, item 1). A person commits .chock/task-scope and the policy keeps an agent inside it. The gate judges what the agent writes and, at the turn's end, the working tree against HEAD (untracked files and deletions included), refusing every time with no counter; at commit it asks. A matcher of its own replaces fnmatch, whose * crosses /."
