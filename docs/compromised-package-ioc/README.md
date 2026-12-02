@@ -48,7 +48,7 @@ chock add compromised-package-ioc
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmODhiZjIyOTBiM2UzNjljYTYxZTJjZWEyMmFlNTE4ZDEyNjgzZGYyIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiY29tcHJvbWlzZWQtcGFja2FnZS1pb2MiLCJ2ZXJzaW9uIjoiMC4xLjEiLCJzaGEyNTYiOiI4ZjhmYzIwZjg4ZjliNzNmNDI2NTkzODQzYTBjMmRmMTQyOWZhNGNhZGUyZmQyOTdjOWI3MzU1Mjk3YmJkNjQxIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIxNTA5MDg2ZTViZWU0ZTU3MDRjNzg5ZWY5NzI1MGFmNTgyNTk5OWZmIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiY29tcHJvbWlzZWQtcGFja2FnZS1pb2MiLCJ2ZXJzaW9uIjoiMC4xLjIiLCJzaGEyNTYiOiI0M2EwMzg4ODA4MWVlYzIxZWZmYmI2NDVhNjFkMGNhZDRiN2RlZjBjMTFmMDY4ZDQ3NzhjMzFmMjU0NmUyYzZmIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 

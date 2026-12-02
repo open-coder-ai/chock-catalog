@@ -1325,7 +1325,7 @@ policies:
     boundary.'
 - id: compromised-package-ioc
   path: base/compromised-package-ioc
-  version: 0.1.1
+  version: 0.1.2
   artifact: hook
   enforcement: block
   status: draft
@@ -1340,7 +1340,7 @@ policies:
     codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
-    data: {"as_of": "2026-10-02", "says": "data as of 2026-10-02. An installed plugin does not update it. Re-run the install to update it"}
+    data: {"as_of": "2026-12-02", "says": "data as of 2026-12-02. An installed plugin does not update it. Re-run the install to update it"}
     misses: null
   description: 'Blocks adding a known-malicious package version (npm, PyPI, crates, Go, RubyGems, Packagist
     manifests and lockfiles), a re-pointed action ref, or an IOC file name, from a dated, sourced list
