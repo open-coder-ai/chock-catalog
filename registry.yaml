@@ -993,7 +993,7 @@ policies:
     clients.'
 - id: block-test-skips
   path: base/block-test-skips
-  version: 0.1.0
+  version: 0.1.1
   artifact: hook
   enforcement: block
   status: draft
@@ -1060,10 +1060,10 @@ policies:
     one commit carrying hundreds of hand-written lines; lockfile and generated churn is not counted.'
 - id: protect-test-integrity
   path: base/protect-test-integrity
-  version: 0.0.3
+  version: 0.0.4
   artifact: hook
   enforcement: block
-  status: draft
+  status: production
   mandatory: false
   mechanism: test_integrity
   enforces: enforced-at-commit
@@ -1135,7 +1135,7 @@ policies:
     dsh ports, file bodies.'
 - id: scan-suppression-markers
   path: base/scan-suppression-markers
-  version: 0.0.2
+  version: 0.0.3
   artifact: hook
   enforcement: block
   status: draft

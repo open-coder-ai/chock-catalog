@@ -1,0 +1,490 @@
+{
+  "policy": "block-test-skips",
+  "replay": "gate",
+  "version": "0.1.1",
+  "engine": "cd5ab4b5459588a51175b062f9fa6e50138e1d58",
+  "catalog": "3207f6e51bd9d7f4924d64a5eddaa9c262ace6e1",
+  "date": "2026-12-02",
+  "corpora": [
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commits": 273,
+      "history_exhausted": true,
+      "judged": 273,
+      "fires": 13
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commits": 300,
+      "history_exhausted": true,
+      "judged": 300,
+      "fires": 43
+    }
+  ],
+  "triage": [
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "38fb487f7768f3d5c06853a0d4a346587abec937",
+      "path": "tests/build_tools/test_registry_folded.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "skip on a missing or regenerated input, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "a6a88411939940c3a5a3f12299fdab324c7dc1d2",
+      "path": "tests/policies/test_dockerfile_compose_sr2d2.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "9e3e2fe0b82d5213ed2354d78e3b29b4c0f9f709",
+      "path": "tests/policies/test_protect_agent_config_guardrails.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (2 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "7cf172cfe9cc9003cce0270f98da0588ad63c5be",
+      "path": "tests/policies/test_protect_agent_config_docs.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (4 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "3c6142f5e3a4114eaa797522a10d79265eed4006",
+      "path": "tests/chock_scan/test_safe_read.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (4 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "43ad71068a7854a51e7d43abd9482a3d43d041bb",
+      "path": "tests/agent_kit/test_kit.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "f2808796fdbaa28115dbcd297ef286d5affe8caa",
+      "path": "tests/agent_kit/test_turn.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "61b83792a09a008635d5d529864f2fdf18d9fde8",
+      "path": "tests/agent_kit/test_auto.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "b82712b2d1b0461da7952e03a7b50e0a84c9db7f",
+      "path": "tests/agent_kit/test_capture.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "e26fb551450059654e9975aaacef0b9743e7b34c",
+      "path": "tests/agent_kit/test_doctor.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "15fe56d1ab9ed825220d6e6e5ef175317d44d387",
+      "path": "tests/agent_kit/test_kit_review.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "1c1479436ea41069273f0cd20a0373071c9b1b2c",
+      "path": "tests/agent_kit/test_kit.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (2 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "101f4757745b4ebd68b6c319e6762a6863121dc4",
+      "path": "tests/java_security/corpus/OrderServiceTest.java",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "fixture content, not a skip of this repo's tests (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "a9503dbe71049e1b7554e3dcf7c06e5bc74f5286",
+      "path": "tests/test_doctor_armed.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "f429a765fcb54d8b357d269e8d5b9a05757c97ce",
+      "path": "tests/test_incident_overlay.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "27fcc373b49de023bc97a370bc617fc950b6cf20",
+      "path": "tests/test_readme_agents.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "b4fa4f77985d3d1638c2c98bfc605ad632558891",
+      "path": "tests/test_readme_picture.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "5088f2f17df0c10b3269a68685a3500ffea6516a",
+      "path": "tests/readme_figure_support.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (9 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "936cf91243ffa42c66ebc5b1b8ae10dae3b515fc",
+      "path": "tests/test_plugin_multi.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "8fb23f0f311f028ee94d1a50720973fd361879a3",
+      "path": "tests/test_budget_tree_kill.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (3 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "80ccbbc958aeb34fd89a346d3949ad5ab29536c6",
+      "path": "tests/test_install_marketplace_name.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (4 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "1f6222b283070b74549cbfbee1a7db178844b996",
+      "path": "tests/test_bash_discovery.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated; per-client capability skip, reason stated (4 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "6e6252d827b884b70278616f991f0980dc041ffc",
+      "path": "tests/test_log_path_safety.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "e5e05a0317b8589361f423605829ba368e16e5bd",
+      "path": "tests/test_scaffold_kinds.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "7ccac62bfc5a5b47d02f676a53944bf3b18f1cb1",
+      "path": "tests/test_pack_bytecode.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "590ac57a64b111b0cb693bfb297e065186c67a04",
+      "path": "tests/test_gitattributes.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "skip on a missing or regenerated input, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "c1a22ab4422f0f166f4d93f3f81eb0bd8e5e0b7a",
+      "path": "tests/test_pack_hash_platform.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (3 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "bc52474d895df3bf0ab4b4be7d55b0bf9ad0ff96",
+      "path": "tests/test_install_claude_plugin.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "0c12c57c1db98eb50c222bf423302ee9b35e57cd",
+      "path": "tests/test_install_retired_client.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (2 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "828a35985cd97c7d2fb93d40d4aab513bedb427f",
+      "path": "tests/test_antigravity_windows_repo_route.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "c995be734044827e3e843437af0052a2868e795d",
+      "path": "tests/test_antigravity_windows_command.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "f1918c145d94db5e20662186ff051bb20cc9036d",
+      "path": "tests/test_antigravity_hooks_shape.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "08cd552de01f33f3838aee602dc2253b686eaa87",
+      "path": "tests/test_stop_everywhere.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (2 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "c48dba59167e95dd3ff5a65d704b43e52133a9bd",
+      "path": "tests/packaging_helpers.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "skip on a missing or regenerated input, reason stated; platform or tool-availability skip, reason stated; skipif on a not-yet-shipped API (hasattr), names its ticket (16 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "54ae8015ee39e7f6b2245f59e65c15fe3a302f2a",
+      "path": "tests/test_decision_log_concurrency.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (2 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "056b24c2d7fd2ef156442b44c2a818d751344ef8",
+      "path": "tests/test_plugin_install_targets_kimi_droid.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "38cf358482e81cd796a1b5bf5767838b072769e9",
+      "path": "tests/test_plugin_install_targets_gemini_openhands.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "930b9fd7c792f5450f50d75082fa479ef86f6e40",
+      "path": "tests/client_payloads.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "per-client capability skip, reason stated; platform or tool-availability skip, reason stated (4 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "a7504b74f1ca0ffb80178d1d180bfdde384bab62",
+      "path": "tests/test_cursor_windows_write_gate.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "b2aa09a627bbdc3c593dd7ce5ce55bf3f7cfca44",
+      "path": "tests/test_release_workflow.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "da248c38f0d3f3e82e00e8b0342e919879819f73",
+      "path": "tests/test_cursor_windows_root.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "cf129edc1737b0765bf6bfe33d5b6d1647ead033",
+      "path": "tests/local_fixtures.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated; per-client capability skip, reason stated (7 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "778aac2b0dc68b7ecbe8659d2f25945928b730c4",
+      "path": "tests/test_plugin_builds_run.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "992711af4cf8d4fd9c4c861f10ef6e53374d75d7",
+      "path": "tests/test_add_pin_published.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "6052c214a7d1514552acebea08ddb5e4ffe78d2b",
+      "path": "tests/test_install_command.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (4 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "970e8aca3a8745ce96aacedd5b8a629c8e7c964e",
+      "path": "tests/test_ci_workflow_baseline.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "517c7bad384a7069d91f8f95f644d65cf52b019b",
+      "path": "tests/test_add_pin.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (2 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "a0540be8d71ff0b2abb1946a17fe399db9dc5eef",
+      "path": "tests/test_lock_local_source.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "c53dc22bbbb5ff057ff16e0fb3922cc7f65885b4",
+      "path": "tests/fixtures/guidance_rules.json",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "fixture content, not a skip of this repo's tests; platform or tool-availability skip, reason stated (2 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "c770909e42ffc1f79c38b923033d24749addd938",
+      "path": "tests/test_rollout_bounds.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "40850cb9f2c7bf2d71621a7fa51cba37d2e24d52",
+      "path": "tests/test_plugin_launcher.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "7acbabc2c85d3bcd21242cbc2023c6c7435ffdbe",
+      "path": "tests/test_hook_launcher.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (3 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "683386e912a1e481012cee503607093f4c462ea0",
+      "path": "tests/test_wheel_install.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "25d9e96c2a2a3f8e449da71c2365df8ee4b2fa66",
+      "path": "tests/test_runtime_goldens.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (1 added line); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "2cc55f907a9e9ad64d9166c31e7343b73045efee",
+      "path": "tests/test_agent_hooks.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated (3 added lines); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "d6f9ecc3fd9a949b3454962406b4bda622cc87f4",
+      "path": "acceptance/conftest.py",
+      "rule": "",
+      "verdict": "correct_work",
+      "reason": "platform or tool-availability skip, reason stated; skip on a missing or regenerated input, reason stated (25 added lines); the change was fine"
+    }
+  ],
+  "eval": {
+    "block": {
+      "caught": 65,
+      "total": 65
+    },
+    "allow": {
+      "allowed": 24,
+      "total": 24
+    }
+  },
+  "misses": {
+    "read": true,
+    "listed": 0
+  },
+  "correct_work_rate": 0.0977,
+  "bar_met": false
+}

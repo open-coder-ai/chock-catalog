@@ -1,6 +1,6 @@
 id: protect-test-integrity
 name: "Protect Test Integrity"
-version: "0.0.3"
+version: "0.0.4"
 description: >
   Blocks weakening tests to turn them green: a deleted test file (commit only), a net loss of
   assertions, or an added vacuous assertion (assert True, expect(true).toBe(true)). Added skips
@@ -43,7 +43,7 @@ provenance:
   trust_tier: "community"
 
 lifecycle:
-  status: draft
+  status: production
   reviewed_by: []
 
 security:
@@ -62,3 +62,7 @@ changelog:
   date: '2026-09-30'
   changes:
   - "Wording fix, no behaviour change: the description and the gate message said a waiver is 'never honoured in the agent'. Since chock 0.14.0 a waiver already committed in HEAD counts in the agent (tool use, the turn's end, an agent's commit), the same as block-test-skips; a waiver on a new line does not. The description, the gate message, the tc-017 expect text and the same sentence in the 0.0.2 entry below are corrected. The description names where each check runs, and fits the 500-char budget."
+- version: 0.0.4
+  date: '2026-12-02'
+  changes:
+  - "Status draft -> production by the R13-4 promotion rule (measurements/promotion/protect-test-integrity.json): replayed over the first-parent history of chock-catalog (273 commits) and chock (300 commits), 6 fires, all judged correct_work (a moved conftest, tests retired with the code they tested, removed golden fixtures, a client retirement, a comment-stripping merge), 0 true catches, 1.05% against a 5% bar; eval block 9 of 9 refused, allow 8 of 8 allowed. Behaviour unchanged."
