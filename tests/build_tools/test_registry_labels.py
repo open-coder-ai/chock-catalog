@@ -147,6 +147,7 @@ def test_a_policy_whose_enforcement_no_plugin_carries_is_text_only() -> None:
     assert text_only == {
         "protect-main-branch",
         "limit-diff-size",
+        "block-commit-trailers",
         "firecrawl-fallback-only",
         "token-efficiency",
         "scan-secrets-prompt",
