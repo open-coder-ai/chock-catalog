@@ -24,6 +24,7 @@ source_of_truth: AGENTS.md; adapters: thin_wrappers(delegate_here); authority: n
 
 - never_read(file: README.md)
 - never_read(path: docs/)
+- except(new_policy_pr): read README.md, docs/policy-prose.yaml; add(own_row, own_entry) only
 - agent_source: AGENTS.md, .agents/skills/<id>/SKILL.md, .agents/policies/<id>/manifest.yaml
 - human_source: docs/**
 
