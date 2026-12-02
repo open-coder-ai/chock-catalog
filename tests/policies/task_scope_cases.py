@@ -84,7 +84,7 @@ VIOLATIONS = [
     case("rm of a tracked file outside", G, "refuse", cmd="rm docs/guide.md"),
     case("mv from inside to outside", G, "refuse", cmd="mv src/auth/old.py src/billing/old.py"),
     case("cp into outside", G, "refuse", cmd="cp src/auth/login.py docs/copy.py"),
-    case("git checkout -- of a path outside", G, "refuse", cmd="git checkout -- docs/guide.md"),
+    case("git restore from another revision, outside", G, "refuse", cmd="git restore --source=HEAD~1 docs/guide.md"),
     case("tee append outside", G, "refuse", cmd="echo x | tee -a README.txt"),
 ]
 

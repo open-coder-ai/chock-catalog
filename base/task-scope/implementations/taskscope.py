@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import posixpath
 import re
 import subprocess
 from functools import lru_cache
@@ -32,6 +33,33 @@ def normalise(raw: str) -> str | None:
         else:
             return None
     return "/".join(parts)
+
+
+_ABSOLUTE = re.compile(r"^(?:[/\\]|[A-Za-z]:[/\\])")
+
+
+def is_absolute(raw: str) -> bool:
+    """A POSIX (`/x`), Windows drive (`C:/x`) or backslash-rooted path."""
+    return _ABSOLUTE.match(raw) is not None
+
+
+def relative(root: Path, raw: str) -> str | None:
+    """`raw` repo-relative: an absolute path inside `root` is made relative first; None when it leaves the repo."""
+    if not is_absolute(raw):
+        return normalise(raw)
+    flat = posixpath.normpath(raw.replace("\\", "/"))
+    for base in (Path(root), Path(root).resolve()):
+        top = base.as_posix().rstrip("/")
+        if flat == top:
+            return ""
+        if flat.startswith(top + "/"):
+            return normalise(flat[len(top) + 1 :])
+    return None
+
+
+def outside_repo(root: Path, raw: str) -> bool:
+    """An absolute path that lies outside the repository: not this policy's to judge."""
+    return is_absolute(raw) and relative(root, raw) is None
 
 
 class Glob(NamedTuple):
@@ -157,10 +185,10 @@ def problem(root: Path, scope: Scope, path: str) -> str | None:
 
 
 def judge(root: Path, scope: Scope, paths: list[str]) -> list[str]:
-    """What is outside the scope among `paths` (raw repo-relative paths), one phrase each, sorted."""
+    """What is outside the scope among `paths` (raw paths; the caller drops those outside the repo), one phrase each, sorted."""
     found = []
     for raw in paths:
-        path = normalise(raw)
+        path = relative(root, raw)
         if path is None:
             found.append(f"{raw} (leaves the repository)")
         elif path and (why := problem(root, scope, path)):

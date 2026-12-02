@@ -50,10 +50,10 @@ def decide(payload: dict) -> tuple[int, str]:
     root = Path(payload.get("repo_root") or ".")
     writes = {str(path): str(text) for path, text in (payload.get("writes") or {}).items()}
     commit = event in COMMIT_EVENTS
-    raw = staged_paths(root) if commit else list(writes)
-    normal = {path: ts.normalise(path) for path in raw}
+    raw = [p for p in (staged_paths(root) if commit else list(writes)) if not ts.outside_repo(root, p)]
+    normal = {path: ts.relative(root, path) for path in raw}
     held = [raw_path for raw_path, path in normal.items() if path is not None and ts.is_scope_file(path)]
-    if held and (event == "commit" or all(reverts(root, writes, p, ts.normalise(p) or "") for p in held)):
+    if held and (event == "commit" or all(reverts(root, writes, p, ts.relative(root, p) or "") for p in held)):
         normal = {raw_path: path for raw_path, path in normal.items() if raw_path not in held}  # a person's commit
     elif held:
         return 1, SCOPE_NOTE  # an agent's write or commit never changes the scope

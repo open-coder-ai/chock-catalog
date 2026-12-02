@@ -19,7 +19,7 @@ from chock_shellparse import Cmd, commands, git_parts
 
 UNREAD = re.compile(r"[$`*?\[{~]")  # a path the shell expands: the guard cannot name the file
 SED_SCRIPT_FLAGS = ("-e", "-f", "--expression", "--file")
-RESTORE_VALUE_FLAGS = ("-s", "--source", "--pathspec-from-file")
+RESTORE_VALUE_FLAGS = ("-s", "--source")
 
 
 def operands(args: list[str]) -> list[str]:
@@ -40,18 +40,28 @@ def sed_targets(args: list[str]) -> list[str]:
     return names if scripted else names[1:] if in_place else []
 
 
+HEAD_REVS = ("HEAD", "@")
+
+
 def checkout_targets(sub: str, rest: list[str]) -> list[str]:
+    """The paths `git checkout|restore` takes from a source other than HEAD or the index; those two are a revert."""
     if sub == "checkout":
-        return rest[rest.index("--") + 1 :] if "--" in rest else []
-    skip, out = False, []
+        if "--" not in rest:
+            return []
+        at = rest.index("--")
+        rev = next((a for a in rest[:at] if not a.startswith("-")), "HEAD")
+        return [] if rev in HEAD_REVS else rest[at + 1 :]
+    skip, source, out = False, "HEAD", []
     for arg in rest:
         if skip:
-            skip = False
+            skip, source = False, arg
         elif arg in RESTORE_VALUE_FLAGS:
             skip = True
+        elif arg.startswith("--source="):
+            source = arg.split("=", 1)[1]
         elif not arg.startswith("-"):
             out.append(arg)
-    return out
+    return [] if source in HEAD_REVS else out
 
 
 def targets(cmd: Cmd) -> list[str]:
@@ -106,10 +116,9 @@ def check(raw: str) -> str | None:
         for given in targets(cmd):
             if not given or UNREAD.search(given):
                 continue
-            absolute = os.path.isabs(given)
-            path = ts.normalise(os.path.relpath(given, root) if absolute else prefix + given)
-            if absolute and (path is None or path.startswith("..")):
+            if ts.outside_repo(root, given):
                 continue  # outside the repository: not a change to it
+            path = ts.relative(root, given) if ts.is_absolute(given) else ts.normalise(prefix + given)
             if path is None or not path:
                 outside.append(f"{given} (leaves the repository)" if path is None else given)
                 continue
