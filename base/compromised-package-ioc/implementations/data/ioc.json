@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "kind": "ioc",
-  "as_of": "2026-10-02",
+  "as_of": "2026-12-02",
   "source": {
     "roadmap": "open-coder-ai/org-plan:chock/plan/security-coverage-roadmap.md (NP08)",
     "r06": "open-coder-ai/org-plan:discovery/2026-10-01-security-research-06-agent-and-supplychain-incidents.md (section 11 D11)",
@@ -16,6 +16,7 @@
     "stepsecurity-chaindrop": "https://www.stepsecurity.io/blog/chaindrop-npm-worm",
     "cycode-keyv": "https://cycode.com/blog/keyv-cacheable-npm-worm-ai-coding-agents/",
     "snyk-litellm": "https://snyk.io/blog/poisoned-security-scanner-backdooring-litellm/",
+    "ghsa-agent-framework": "https://github.com/advisories/GHSA-764m-3ppc-5m73",
     "datadog-teampcp": "https://securitylabs.datadoghq.com/articles/litellm-compromised-pypi-teampcp-supply-chain-campaign/",
     "pypi-ultralytics": "https://blog.pypi.org/posts/2024-12-11-ultralytics-attack-analysis/",
     "rust-arrayref": "https://blog.rust-lang.org/2026/08/20/supply-chain-attack-on-arrayref/",
@@ -82,6 +83,7 @@
     {"ecosystem": "pypi", "name": "ultralytics", "versions": ["8.3.41", "8.3.42", "8.3.45", "8.3.46"], "incident": "ultralytics release pipeline injection", "date": "2024-12-04", "source": "pypi-ultralytics"},
     {"ecosystem": "pypi", "name": "litellm", "versions": ["1.82.7", "1.82.8"], "incident": "TeamPCP: LiteLLM publish credentials stolen via Trivy action", "date": "2026-03-24", "source": "snyk-litellm"},
     {"ecosystem": "pypi", "name": "telnyx", "versions": ["4.87.1", "4.87.2"], "incident": "TeamPCP campaign", "date": "2026-03-24", "source": "datadog-teampcp"},
+    {"ecosystem": "pypi", "name": "agent-framework", "versions": ["1.26.1", "1.26.2"], "incident": "Microsoft Agent Framework PyPI releases carrying a .pth credential stealer", "date": "2026-11-17", "source": "ghsa-agent-framework"},
     {"ecosystem": "crates", "name": "arrayref", "versions": ["0.3.10"], "incident": "proc-macro1 build-time dropper", "date": "2026-08-20", "source": "rust-arrayref"},
     {"ecosystem": "crates", "name": "internment", "versions": ["0.8.7"], "incident": "proc-macro1 build-time dropper", "date": "2026-08-20", "source": "rust-arrayref"},
     {"ecosystem": "crates", "name": "append-only-vec", "versions": ["0.1.9"], "incident": "proc-macro1 build-time dropper", "date": "2026-08-20", "source": "rust-arrayref"},
