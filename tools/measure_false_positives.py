@@ -3,8 +3,11 @@
 
 `judged` counts commits with a file in the gate's scope (`applies_to.paths`); a gate with no paths judges every
 commit, so its rate is fires per commit. Packs named on the command line are measured whatever their action
-(warn, ask or block); with none named, every pack whose gate declares `warn`. `--root` runs the pack scripts of that
-repo (the gate engine is this repo's): point it only at a trusted repo. A shallow clone is refused unless
+(warn, ask or block); with none named, every pack whose gate declares `warn`. A pack whose commit-time check is a
+`hook.script` is replayed as the installed git hook runs it: `commit-msg` gets each commit's message in a file,
+`pre-commit` the commit's tree as the index in a throwaway clone; `pre-push` is not replayed. Scripts run with the
+agent-detection and `CHOCK_ALLOW*` variables unset, so a commit is judged as a person's. `--root` runs the pack
+scripts of that repo (the gate engine is this repo's): point it only at a trusted repo. A shallow clone is refused unless
 `--allow-shallow`. `--record <id> --corpus REPO=PATH ...` replays one pack over each repo and writes
 `measurements/promotion/<id>.json` with every verdict left empty, for a person to judge (check_promotion.py).
 """
@@ -25,13 +28,13 @@ from types import ModuleType
 import yaml
 from check_promotion import FOLDER, settle
 from promotion_record import eval_counts, misses_listed
+from replay_gates import gate_spec, items_of, measure_gate
+from replay_scripts import EMPTY_TREE, NotReplayableError, measure_script, script_spec
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ".chock/bin/gate.py"
 DEFAULT_LIMIT = 300
 REFUSED = 2
-#: git's empty tree: the parent a root commit is diffed against.
-EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 #: A pack that imports one of these could reach the network; the measurement runs offline, so it declines.
 NETWORK = re.compile(r"^\s*(?:import|from)\s+(socket|urllib\.request|http\.client|requests|ftplib|smtplib)\b", re.M)
 
@@ -89,82 +92,30 @@ def observe_packs(root: Path) -> list[str]:
 
 
 def load_pack(root: Path, engine: ModuleType, pack: str) -> dict:
-    """The gate spec the runtime would build from the manifest, or {"reason": ...} when it cannot be replayed."""
+    """What the runtime would run at commit: a gate spec, else a `hook.script` replay, or {"reason": ...}."""
     folder = pack_dir(root, pack)
     if folder is None:
         return {"reason": "no such pack"}
     manifest = yaml.safe_load((folder / "manifest.yaml").read_text(encoding="utf-8")) or {}
-    gate = (manifest.get("hook") or {}).get("gate")
-    if not gate:
-        return {"reason": "the pack declares no hook gate"}
-    if "commit" not in gate.get("on", []):
-        return {"reason": "the gate is not judged at commit"}
-    if gate.get("kind") not in engine.KINDS:
-        return {"reason": f"gate kind {gate.get('kind')!r} cannot be replayed from a commit"}
+    spec = gate_spec(folder, manifest, engine)
+    if "reason" in spec:
+        spec = script_spec(folder, manifest) or spec
+    if "reason" in spec:
+        return spec
     for source in sorted((folder / "implementations").rglob("*.py")):
         reach = NETWORK.search(source.read_text(encoding="utf-8", errors="replace"))
         if reach:
             return {"reason": f"{source.name} imports {reach.group(1)}, so it cannot run offline"}
-    params = dict(gate.get("params", {}))
-    if "script" in params:
-        params["script"] = str(folder / "implementations" / params["script"])
-    paths = (manifest.get("applies_to") or {}).get("paths") or ()
-    return {"kind": gate["kind"], "action": gate.get("action", "block"), "params": params, "paths": tuple(paths)}
-
-
-def replay_context(engine: ModuleType, root: Path, spec: dict, at: tuple[str, str], cache: dict) -> object:
-    """A gate context that judges commit `at[0]` against its first parent `at[1]`, as a pre-commit hook would."""
-    sha, parent = at
-
-    class Replay(engine.GateContext):
-        def _range(self) -> list[str]:
-            return [parent, sha]
-
-        def _git(self, *args: str) -> str:
-            if args not in cache:
-                cache[args] = super()._git(*args)
-            return cache[args]
-
-        def staged_blob(self, path: str) -> str:
-            return self._git("show", f"{sha}:{path}")
-
-        def head_blob(self, path: str) -> str:
-            return self._git("show", f"{parent}:{path}")
-
-        committed_blob = head_blob
-
-    return Replay(repo_root=root, scope=spec["paths"])
-
-
-def items_of(result: object) -> list[dict]:
-    """What a refusal names: a script's findings, else a content gate's matched paths, else its message."""
-    if result.findings:
-        return [
-            {"path": f["path"], "line": f["line"], "rule": f.get("rule", ""), "message": f["message"]}
-            for f in result.findings
-        ]
-    if result.matches:
-        split = [m.partition(": ") for m in result.matches]
-        return [{"path": path, "line": 0, "rule": "", "message": message} for path, _, message in split]
-    return [{"path": "", "line": 0, "rule": "", "message": result.message}]
+    return spec
 
 
 def measure_pack(root: Path, engine: ModuleType, spec: dict, history: list[tuple[str, str, str]]) -> dict:
-    judged = errors = 0
-    fires = []
-    for sha, parent, subject in history:
-        ctx = replay_context(engine, root, spec, (sha, parent), {})
-        if not ctx.staged_paths():
-            continue
-        judged += 1
-        result = engine.KINDS[spec["kind"]](ctx, spec["params"], "commit")
-        verdict = engine._verdict(result, spec["action"])
-        if verdict == "allow":
-            continue
-        if engine._UNDECIDED in result.message:
-            errors += 1
-        fires.append({"commit": sha, "subject": subject, "verdict": verdict, "items": items_of(result)})
-    return {"status": "measured", "judged": judged, "fires": len(fires), "errors": errors, "details": fires}
+    done = (
+        measure_gate(root, engine, spec, history)
+        if spec["replay"] == "gate"
+        else measure_script(root, spec, history, engine, items_of)
+    )
+    return done | {"replay": spec["replay"]}
 
 
 def measure(root: Path, packs: list[str], limit: int) -> dict:
@@ -177,7 +128,12 @@ def measure(root: Path, packs: list[str], limit: int) -> dict:
         if "reason" in spec:
             row |= {"status": "unmeasurable", "reason": spec["reason"]}
         else:
-            row |= measure_pack(root, engine, spec, history)
+            try:
+                row |= measure_pack(root, engine, spec, history)
+            except NotReplayableError as refusal:
+                row |= {"status": "unmeasurable", "reason": str(refusal)}
+                report.append(row)
+                continue
             row["rate"] = round(100 * row["fires"] / row["judged"], 1) if row["judged"] else None
         report.append(row)
     return {"head": git(root, "rev-parse", "HEAD").strip(), "commits": len(history), "packs": report}
@@ -216,6 +172,7 @@ def build_record(root: Path, pack: str, corpora: dict[str, Path], limit: int, da
     return settle(
         {
             "policy": pack,
+            "replay": spec["replay"],
             "version": str(manifest["version"]),
             "engine": (root / ".framework-ref").read_text(encoding="utf-8").strip(),
             "catalog": git(root, "rev-parse", "HEAD").strip(),
@@ -232,13 +189,15 @@ def build_record(root: Path, pack: str, corpora: dict[str, Path], limit: int, da
 
 def render(report: dict) -> str:
     lines = [f"head {report['head']}, {report['commits']} first-parent commits replayed", ""]
-    lines.append(f"{'pack':<34}{'judged':>7}{'fires':>7}{'errors':>7}{'rate':>8}")
+    lines.append(f"{'pack':<34}{'replay':<12}{'judged':>7}{'fires':>7}{'errors':>7}{'rate':>8}")
     for row in report["packs"]:
         if row["status"] == "unmeasurable":
             lines.append(f"{row['pack']:<34}unmeasurable: {row['reason']}")
             continue
         rate = "n/a" if row["rate"] is None else f"{row['rate']}%"
-        lines.append(f"{row['pack']:<34}{row['judged']:>7}{row['fires']:>7}{row['errors']:>7}{rate:>8}")
+        lines.append(
+            f"{row['pack']:<34}{row['replay']:<12}{row['judged']:>7}{row['fires']:>7}{row['errors']:>7}{rate:>8}"
+        )
     for row in report["packs"]:
         for fire in row.get("details", []):
             lines.append("")
