@@ -6,6 +6,7 @@
   "required": ["policy", "version", "engine", "catalog", "date", "corpora", "triage", "eval", "misses", "correct_work_rate", "bar_met"],
   "properties": {
     "policy": {"type": "string", "minLength": 1},
+    "replay": {"description": "What the replay ran: the pack's commit gate, or its hook.script at commit-msg or pre-commit. Absent in a record made before scripts were replayed (a gate).", "enum": ["gate", "commit-msg", "pre-commit"]},
     "version": {"type": "string", "minLength": 1},
     "engine": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
     "catalog": {"type": "string", "pattern": "^[0-9a-f]{40}$"},

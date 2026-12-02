@@ -11,8 +11,8 @@ Open-source guardrails for AI coding agents: rules the agent reads, checks that 
 [chock](https://github.com/open-coder-ai/chock) · [chock-catalog](https://github.com/open-coder-ai/chock-catalog) · chock.sh (launching soon)
 
 <p>
-<img alt="74 policies" src="https://img.shields.io/badge/policies-74-blue">
-<img alt="49 enforced" src="https://img.shields.io/badge/enforced-49-brightgreen">
+<img alt="75 policies" src="https://img.shields.io/badge/policies-75-blue">
+<img alt="50 enforced" src="https://img.shields.io/badge/enforced-50-brightgreen">
 <img alt="25 advisory" src="https://img.shields.io/badge/advisory-25-orange">
 <img alt="agents" src="https://img.shields.io/badge/agents-15-8957e5">
 <a href="https://github.com/open-coder-ai/chock-catalog/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/open-coder-ai/chock-catalog/actions/workflows/ci.yml/badge.svg"></a>
@@ -213,6 +213,7 @@ Facts below are as of catalog commit `fbd7182`, derived from `registry.yaml` (fi
 | [`block-destructive-commands`](docs/block-destructive-commands/) | `rm -rf /`, force push, hard reset, `terraform destroy`, `dropdb`, `helm uninstall`, `docker volume rm`, `aws s3 rm --recursive`, `gcloud … delete` | 191/191 |
 | [`verify-mcp-allowlist`](docs/verify-mcp-allowlist/) | an MCP server not on the allowlist file (`.chock/mcp-allowlist.json`, empty by default) added by `<agent> mcp add`, a shell write or any of thirteen client configs, or an allowed server whose command, args or url is changed (including one renamed to an allowed name); an agent cannot grow the allowlist, and unpinned or shell launchers, http urls and literal credentials are warned about | 116/116 |
 | [`protect-commit-privacy`](docs/protect-commit-privacy/) | commit messages and `gh pr create`/`edit` bodies that narrate the development conversation (or leak a session link) instead of describing the change -- a leak class that only exists once an agent authors the commit; no waiver | 35/35 |
+| [`block-commit-trailers`](docs/block-commit-trailers/) | **Asks** (exit 3) before a commit whose final trailer block holds a key the repo bans in its commit-trailers list (`Co-Authored-By` naming an agent, `Generated-by`), key case-insensitive with an optional value regex; no list allows all -- a person answers with `CHOCK_ALLOW=block-commit-trailers`, an agent's commit cannot; CI does not run it | 10/12 |
 | [`scan-suppression-markers`](docs/scan-suppression-markers/) | **Asks** a person before a change adds a scanner suppression -- inline ignore markers, scanner ignore files and skip keys, a CI scan set to pass on failure; only added lines, line-local, friction not a boundary | 44/45 |
 | [`lockfile-integrity`](docs/lockfile-integrity/) | lockfile changes that move a package off its registry or off https, drop or replace its hash, or leave a git source unpinned; asks when a lock or its manifest moves alone (npm, yarn, pnpm, bun, poetry, uv, Pipfile, Cargo, go.sum, Gemfile, composer, NuGet) | 65/65 |
 | [`refname-filename-metachar`](docs/refname-filename-metachar/) | names a shell, CI step or git can misread -- a path a change adds or renames into, and a branch or tag pushed, holding command substitution, an IFS expansion, a backtick, a shell operator, a control or bidi character, a leading dash or a `..` segment; a guard refuses git and file commands creating such names. No waiver | 43/43 |
@@ -299,7 +300,7 @@ Every policy is labelled with what it actually reaches. The label is stated up f
 
 | | What it means | How many |
 | :--- | :--- | ---: |
-| `enforced-at-commit` | the command exits non-zero, the commit does not happen | 36 |
+| `enforced-at-commit` | the command exits non-zero, the commit does not happen | 37 |
 | `in-agent` | the tool call is refused before it runs, if the hook itself runs | 13 |
 | `advisory` | text an agent reads and may or may not follow | 25 |
 
