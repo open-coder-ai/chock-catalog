@@ -349,3 +349,28 @@ def test_the_report_names_what_was_replayed(messages: Path, repo: Path) -> None:
     assert "replay" in text.splitlines()[2]
     assert "commit-msg" in text.splitlines()[3]
     assert "gate" in mfp.render(mfp.measure(repo, ["demo"], 300)).splitlines()[3]
+
+
+def test_a_script_that_outlives_the_timeout_is_an_error(messages: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mfp, "SCRIPT_TIMEOUT", 0.2)
+    event_pack(messages, "slow", "commit-msg", "import time\ntime.sleep(5)\n")
+    slow = row(mfp.measure(messages, ["slow"], 1), "slow")
+    assert (slow["fires"], slow["errors"]) == (1, 1)
+    assert "timed out" in slow["details"][0]["items"][0]["message"]
+
+
+def test_a_corpus_that_cannot_be_cloned_is_reported_as_not_replayable(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = subprocess.run
+
+    def refuse_clone(cmd: list[str], *args: object, **kw: object) -> subprocess.CompletedProcess[str]:
+        if cmd[1] == "clone":
+            raise subprocess.CalledProcessError(128, cmd, stderr="no clone for you\n")
+        return real(cmd, *args, **kw)
+
+    event_pack(repo, "idx", "pre-commit", INDEX_SCRIPT)
+    monkeypatch.setattr(mfp.subprocess, "run", refuse_clone)
+    idx = row(mfp.measure(repo, ["idx"], 300), "idx")
+    assert idx["status"] == "unmeasurable"
+    assert idx["reason"] == "pre-commit not replayable: cannot clone the corpus (no clone for you)"
