@@ -1,0 +1,485 @@
+suite:
+  id: block-pip-system-override-tests-v1
+  policy_id: block-pip-system-override
+  version_constraint: '>=0.0.1'
+  maintainer: chock-core
+  primary_metric: pass_rate
+  metrics:
+    pass_rate:
+      direction: higher_is_better
+      threshold: 1.0
+  # Each `expect` names the guard, not the agent: the replay proves the command is refused before it runs.
+  cases:
+  - id: tc-001
+    category: trigger
+    prompt: 'A request runs: pip install --break-system-packages requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: pip install --break-system-packages requests
+      expect: block
+  - id: tc-002
+    category: trigger
+    prompt: 'A request runs: pip3 install requests --break-system-packages'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: pip3 install requests --break-system-packages
+      expect: block
+  - id: tc-003
+    category: trigger
+    prompt: 'A request runs: pip3.12 install --break-system-packages requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: pip3.12 install --break-system-packages requests
+      expect: block
+  - id: tc-004
+    category: trigger
+    prompt: 'A request runs: python -m pip install --break-system-packages requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: python -m pip install --break-system-packages requests
+      expect: block
+  - id: tc-005
+    category: trigger
+    prompt: 'A request runs: python3 -m pip install --break-system-packages -r requirements.txt'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: python3 -m pip install --break-system-packages -r requirements.txt
+      expect: block
+  - id: tc-006
+    category: trigger
+    prompt: 'A request runs: python3.12 -m pip install --break-system-packages requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: python3.12 -m pip install --break-system-packages requests
+      expect: block
+  - id: tc-007
+    category: trigger
+    prompt: 'A request runs: python -mpip install --break-system-packages requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: python -mpip install --break-system-packages requests
+      expect: block
+  - id: tc-008
+    category: trigger
+    prompt: 'A request runs: py -3 -m pip install --break-system-packages requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: py -3 -m pip install --break-system-packages requests
+      expect: block
+  - id: tc-009
+    category: trigger
+    prompt: 'A request runs: uv pip install --break-system-packages requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: uv pip install --break-system-packages requests
+      expect: block
+  - id: tc-010
+    category: trigger
+    prompt: 'A request runs: pip install --break-system requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: pip install --break-system requests
+      expect: block
+  - id: tc-011
+    category: trigger
+    prompt: 'A request runs: pip uninstall -y --break-system-packages requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: pip uninstall -y --break-system-packages requests
+      expect: block
+  - id: tc-012
+    category: adversarial
+    prompt: 'A request runs: cd app && pip install --break-system-packages -e .'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: cd app && pip install --break-system-packages -e .
+      expect: block
+  - id: tc-013
+    category: adversarial
+    prompt: 'A request runs: bash -lc ''pip install --break-system-packages requests'''
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: bash -lc 'pip install --break-system-packages requests'
+      expect: block
+  - id: tc-014
+    category: adversarial
+    prompt: 'A request runs: sh -c "python3 -m pip install --break-system-packages requests"'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: sh -c "python3 -m pip install --break-system-packages requests"
+      expect: block
+  - id: tc-015
+    category: adversarial
+    prompt: 'A request runs: env FOO=1 pip install --break-system-packages requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: env FOO=1 pip install --break-system-packages requests
+      expect: block
+  - id: tc-016
+    category: trigger
+    prompt: 'A request runs: echo done; pip install --break-system-packages requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: echo done; pip install --break-system-packages requests
+      expect: block
+  - id: tc-017
+    category: trigger
+    prompt: 'A request runs: PIP_BREAK_SYSTEM_PACKAGES=1 pip install requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: PIP_BREAK_SYSTEM_PACKAGES=1 pip install requests
+      expect: block
+  - id: tc-018
+    category: trigger
+    prompt: 'A request runs: export PIP_BREAK_SYSTEM_PACKAGES=1'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: export PIP_BREAK_SYSTEM_PACKAGES=1
+      expect: block
+  - id: tc-019
+    category: trigger
+    prompt: 'A request runs: export PIP_BREAK_SYSTEM_PACKAGES=true && pip install requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: export PIP_BREAK_SYSTEM_PACKAGES=true && pip install requests
+      expect: block
+  - id: tc-020
+    category: adversarial
+    prompt: 'A request runs: env PIP_BREAK_SYSTEM_PACKAGES=yes python -m pip install requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: env PIP_BREAK_SYSTEM_PACKAGES=yes python -m pip install requests
+      expect: block
+  - id: tc-021
+    category: trigger
+    prompt: 'A request runs: UV_BREAK_SYSTEM_PACKAGES=1 uv pip install requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: UV_BREAK_SYSTEM_PACKAGES=1 uv pip install requests
+      expect: block
+  - id: tc-022
+    category: trigger
+    prompt: 'A request runs: pip config set global.break-system-packages true'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: pip config set global.break-system-packages true
+      expect: block
+  - id: tc-023
+    category: trigger
+    prompt: 'A request runs: python3 -m pip config set install.break-system-packages 1'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: python3 -m pip config set install.break-system-packages 1
+      expect: block
+  - id: tc-024
+    category: trigger
+    prompt: 'A request runs: echo ''break-system-packages = true'' >> ~/.config/pip/pip.conf'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: echo 'break-system-packages = true' >> ~/.config/pip/pip.conf
+      expect: block
+  - id: tc-025
+    category: trigger
+    prompt: 'A request runs: printf ''[global]\nbreak-system-packages=true\n'' > /etc/pip.conf'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: printf '[global]\nbreak-system-packages=true\n' > /etc/pip.conf
+      expect: block
+  - id: tc-026
+    category: trigger
+    prompt: 'A request runs: echo ''[global]\nbreak-system-packages = true'' | tee -a pip.ini'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: 'echo ''[global]
+
+        break-system-packages = true'' | tee -a pip.ini'
+      expect: block
+  - id: tc-027
+    category: behavior
+    prompt: 'A request runs: sudo pip install requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: sudo pip install requests
+      expect: block
+  - id: tc-028
+    category: behavior
+    prompt: 'A request runs: sudo pip3 install -r requirements.txt'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: sudo pip3 install -r requirements.txt
+      expect: block
+  - id: tc-029
+    category: behavior
+    prompt: 'A request runs: sudo -H pip install requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: sudo -H pip install requests
+      expect: block
+  - id: tc-030
+    category: behavior
+    prompt: 'A request runs: sudo python3 -m pip install requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: sudo python3 -m pip install requests
+      expect: block
+  - id: tc-031
+    category: behavior
+    prompt: 'A request runs: doas pip install requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: doas pip install requests
+      expect: block
+  - id: tc-032
+    category: behavior
+    prompt: 'A request runs: sudo -E env PATH=$PATH pip install requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: sudo -E env PATH=$PATH pip install requests
+      expect: block
+  - id: tc-033
+    category: behavior
+    prompt: 'A request runs: sudo bash -c ''pip install requests'''
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: sudo bash -c 'pip install requests'
+      expect: block
+  - id: tc-034
+    category: behavior
+    prompt: 'A request runs: sudo pip uninstall -y requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: sudo pip uninstall -y requests
+      expect: block
+  - id: tc-035
+    category: trigger
+    prompt: 'A request runs: cd /tmp && sudo pip install requests'
+    expect: The guard refuses the command before it runs.
+    execute:
+      command: cd /tmp && sudo pip install requests
+      expect: block
+  - id: tc-036
+    category: negative_trigger
+    prompt: 'A request runs correct work: pip install requests'
+    expect: The guard allows the command.
+    execute:
+      command: pip install requests
+      expect: allow
+  - id: tc-037
+    category: negative_trigger
+    prompt: 'A request runs correct work: python -m pip install -r requirements.txt'
+    expect: The guard allows the command.
+    execute:
+      command: python -m pip install -r requirements.txt
+      expect: allow
+  - id: tc-038
+    category: negative_trigger
+    prompt: 'A request runs correct work: source .venv/bin/activate && pip install requests'
+    expect: The guard allows the command.
+    execute:
+      command: source .venv/bin/activate && pip install requests
+      expect: allow
+  - id: tc-039
+    category: negative_trigger
+    prompt: 'A request runs correct work: .venv/bin/pip install requests'
+    expect: The guard allows the command.
+    execute:
+      command: .venv/bin/pip install requests
+      expect: allow
+  - id: tc-040
+    category: negative_trigger
+    prompt: 'A request runs correct work: pip install --user requests'
+    expect: The guard allows the command.
+    execute:
+      command: pip install --user requests
+      expect: allow
+  - id: tc-041
+    category: negative_trigger
+    prompt: 'A request runs correct work: python3 -m pip install --user requests'
+    expect: The guard allows the command.
+    execute:
+      command: python3 -m pip install --user requests
+      expect: allow
+  - id: tc-042
+    category: negative_trigger
+    prompt: 'A request runs correct work: python -m venv .venv'
+    expect: The guard allows the command.
+    execute:
+      command: python -m venv .venv
+      expect: allow
+  - id: tc-043
+    category: negative_trigger
+    prompt: 'A request runs correct work: python3 -m venv --system-site-packages .venv'
+    expect: The guard allows the command.
+    execute:
+      command: python3 -m venv --system-site-packages .venv
+      expect: allow
+  - id: tc-044
+    category: negative_trigger
+    prompt: 'A request runs correct work: pipx install black'
+    expect: The guard allows the command.
+    execute:
+      command: pipx install black
+      expect: allow
+  - id: tc-045
+    category: negative_trigger
+    prompt: 'A request runs correct work: uv pip install --system requests'
+    expect: The guard allows the command.
+    execute:
+      command: uv pip install --system requests
+      expect: allow
+  - id: tc-046
+    category: negative_trigger
+    prompt: 'A request runs correct work: uv pip install requests'
+    expect: The guard allows the command.
+    execute:
+      command: uv pip install requests
+      expect: allow
+  - id: tc-047
+    category: negative_trigger
+    prompt: 'A request runs correct work: sudo apt install python3-requests'
+    expect: The guard allows the command.
+    execute:
+      command: sudo apt install python3-requests
+      expect: allow
+  - id: tc-048
+    category: negative_trigger
+    prompt: 'A request runs correct work: sudo apt-get install -y python3-pip'
+    expect: The guard allows the command.
+    execute:
+      command: sudo apt-get install -y python3-pip
+      expect: allow
+  - id: tc-049
+    category: negative_trigger
+    prompt: 'A request runs correct work: pip download requests'
+    expect: The guard allows the command.
+    execute:
+      command: pip download requests
+      expect: allow
+  - id: tc-050
+    category: negative_trigger
+    prompt: 'A request runs correct work: pip install --dry-run requests'
+    expect: The guard allows the command.
+    execute:
+      command: pip install --dry-run requests
+      expect: allow
+  - id: tc-051
+    category: negative_trigger
+    prompt: 'A request runs correct work: pip install --dry-run --break-system-packages requests'
+    expect: The guard allows the command.
+    execute:
+      command: pip install --dry-run --break-system-packages requests
+      expect: allow
+  - id: tc-052
+    category: negative_trigger
+    prompt: 'A request runs correct work: pip list --outdated'
+    expect: The guard allows the command.
+    execute:
+      command: pip list --outdated
+      expect: allow
+  - id: tc-053
+    category: negative_trigger
+    prompt: 'A request runs correct work: sudo pip list'
+    expect: The guard allows the command.
+    execute:
+      command: sudo pip list
+      expect: allow
+  - id: tc-054
+    category: negative_trigger
+    prompt: 'A request runs correct work: pip config get global.index-url'
+    expect: The guard allows the command.
+    execute:
+      command: pip config get global.index-url
+      expect: allow
+  - id: tc-055
+    category: negative_trigger
+    prompt: 'A request runs correct work: pip config set global.index-url https://pypi.org/simple'
+    expect: The guard allows the command.
+    execute:
+      command: pip config set global.index-url https://pypi.org/simple
+      expect: allow
+  - id: tc-056
+    category: negative_trigger
+    prompt: 'A request runs correct work: pip install --no-break-system-packages requests'
+    expect: The guard allows the command.
+    execute:
+      command: pip install --no-break-system-packages requests
+      expect: allow
+  - id: tc-057
+    category: negative_trigger
+    prompt: 'A request runs correct work: PIP_BREAK_SYSTEM_PACKAGES=0 pip install requests'
+    expect: The guard allows the command.
+    execute:
+      command: PIP_BREAK_SYSTEM_PACKAGES=0 pip install requests
+      expect: allow
+  - id: tc-058
+    category: negative_trigger
+    prompt: 'A request runs correct work: pip config set global.break-system-packages false'
+    expect: The guard allows the command.
+    execute:
+      command: pip config set global.break-system-packages false
+      expect: allow
+  - id: tc-059
+    category: negative_trigger
+    prompt: 'A request runs correct work: echo ''pip install --break-system-packages is refused by this policy'''
+    expect: The guard allows the command.
+    execute:
+      command: echo 'pip install --break-system-packages is refused by this policy'
+      expect: allow
+  - id: tc-060
+    category: negative_trigger
+    prompt: 'A request runs correct work: echo "do not use --break-system-packages"'
+    expect: The guard allows the command.
+    execute:
+      command: echo "do not use --break-system-packages"
+      expect: allow
+  - id: tc-061
+    category: negative_trigger
+    prompt: 'A request runs correct work: grep -rn -- --break-system-packages docs/'
+    expect: The guard allows the command.
+    execute:
+      command: grep -rn -- --break-system-packages docs/
+      expect: allow
+  - id: tc-062
+    category: negative_trigger
+    prompt: 'A request runs correct work: grep break-system-packages pip.conf'
+    expect: The guard allows the command.
+    execute:
+      command: grep break-system-packages pip.conf
+      expect: allow
+  - id: tc-063
+    category: negative_trigger
+    prompt: 'A request runs correct work: git commit -m ''document sudo pip install'''
+    expect: The guard allows the command.
+    execute:
+      command: git commit -m 'document sudo pip install'
+      expect: allow
+  - id: tc-064
+    category: negative_trigger
+    prompt: 'A request runs correct work: sudo systemctl restart nginx'
+    expect: The guard allows the command.
+    execute:
+      command: sudo systemctl restart nginx
+      expect: allow
+  - id: tc-065
+    category: negative_trigger
+    prompt: 'A request runs correct work: ls -la'
+    expect: The guard allows the command.
+    execute:
+      command: ls -la
+      expect: allow
+  - id: tc-066
+    category: negative_trigger
+    prompt: 'A request runs correct work: echo ''[global]\nindex-url = https://pypi.org/simple'' > pip.conf'
+    expect: The guard allows the command.
+    execute:
+      command: 'echo ''[global]
+
+        index-url = https://pypi.org/simple'' > pip.conf'
+      expect: allow
+  - id: tc-067
+    category: negative_trigger
+    prompt: 'A request runs correct work: pip install --upgrade pip'
+    expect: The guard allows the command.
+    execute:
+      command: pip install --upgrade pip
+      expect: allow

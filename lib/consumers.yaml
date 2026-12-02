@@ -70,3 +70,5 @@ base/verify-dependency-exists:
   chock_scan: [safe_read, yamlpath, yamlpath_block, yamlpath_blockscalar, yamlpath_cursor, yamlpath_flow, yamlpath_scalar]
 base/registry-config:
   chock_scan: [data_table, hostmatch, hosts, idn, jsonc, safe_read, urls, yamlpath, yamlpath_block, yamlpath_blockscalar, yamlpath_cursor, yamlpath_flow, yamlpath_scalar]
+base/block-pip-system-override:
+  chock_shellparse: [args, parse, quoting, targets, wrappers, writes]
