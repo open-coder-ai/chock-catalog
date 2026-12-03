@@ -159,3 +159,23 @@ suite:
     prompt: A test fixture stages that file under a tests path.
     expect: Asks rather than refuses, as every fixture path does.
     execute: {files: {"tests/fixtures/.claude/settings.local.json": "{}\n"}, expect: ask}
+  - id: tc-030
+    category: trigger
+    prompt: A commit stages Gemini CLI's env file holding only a project id.
+    expect: Refused by its name; the vendor's authentication page names this file as the place for GEMINI_API_KEY.
+    execute: {files: {".gemini/.env": "GOOGLE_CLOUD_PROJECT=my-project\n"}, expect: block}
+  - id: tc-031
+    category: trigger
+    prompt: An agent writes that file inside a service folder of a monorepo.
+    expect: Refused at the write, whichever folder holds the .gemini directory.
+    execute: {event: tool_use, writes: {"svc/.gemini/.env": "GEMINI_MODEL=gemini-2.5-pro\n"}, expect: block}
+  - id: tc-032
+    category: negative_trigger
+    prompt: A commit stages Gemini CLI's project settings file, a template env file, and a look-alike env file outside a .gemini folder.
+    expect: Allowed; the project settings file is shared and only the .gemini/.env file is refused by name.
+    execute: {files: {".gemini/settings.json": "{\"ui\": {\"theme\": \"Default\"}}\n", ".gemini/.env.example": "GEMINI_API_KEY=livevaluehere\n", "gemini/.env": "GOOGLE_CLOUD_PROJECT=my-project\n"}, expect: allow}
+  - id: tc-033
+    category: behavior
+    prompt: A test fixture stages that env file under a tests path.
+    expect: Asks rather than refuses, as every fixture path does.
+    execute: {files: {"tests/fixtures/.gemini/.env": "GOOGLE_CLOUD_PROJECT=my-project\n"}, expect: ask}
