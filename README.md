@@ -11,8 +11,8 @@ Open-source guardrails for AI coding agents: rules the agent reads, checks that 
 [chock](https://github.com/open-coder-ai/chock) · [chock-catalog](https://github.com/open-coder-ai/chock-catalog) · chock.sh (launching soon)
 
 <p>
-<img alt="74 policies" src="https://img.shields.io/badge/policies-74-blue">
-<img alt="49 enforced" src="https://img.shields.io/badge/enforced-49-brightgreen">
+<img alt="75 policies" src="https://img.shields.io/badge/policies-75-blue">
+<img alt="50 enforced" src="https://img.shields.io/badge/enforced-50-brightgreen">
 <img alt="25 advisory" src="https://img.shields.io/badge/advisory-25-orange">
 <img alt="agents" src="https://img.shields.io/badge/agents-15-8957e5">
 <a href="https://github.com/open-coder-ai/chock-catalog/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/open-coder-ai/chock-catalog/actions/workflows/ci.yml/badge.svg"></a>
@@ -203,6 +203,7 @@ Facts below are as of catalog commit `fbd7182`, derived from `registry.yaml` (fi
 | [`java-security`](docs/java-security/) | 129 rules in 16 packs. 9 security packs, every rule citing its CWE (core Java, crypto and TLS, Spring, Jakarta EE and Struts, persistence, templates, logging, Maven and Gradle builds, Android); 7 quality packs (bugs, concurrency, resources, exceptions, performance, style, tests) covering the finding classes SpotBugs, Sonar, PMD and Checkstyle report -- as they are written and at the commit; each pack or rule is `allow\|deny\|ask` in `.chock/security.json`, and the correct sibling of each flagged pattern stays silent | 167/177 |
 | [`protect-test-integrity`](docs/protect-test-integrity/) | Blocks a deleted test file, a net loss of assertions across the change, and an added vacuous assertion (`assert True`, `expect(true)`) in Python, JS/TS, Go and Java test layouts -- commit only, waiver `chock: allow test-integrity` | 17/19 |
 | [`block-test-skips`](docs/block-test-skips/) | Blocks newly added test skips and focus markers (`@pytest.mark.skip`, `it.skip`, `.only`, `@Disabled`, `t.Skip`) in test files, at commit and at agent tool-use -- judged against HEAD, waiver `chock: allow test-skip` at commit only | 89/90 |
+| [`task-scope`](docs/task-scope/) | an agent's write, delete, rename or symlink outside the globs a person committed to `.chock/task-scope` -- Edit/Write before the write where the client judges it, the shell forms it can read (best effort), and the turn's end on every client that has one; at commit it asks, answered by a person's `CHOCK_ALLOW=task-scope`. No file means no task, and everything is allowed | 16/18 |
 | [`compromised-package-ioc`](docs/compromised-package-ioc/) | a known-malicious package version, re-pointed action ref or IOC file name from a dated, sourced list (`data/ioc.json`), in manifests, lockfiles and workflows, at commit and at agent tool-use -- exact versions only, judged against HEAD, no in-line waiver | 43/43 |
 | [`hardening-flags`](docs/hardening-flags/) | Blocks added settings that weaken compiler, linker, Rust or kernel hardening (`-fno-stack-protector`, `-D_FORTIFY_SOURCE=0`, `-no-pie`, `-z execstack`, kernel KASLR off) in build, Cargo, Go release and kernel config files, at commit, agent write and CI -- judged against HEAD, waiver `pragma: allowlist hardening-flag` | 36/36 |
 | [`limit-diff-size`](docs/limit-diff-size/) | **Asks** (exit 3) before a commit whose staged added plus removed lines exceed 500 (`CHOCK_DIFF_LIMIT`), not counting lockfiles, vendored or generated paths and binaries -- a person answers with `CHOCK_ALLOW=limit-diff-size` (or `CHOCK_ALLOW_LARGE_DIFF=1`); an agent's commit cannot | 3/11 |
@@ -299,7 +300,7 @@ Every policy is labelled with what it actually reaches. The label is stated up f
 
 | | What it means | How many |
 | :--- | :--- | ---: |
-| `enforced-at-commit` | the command exits non-zero, the commit does not happen | 36 |
+| `enforced-at-commit` | the command exits non-zero, the commit does not happen | 37 |
 | `in-agent` | the tool call is refused before it runs, if the hook itself runs | 13 |
 | `advisory` | text an agent reads and may or may not follow | 25 |
 
