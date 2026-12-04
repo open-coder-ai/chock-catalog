@@ -1,6 +1,6 @@
 id: scan-suppression-markers
 name: "Review Added Scanner Suppressions"
-version: "0.0.2"
+version: "0.0.3"
 description: >
   Asks a person before a change adds a scanner suppression: inline ignore markers (bandit, gosec,
   ruff S codes, Sonar, Semgrep, ESLint security, Checkov, tfsec, Trivy, KICS, hadolint, cfn_nag,
@@ -59,6 +59,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.0.3
+  date: '2026-12-02'
+  changes:
+  - "Promotion record only (measurements/promotion/scan-suppression-markers.json); behaviour unchanged and the policy stays draft. Replayed over chock-catalog (273 commits) and chock (300 commits): 78 fires, all judged correct_work (fixed-argv noqa lines, fixture or doc text quoting a made-up credential or the marker, reasoned suppressions), 0 true catches, 13.61% against a 5% bar, so the bar is missed. Eval block 29 of 29 refused, allow 15 of 15 allowed."
 - version: 0.0.2
   date: '2026-10-27'
   changes:

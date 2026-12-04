@@ -496,6 +496,17 @@ scan-secrets-prompt:
     sit; add your own token formats there. A name-based rule (`password = ...`) belongs in
     scan-secrets, not here: it would refuse a person describing code. No waiver applies at a prompt.
 
+block-commit-trailers:
+  solves: >
+    An agent adds its own attribution to a commit as a trailer (Co-Authored-By naming a model,
+    Generated-by), and a repo that does not accept it finds the line in history only after it is
+    pushed. A commit-msg hook reads the message before the commit exists.
+  customise: >
+    The whole policy is the banned list in the repo's commit-trailers file under the chock folder.
+    Add a key to ban it; leave value_regex out to ban every value. No file, or an empty list, allows
+    everything. That folder is a protected path, so an agent cannot edit the list away. A body line
+    that looks like a trailer is not read; only the final trailer block is. CI does not run this check.
+
 token-efficiency:
   solves: >
     Context spent on output nobody reads: full command dumps, broad searches, re-reading
@@ -830,3 +841,6 @@ registry-config:
     only, and a change to it asks. A finding that asks (an extra index, a replace, a missing cooldown) is kept by a
     person committing from their own shell with CHOCK_ALLOW=registry-config for that one commit. To stop judging
     the policy, list it under policies.disabled.
+task-scope:
+  solves: An agent asked to fix one thing keeps going and edits the files next to it, and a reviewer then has to separate the task from the drift. A person commits `.chock/task-scope` (one glob per line, read from HEAD only) when a task starts; the gate refuses a write, delete, rename or symlink outside it, refuses the turn's end while the working tree holds such a change, and asks at commit. The agent reverts the change, records it as one line in `.followups.md`, or asks the person to widen the scope.
+  customise: The scope is the committed file `.chock/task-scope`; a person writes it and removes it when the task ends, and an agent cannot change it. The glob language is `*` and `?` within one path segment, `**` across segments, a trailing `/` for a folder and all under it, case-sensitive. A person commits an out-of-scope file with `CHOCK_ALLOW=task-scope` for that one commit; an agent's commit is refused. The engine stops refusing a turn's end after 3 refused stops in a row, and warns instead.

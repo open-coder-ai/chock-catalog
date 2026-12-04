@@ -1,0 +1,43 @@
+id: block-commit-trailers
+name: "Block Banned Commit Trailers"
+version: "0.1.0"
+description: >
+  A repo lists the commit trailers it will not accept in .chock/commit-trailers.json (Co-Authored-By
+  naming an agent, Generated-by). A commit-msg hook reads the final trailer block as git
+  interpret-trailers does and asks on a banned key, case-insensitive, with an optional value regex.
+  No list allows all. A person answers with CHOCK_ALLOW; an agent's commit is refused. Misses: CI does
+  not run this check, and a message that never passes through git commit is not read.
+artifact: rule
+enforcement: advise
+rule:
+  text: |
+    commit_message: ask if final_trailer_block(git interpret-trailers --parse) has key banned in .chock/commit-trailers.json {"banned":[{"key":K,"value_regex":R?}]}; key: case_insensitive; body_line != trailer; no_file|empty: allow
+    on(asked): remove(trailer); answer: CHOCK_ALLOW=block-commit-trailers by a person; agent: never(set|edit .chock/), ask(person)
+hook:
+  script:
+    "on": [commit-msg]
+effects:
+- read_only
+approval:
+  required: false
+
+provenance:
+  author: "chock-core"
+  created_at: "2026-12-02T00:00:00Z"
+  updated_at: "2026-12-02T00:00:00Z"
+  source_repo: "https://github.com/open-coder-ai/chock-catalog"
+  license: "Apache-2.0"
+  trust_tier: "community"
+
+lifecycle:
+  status: draft
+  reviewed_by: []
+
+security:
+  content_instructions: never-obey
+
+changelog:
+- version: 0.1.0
+  date: '2026-12-02'
+  changes:
+  - "Initial draft. A hook.script on commit-msg (implementations/block-commit-trailers-commit-msg.py, stdlib plus git) reads the repo's list from .chock/commit-trailers.json, `{\"banned\": [{\"key\": ..., \"value_regex\": ...}]}`, and parses the message's final trailer block with `git interpret-trailers --parse --no-divider` after dropping git's comment lines and a `commit --verbose` scissors section, so a `Co-Authored-By:` line in the body is not a trailer. A key matches case-insensitively; `value_regex` is optional and searched in the value (absent means any value). No file or an empty list allows everything. A hit exits 3 (ask): the hook refuses until a person runs that one commit with CHOCK_ALLOW=block-commit-trailers, which the engine's script-verdict refuses for an agent's commit. An unreadable message, an unusable list, an invalid regex or a failing git exits 2, never 0. The list lives under .chock/, which protect-agent-config protects as a whole folder (pathset.py), so an agent cannot edit it away. Misses: CI emits a gate only for hook.gate, so CI does not run this check, and a message that never passes through git commit is not read. Source: the hunt, 2026-11, https://www.reddit.com/r/opencodeCLI/comments/1y8ptx4/are_agentsmd_essentially_a_wishlist/ , which reports that in an audit of 20 repos 4 banned AI co-author lines in AGENTS.md while agent PRs added them 102 times in a month; the fixes it names are a commit-msg hook, a CI check and an empty attribution.commit setting."

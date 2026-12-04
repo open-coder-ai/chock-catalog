@@ -11,8 +11,8 @@ Open-source guardrails for AI coding agents: rules the agent reads, checks that 
 [chock](https://github.com/open-coder-ai/chock) · [chock-catalog](https://github.com/open-coder-ai/chock-catalog) · chock.sh (launching soon)
 
 <p>
-<img alt="74 policies" src="https://img.shields.io/badge/policies-74-blue">
-<img alt="49 enforced" src="https://img.shields.io/badge/enforced-49-brightgreen">
+<img alt="76 policies" src="https://img.shields.io/badge/policies-76-blue">
+<img alt="51 enforced" src="https://img.shields.io/badge/enforced-51-brightgreen">
 <img alt="25 advisory" src="https://img.shields.io/badge/advisory-25-orange">
 <img alt="agents" src="https://img.shields.io/badge/agents-15-8957e5">
 <a href="https://github.com/open-coder-ai/chock-catalog/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/open-coder-ai/chock-catalog/actions/workflows/ci.yml/badge.svg"></a>
@@ -203,6 +203,7 @@ Facts below are as of catalog commit `fbd7182`, derived from `registry.yaml` (fi
 | [`java-security`](docs/java-security/) | 129 rules in 16 packs. 9 security packs, every rule citing its CWE (core Java, crypto and TLS, Spring, Jakarta EE and Struts, persistence, templates, logging, Maven and Gradle builds, Android); 7 quality packs (bugs, concurrency, resources, exceptions, performance, style, tests) covering the finding classes SpotBugs, Sonar, PMD and Checkstyle report -- as they are written and at the commit; each pack or rule is `allow\|deny\|ask` in `.chock/security.json`, and the correct sibling of each flagged pattern stays silent | 167/177 |
 | [`protect-test-integrity`](docs/protect-test-integrity/) | Blocks a deleted test file, a net loss of assertions across the change, and an added vacuous assertion (`assert True`, `expect(true)`) in Python, JS/TS, Go and Java test layouts -- commit only, waiver `chock: allow test-integrity` | 17/19 |
 | [`block-test-skips`](docs/block-test-skips/) | Blocks newly added test skips and focus markers (`@pytest.mark.skip`, `it.skip`, `.only`, `@Disabled`, `t.Skip`) in test files, at commit and at agent tool-use -- judged against HEAD, waiver `chock: allow test-skip` at commit only | 89/90 |
+| [`task-scope`](docs/task-scope/) | an agent's write, delete, rename or symlink outside the globs a person committed to `.chock/task-scope` -- Edit/Write before the write where the client judges it, the shell forms it can read (best effort), and the turn's end on every client that has one; at commit it asks, answered by a person's `CHOCK_ALLOW=task-scope`. No file means no task, and everything is allowed | 16/18 |
 | [`compromised-package-ioc`](docs/compromised-package-ioc/) | a known-malicious package version, re-pointed action ref or IOC file name from a dated, sourced list (`data/ioc.json`), in manifests, lockfiles and workflows, at commit and at agent tool-use -- exact versions only, judged against HEAD, no in-line waiver | 43/43 |
 | [`hardening-flags`](docs/hardening-flags/) | Blocks added settings that weaken compiler, linker, Rust or kernel hardening (`-fno-stack-protector`, `-D_FORTIFY_SOURCE=0`, `-no-pie`, `-z execstack`, kernel KASLR off) in build, Cargo, Go release and kernel config files, at commit, agent write and CI -- judged against HEAD, waiver `pragma: allowlist hardening-flag` | 36/36 |
 | [`limit-diff-size`](docs/limit-diff-size/) | **Asks** (exit 3) before a commit whose staged added plus removed lines exceed 500 (`CHOCK_DIFF_LIMIT`), not counting lockfiles, vendored or generated paths and binaries -- a person answers with `CHOCK_ALLOW=limit-diff-size` (or `CHOCK_ALLOW_LARGE_DIFF=1`); an agent's commit cannot | 3/11 |
@@ -212,6 +213,7 @@ Facts below are as of catalog commit `fbd7182`, derived from `registry.yaml` (fi
 | [`block-destructive-commands`](docs/block-destructive-commands/) | `rm -rf /`, force push, hard reset, `terraform destroy`, `dropdb`, `helm uninstall`, `docker volume rm`, `aws s3 rm --recursive`, `gcloud … delete` | 191/191 |
 | [`verify-mcp-allowlist`](docs/verify-mcp-allowlist/) | an MCP server not on the allowlist file (`.chock/mcp-allowlist.json`, empty by default) added by `<agent> mcp add`, a shell write or any of thirteen client configs, or an allowed server whose command, args or url is changed (including one renamed to an allowed name); an agent cannot grow the allowlist, and unpinned or shell launchers, http urls and literal credentials are warned about | 116/116 |
 | [`protect-commit-privacy`](docs/protect-commit-privacy/) | commit messages and `gh pr create`/`edit` bodies that narrate the development conversation (or leak a session link) instead of describing the change -- a leak class that only exists once an agent authors the commit; no waiver | 35/35 |
+| [`block-commit-trailers`](docs/block-commit-trailers/) | **Asks** (exit 3) before a commit whose final trailer block holds a key the repo bans in its commit-trailers list (`Co-Authored-By` naming an agent, `Generated-by`), key case-insensitive with an optional value regex; no list allows all -- a person answers with `CHOCK_ALLOW=block-commit-trailers`, an agent's commit cannot; CI does not run it | 10/12 |
 | [`scan-suppression-markers`](docs/scan-suppression-markers/) | **Asks** a person before a change adds a scanner suppression -- inline ignore markers, scanner ignore files and skip keys, a CI scan set to pass on failure; only added lines, line-local, friction not a boundary | 44/45 |
 | [`lockfile-integrity`](docs/lockfile-integrity/) | lockfile changes that move a package off its registry or off https, drop or replace its hash, or leave a git source unpinned; asks when a lock or its manifest moves alone (npm, yarn, pnpm, bun, poetry, uv, Pipfile, Cargo, go.sum, Gemfile, composer, NuGet) | 65/65 |
 | [`refname-filename-metachar`](docs/refname-filename-metachar/) | names a shell, CI step or git can misread -- a path a change adds or renames into, and a branch or tag pushed, holding command substitution, an IFS expansion, a backtick, a shell operator, a control or bidi character, a leading dash or a `..` segment; a guard refuses git and file commands creating such names. No waiver | 43/43 |
@@ -299,7 +301,7 @@ Every policy is labelled with what it actually reaches. The label is stated up f
 
 | | What it means | How many |
 | :--- | :--- | ---: |
-| `enforced-at-commit` | the command exits non-zero, the commit does not happen | 35 |
+| `enforced-at-commit` | the command exits non-zero, the commit does not happen | 37 |
 | `in-agent` | the tool call is refused before it runs, if the hook itself runs | 14 |
 | `advisory` | text an agent reads and may or may not follow | 25 |
 
