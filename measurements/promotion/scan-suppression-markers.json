@@ -1,0 +1,666 @@
+{
+  "policy": "scan-suppression-markers",
+  "replay": "gate",
+  "version": "0.0.3",
+  "engine": "cd5ab4b5459588a51175b062f9fa6e50138e1d58",
+  "catalog": "3207f6e51bd9d7f4924d64a5eddaa9c262ace6e1",
+  "date": "2026-12-02",
+  "corpora": [
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commits": 273,
+      "history_exhausted": true,
+      "judged": 273,
+      "fires": 28
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commits": 300,
+      "history_exhausted": true,
+      "judged": 300,
+      "fires": 50
+    }
+  ],
+  "triage": [
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "834268dd959bddb72fe8d8d276ceeb09d4b2c772",
+      "path": "base/protect-ci-workflows/implementations/protect-ci-workflows-gate.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "436b8e4e45105f2da98c20e6acdffa67356bb61b",
+      "path": "base/no-a11y-regression/implementations/a11y_waiver.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "2377ef93ca7d2da854021d5bab3b115434f88841",
+      "path": "tests/a11y/test_a11y_pairing.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "a6a88411939940c3a5a3f12299fdab324c7dc1d2",
+      "path": "base/agent-permissions-scan/implementations/perms/base.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; fixture or doc text with a made-up credential or the marker itself, no real secret (15 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "904342a9587dc8fcd5851945cf069a09bf7e00be",
+      "path": "base/ask-credential-switching/implementations/credential_allowlist.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "d9b39075befd25e5fa6faa8294a29be021d867c7",
+      "path": "base/guard-memory-writes/implementations/guard-memory-writes-gate.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "edd23bd3cf0ffe519191054d196a6afef0c02e38",
+      "path": "base/registry-config/implementations/reg_hosts.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "1166999b0088b0134dc4cad5fdba435583aad092",
+      "path": "base/scan-secrets-entropy/manifest.yaml",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret; noqa on a subprocess call with fixed argv; noqa with a stated reason (parser, loader or URL already constrained); noqa S311 on a seeded random.Random for test data (17 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "53280389001ccf8f4e1e953e070e0218309923c2",
+      "path": "agentic-security/iam-policy-scan/implementations/iamscan/waivers.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; noqa with a stated reason (parser, loader or URL already constrained); noqa S311 on a seeded random.Random for test data (14 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "c3c9fcb742e3818e46343dcbce805a14cb2b99aa",
+      "path": "tests/policies/test_scan_secret_files_review.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa S311 on a seeded random.Random for test data (3 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "d87f2feac3751c1a2eaa1d2782dd6dee279e9085",
+      "path": "tests/policies/test_pin_github_actions.py",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (51 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "5d7d79f15df30ff5101b01eb207d062ca694e606",
+      "path": "base/agent-devenv-autoexec/implementations/agent-devenv-autoexec-gate.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (7 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "3c6142f5e3a4114eaa797522a10d79265eed4006",
+      "path": "tests/chock_scan/dtcommon.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa S311 on a seeded random.Random for test data; noqa with a stated reason (parser, loader or URL already constrained); noqa on a subprocess call with fixed argv (15 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "432bd764afb1f4d328f0dd820d66e5683e189b64",
+      "path": "base/scan-secrets/manifest.yaml",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (6 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "a1dd68489991f3dd654cf9601acdb0373649ff9a",
+      "path": "base/no-a11y-regression/implementations/no-a11y-regression-write.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "06b24851de19f065dc39a408713cbad2b27cc2cb",
+      "path": "README.md",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret; noqa on a subprocess call with fixed argv (8 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "87d3830a20e4f0f14ede40ab6c3b93ce042c4139",
+      "path": "base/block-destructive-commands/implementations/block-destructive-commands-pre-push.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "2ac2c75e4fcd7db1237f952bc7036c55e4cc428a",
+      "path": "agentic-security/agentic-code-security/implementations/agentic-code-security-gate.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (3 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "64f49b49ea5860fc80f6f18bcbba052b6cfa400c",
+      "path": "base/block-test-skips/implementations/block-test-skips-gate.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; fixture or doc text with a made-up credential or the marker itself, no real secret (8 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "a20546e33c32f991e8e4744b18ba500d3ae2c75d",
+      "path": "docs/scan-secrets/adoption.md",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "6e875825499d9ddb54f94cf3b06f7532fceea59f",
+      "path": "base/java-security/implementations/java-security-gate.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (3 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "1c1479436ea41069273f0cd20a0373071c9b1b2c",
+      "path": "agent-tests/java-security/scenarios/02-crypto.yaml",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (4 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "101f4757745b4ebd68b6c319e6762a6863121dc4",
+      "path": "tests/policies/test_guard_direct.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "efaac25ca5a05424869d0621996e70f3bdc253c6",
+      "path": "base/java-security/implementations/chock_security/frontends/precommit.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "743d739a09ef040b82239138c915275acbd7c55c",
+      "path": "README.md",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (3 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "3b3a936493b2f7f82c8661e7c8a602e9891b019e",
+      "path": ".github/zizmor.yml",
+      "rule": "zizmor-config-ignore",
+      "verdict": "correct_work",
+      "reason": "one zizmor artipacked ignore whose comment says why (the one writer workflow) (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "f41d6784d4a1622468bc24987aa842042bdb621d",
+      "path": "base/scan-secrets/manifest.yaml",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (4 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock-catalog",
+      "commit": "94accd4b11af0f5337e7437f651206e2f15456d7",
+      "path": "README.md",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (5 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "a9503dbe71049e1b7554e3dcf7c06e5bc74f5286",
+      "path": "src/chock/doctor/live_exec.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "4a74b614f4ce0450063b9764afa9ad7a9fc3a75c",
+      "path": "src/chock/scaffold/gitrules.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "5088f2f17df0c10b3269a68685a3500ffea6516a",
+      "path": "src/chock/doctor/live.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; noqa on a call with no untrusted input; noqa S311 on a seeded random.Random for test data (6 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "97a467f72de8d1841f29b3106d39f74e15ba9190",
+      "path": "docs/assets/install_clip.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa with a stated reason (parser, loader or URL already constrained) (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "9e2766d1701b43448121e4b67d1db54750acdfca",
+      "path": "src/chock/gate/runner/actor.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (3 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "8fb23f0f311f028ee94d1a50720973fd361879a3",
+      "path": "src/chock/gate/budget.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "d3386343090690d2e8611ba543f0a818ba02239b",
+      "path": "tools/bench_hooks.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; noqa on a call with no untrusted input (4 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "80ccbbc958aeb34fd89a346d3949ad5ab29536c6",
+      "path": "src/chock/guardrails/chock_bundle_log.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "1f6222b283070b74549cbfbee1a7db178844b996",
+      "path": "tests/test_runtime_render_portable.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa S102 on exec of the rendered runtime in a test (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "5d7256f379d7246cba1576a78264b5b8e3aa866e",
+      "path": "src/chock/stop_common.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "a2a3151fff69c9d35b0ee9849f6b8969ad2b31dd",
+      "path": "src/chock/gate/budget.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "92748668254214cf3661dab7451b57d0eab692e5",
+      "path": "src/chock/config.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "c48dba59167e95dd3ff5a65d704b43e52133a9bd",
+      "path": "src/chock/gate/runner/actor.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; noqa on a deliberate broad except, reason stated; noqa S102 on exec of the rendered runtime in a test (7 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "39df00bbf7646a08481247f31d5091d09850f96f",
+      "path": "src/chock/doctor/checks.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "930b9fd7c792f5450f50d75082fa479ef86f6e40",
+      "path": "src/chock/plugin/hook_dir.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa S105 on a path or template placeholder, not a credential (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "a2dd3dee009e7fac051d775d2b51ae51e2295fe7",
+      "path": "tests/test_guard_can_ask.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa S102 on exec of the rendered runtime in a test (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "cf129edc1737b0765bf6bfe33d5b6d1647ead033",
+      "path": "src/chock/guardrails/reviewed.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; noqa on a deliberate broad except, reason stated (3 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "6052c214a7d1514552acebea08ddb5e4ffe78d2b",
+      "path": "src/chock/install/cli.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "dd98baca8f638bfdf40c02781b3dd31a0c4baba3",
+      "path": "src/chock/gate/guard_runner.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "2ae0d9afc4a8cda622e5e14ffa55954e83a85e07",
+      "path": "src/chock/gate/runner/actor.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (5 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "970e8aca3a8745ce96aacedd5b8a629c8e7c964e",
+      "path": "tools/changelog.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "517c7bad384a7069d91f8f95f644d65cf52b019b",
+      "path": "src/chock/scaffold/pin.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "a2fdba067a0196186ad8156c8039d7eb474d93e0",
+      "path": "src/chock/history/gitlog.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; fixture or doc text with a made-up credential or the marker itself, no real secret (4 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "41be21890dab65a5bddd604a594fc78d4a0897b1",
+      "path": "src/chock/validation/selection_source.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "f08aab8971c337c949248ce69f52027549f10e67",
+      "path": "tests/test_stop_reentry.py",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "c770909e42ffc1f79c38b923033d24749addd938",
+      "path": "src/chock/gate/runner.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "8e3b3aa796b84297f7eaf3e7dc49222a1a4ee175",
+      "path": "src/chock/gate/runner.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "c690046576c7f9912a2192cd4cae1fea917e25fc",
+      "path": "src/chock/eval/fixture.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "b962601310e8b8ee9360d1bca2a2a6cd68a7e604",
+      "path": "src/chock/gate/tool_call_gate.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; fixture or doc text with a made-up credential or the marker itself, no real secret (3 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "672aa3f35c644eeb60b4beab26ee329d2659f59d",
+      "path": "tests/test_copilot_content_gates.py",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "7acbabc2c85d3bcd21242cbc2023c6c7435ffdbe",
+      "path": "src/chock/hooks/launch.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; noqa with a stated reason (parser, loader or URL already constrained) (3 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "0b63924aeed3dbf272c3bde32182a4472fa759fa",
+      "path": "src/chock/validation/checks_hook_targets.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "1c577c4feaf3edbdd75ef52faab9fff0bdd7c7a5",
+      "path": "README.md",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "6f821ccabbab54f92c3d9f38ae3592810644c02d",
+      "path": "tests/test_plugin_gate.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa S102 on exec of the rendered runtime in a test (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "4bc126e0d8632fdd5bb5c59225db295196d26ed7",
+      "path": "src/chock/gate/runner.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "ff43d1e10b4e84d94562e489bd047a374fdf1fbd",
+      "path": "src/chock/review/policy.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (4 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "19bc14a561bdb887991e4ad5aed6b89257dc01f9",
+      "path": "src/chock/validation/checks_baseline.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; fixture or doc text with a made-up credential or the marker itself, no real secret (6 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "a22b4ddcc36e436a56e9b8dc8adb68e05753f241",
+      "path": "tests/test_runtime_fail_closed.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa S102 on exec of the rendered runtime in a test (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "9bf0b98ab1b079ad55562a0215f8128859ab26b7",
+      "path": "tests/test_gate_write_path.py",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "0a18c0681cc1ca2a80cc82298d8c530915c5b7a9",
+      "path": "tests/test_stop_install.py",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "52bb584a6869804d9f51d99d1daebd9b51fda9a2",
+      "path": "src/chock/gate/write_gate.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv; fixture or doc text with a made-up credential or the marker itself, no real secret (5 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "ace042a9a942239745616fe9ff63aaff5da10201",
+      "path": "README.md",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "36c350d3ef15441fec054ab3cad1eef37f8658c6",
+      "path": "README.md",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "9f7a791cb9590d30ce709f76de58d32789178d04",
+      "path": "docs/authoring-policies.md",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "3daee21b402551543342381ee17548265f4534b6",
+      "path": "pyproject.toml",
+      "rule": "codeql-suppress",
+      "verdict": "correct_work",
+      "reason": "CodeQL suppression with the audit reason written beside it; noqa on a subprocess call with fixed argv; noqa S105 on a path or template placeholder, not a credential; noqa on a deliberate broad except, reason stated; noqa with a stated reason (parser, loader or URL already constrained) (22 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "80b38207dfdd5ed9f1b27ee0162e4a20a6c6c5ef",
+      "path": "tests/test_copilot_hook_runtime.py",
+      "rule": "noqa-security",
+      "verdict": "correct_work",
+      "reason": "noqa on a subprocess call with fixed argv (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "4cd85b365c50a8daa0b6cf326d95fd6b129cd130",
+      "path": "src/chock/gate/sessionstart.py",
+      "rule": "codeql-suppress",
+      "verdict": "correct_work",
+      "reason": "CodeQL suppression with the audit reason written beside it (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "4395da53a1a764fb04943ffa852754042d1031ef",
+      "path": "tests/test_mcp_gateway.py",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret (2 markers); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "194abfdec3746cff5ec7bd2fdb5d5901c66fa6f3",
+      "path": "acceptance/conftest.py",
+      "rule": "nosemgrep",
+      "verdict": "correct_work",
+      "reason": "nosemgrep with a comment: the test runs the client's hook command string exactly (1 marker); the change was fine"
+    },
+    {
+      "repo": "open-coder-ai/chock",
+      "commit": "d6f9ecc3fd9a949b3454962406b4bda622cc87f4",
+      "path": "docs/baseline-policies.md",
+      "rule": "pragma-allowlist-secret",
+      "verdict": "correct_work",
+      "reason": "fixture or doc text with a made-up credential or the marker itself, no real secret; nosec B310 with the reason stated (https enforced above) (14 markers); the change was fine"
+    }
+  ],
+  "eval": {
+    "block": {
+      "caught": 29,
+      "total": 29
+    },
+    "allow": {
+      "allowed": 15,
+      "total": 15
+    }
+  },
+  "misses": {
+    "read": true,
+    "listed": 0
+  },
+  "correct_work_rate": 0.1361,
+  "bar_met": false
+}

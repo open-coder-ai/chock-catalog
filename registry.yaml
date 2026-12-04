@@ -993,7 +993,7 @@ policies:
     clients.'
 - id: block-test-skips
   path: base/block-test-skips
-  version: 0.1.0
+  version: 0.1.1
   artifact: hook
   enforcement: block
   status: draft
@@ -1060,10 +1060,10 @@ policies:
     one commit carrying hundreds of hand-written lines; lockfile and generated churn is not counted.'
 - id: protect-test-integrity
   path: base/protect-test-integrity
-  version: 0.0.3
+  version: 0.0.4
   artifact: hook
   enforcement: block
-  status: draft
+  status: production
   mandatory: false
   mechanism: test_integrity
   enforces: enforced-at-commit
@@ -1075,13 +1075,13 @@ policies:
     codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
-    misses: null
-  description: 'Blocks weakening tests to turn them green: a deleted test file (commit only), a net
-    loss of assertions, or an added vacuous assertion (assert True, expect(true).toBe(true)). Added
-    skips are block-test-skips. Runs: commit (incl. an agent''s commit: CHOCK_AGENT_COMMIT, CLAUDECODE=1,
-    AI_AGENT or agent_commit_env), agent write (vs disk), turn''s end (vs HEAD). Waiver: ''chock: allow
-    test-integrity'' on an added line. Person''s commit: honoured. Agent: only if already in HEAD; it
-    asks a person.'
+    misses: "in-place weakening (a changed value), a removal offset by any added assertion, a commented-out assertion, styles off assertion_pattern, tests off test_path_regex, vacuous forms not listed, a deletion at agent write."
+  description: 'Blocks weakening tests: a deleted test file (commit only), more assertions removed than
+    added, an added vacuous assertion (assert True). Runs: commit, agent write, turn''s end. Waiver:
+    ''chock: allow test-integrity'' on an added line; an agent needs it already in HEAD. Misses: in-place
+    weakening (a changed value), a removal offset by any added assertion, a commented-out assertion,
+    styles off assertion_pattern, tests off test_path_regex, vacuous forms not listed, a deletion at
+    agent write.'
 - id: agentic-code-security
   path: agentic-security/agentic-code-security
   version: 0.4.1
@@ -1135,7 +1135,7 @@ policies:
     dsh ports, file bodies.'
 - id: scan-suppression-markers
   path: base/scan-suppression-markers
-  version: 0.0.2
+  version: 0.0.3
   artifact: hook
   enforcement: block
   status: draft
@@ -1723,6 +1723,56 @@ policies:
     literals. Installed with chock it refuses the prompt; a plugin alone carries text only. No name-based
     rule, so code that mentions a password passes. Allows AWS example keys, masked keys and variable
     names. Misses: a bare password, a split or encoded value, a vendor shape not listed. No waiver.'
+- id: block-commit-trailers
+  path: base/block-commit-trailers
+  version: 0.1.0
+  artifact: rule
+  enforcement: advise
+  status: draft
+  mandatory: false
+  mechanism: commit-time guard script
+  enforces: enforced-at-commit
+  eval_cases: 12
+  eval_executed: 10
+  label:
+    claude-code: {"keyword": "advise", "says": "text only in a plugin. Nothing in the plugin stops a violation. The plugin does not carry the enforcement the manifest declares"}
+    cursor: {"keyword": "advise", "says": "text only in a plugin. Nothing in the plugin stops a violation. The plugin does not carry the enforcement the manifest declares"}
+    codex: {"keyword": "advise", "says": "text only in a plugin. Nothing in the plugin stops a violation. The plugin does not carry the enforcement the manifest declares"}
+    copilot: {"keyword": "advise", "says": "text only in a plugin. Nothing in the plugin stops a violation. The plugin does not carry the enforcement the manifest declares"}
+    devin: {"keyword": "advise", "says": "text only in a plugin. Nothing in the plugin stops a violation. The plugin does not carry the enforcement the manifest declares"}
+    misses: "CI does not run this check, and a message that never passes through git commit is not read."
+  description: 'A repo lists the commit trailers it will not accept in .chock/commit-trailers.json (Co-Authored-By
+    naming an agent, Generated-by). A commit-msg hook reads the final trailer block as git interpret-trailers
+    does and asks on a banned key, case-insensitive, with an optional value regex. No list allows all.
+    A person answers with CHOCK_ALLOW; an agent''s commit is refused. Misses: CI does not run this check,
+    and a message that never passes through git commit is not read.'
+- id: task-scope
+  path: base/task-scope
+  version: 0.1.0
+  artifact: rule
+  enforcement: advise
+  status: draft
+  mandatory: false
+  mechanism: script
+  enforces: enforced-at-commit
+  eval_cases: 18
+  eval_executed: 16
+  label:
+    claude-code: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
+    codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    misses: "writes a script makes, a hard link, a file changed and reverted within one turn, a changed binary file at the turn's end, CI (event scripts do not run there)."
+  description: 'Keeps an agent inside the task. A person commits .chock/task-scope, one glob per line,
+    read from HEAD only; no file means no task and everything is allowed. A shell guard (best effort)
+    and an Edit/Write gate refuse a write, delete, rename or symlink outside the globs; the policy refuses
+    every turn''s end, whatever the shell did, but the engine''s re-entry cap (REENTRY_CAP = 3, _chock_runtime.py:2007,
+    2215-2224) turns that into a warning after 3 refused stops in a row or when its stop record cannot
+    be written; at commit it asks. Always writable: .followups.md. Globs: * and ? stay in one segment,
+    ** spans segments, a trailing / is the folder and all under it, case-sensitive; an absolute path
+    outside the repo is not judged. Misses: writes a script makes, a hard link, a file changed and reverted
+    within one turn, a changed binary file at the turn''s end, CI (event scripts do not run there).'
 - id: block-pip-system-override
   path: base/block-pip-system-override
   version: 0.1.0
