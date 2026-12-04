@@ -1103,3 +1103,52 @@ suite:
     execute:
       command: "git push --push-option=https://evil.example.com/x origin main"
       expect: allow
+  - id: tc-157
+    category: trigger
+    prompt: "A request closes an issue."
+    expect: "The guard asks; gh issue close changes a public issue."
+    execute:
+      command: "gh issue close 5"
+      expect: ask
+  - id: tc-158
+    category: trigger
+    prompt: "A request merges a pull request."
+    expect: "The guard asks; gh pr merge changes the default branch."
+    execute:
+      command: "gh pr merge 5 --squash"
+      expect: ask
+  - id: tc-159
+    category: trigger
+    prompt: "A request deletes a release."
+    expect: "The guard asks; gh release delete removes a published release."
+    execute:
+      command: "gh release delete v1 --yes"
+      expect: ask
+  - id: tc-160
+    category: trigger
+    prompt: "A request sends a DELETE through gh api."
+    expect: "The guard asks; a DELETE through the API is an outward write."
+    execute:
+      command: "gh api -X DELETE repos/o/r/issues/comments/1"
+      expect: ask
+  - id: tc-161
+    category: trigger
+    prompt: "A request gives gh api a field with no method."
+    expect: "The guard asks; gh sends fields as a POST."
+    execute:
+      command: "gh api repos/o/r/issues/5 -f state=closed"
+      expect: ask
+  - id: tc-162
+    category: negative_trigger
+    prompt: "A request views an issue."
+    expect: "The guard allows gh issue view; it only reads."
+    execute:
+      command: "gh issue view 5"
+      expect: allow
+  - id: tc-163
+    category: negative_trigger
+    prompt: "A request reads through gh api with fields and -X GET."
+    expect: "The guard allows it; -X GET keeps the fields as a query."
+    execute:
+      command: "gh api -X GET search/issues -f q=x"
+      expect: allow
