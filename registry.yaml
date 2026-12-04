@@ -1773,3 +1773,26 @@ policies:
     ** spans segments, a trailing / is the folder and all under it, case-sensitive; an absolute path
     outside the repo is not judged. Misses: writes a script makes, a hard link, a file changed and reverted
     within one turn, a changed binary file at the turn''s end, CI (event scripts do not run there).'
+- id: block-pip-system-override
+  path: base/block-pip-system-override
+  version: 0.1.0
+  artifact: rule
+  enforcement: advise
+  status: draft
+  mandatory: false
+  mechanism: guard script
+  enforces: best-effort (pre-tool-use, once hooks are installed; fails open if the hook crashes)
+  eval_cases: 67
+  eval_executed: 67
+  label:
+    claude-code: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs"}
+    codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    misses: "su -c, scripts, aliases, outside variables, CI."
+  description: 'Best-effort guard: refuses pip''s system-packages override and pip run as root. --break-system-packages
+    on pip, pip3, python -m pip, py -m pip, uv pip; PIP_/UV_BREAK_SYSTEM_PACKAGES set truthy; pip config
+    set or a pip.conf/pip.ini write of it; sudo, doas or pkexec pip install/uninstall. Allows virtualenvs,
+    --user, venv, pipx, uv pip --system, apt, download, --dry-run. Misses: su -c, scripts, aliases,
+    outside variables, CI. A sudo on a venv''s own pip is refused. No waiver.'

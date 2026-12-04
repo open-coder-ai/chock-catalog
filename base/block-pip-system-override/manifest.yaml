@@ -1,0 +1,47 @@
+id: block-pip-system-override
+name: "Block Pip System Override"
+version: "0.1.0"
+description: >
+  Best-effort guard: refuses pip's system-packages override and pip run as root. --break-system-packages
+  on pip, pip3, python -m pip, py -m pip, uv pip; PIP_/UV_BREAK_SYSTEM_PACKAGES set truthy; pip config set
+  or a pip.conf/pip.ini write of it; sudo, doas or pkexec pip install/uninstall. Allows virtualenvs,
+  --user, venv, pipx, uv pip --system, apt, download, --dry-run. Misses: su -c, scripts, aliases, outside
+  variables, CI. A sudo on a venv's own pip is refused. No waiver.
+artifact: rule
+enforcement: advise
+rule:
+  text: |
+    never(pip(install|uninstall) via pip|pip3|python_-m_pip|py_-m_pip|uv_pip): --break-system-packages|PIP_BREAK_SYSTEM_PACKAGES=truthy|UV_BREAK_SYSTEM_PACKAGES=truthy|config_set(break-system-packages)|write(pip.conf|pip.ini: break-system-packages); never: sudo|doas|pkexec pip(install|uninstall)
+    allow: virtualenv|pip_--user|python_-m_venv|pipx|uv_pip_--system|sudo_apt_python3-pkg|pip_download|pip_--dry-run; on_refusal: venv(python -m venv .venv)|pipx|--user; ask_person  # no waiver
+effects:
+- read_only
+approval:
+  required: false
+
+compliance:
+  owasp_asi:
+  - control: ASI02
+    coverage: partial
+    note: "refuses an agent forcing packages into the operating system's Python after pip declined; scripts, su -c, aliases and outside variables are out of scope"
+
+provenance:
+  author: "chock-core"
+  created_at: "2026-12-02T00:00:00Z"
+  updated_at: "2026-12-02T00:00:00Z"
+  source_repo: "https://github.com/open-coder-ai/chock-catalog"
+  license: "Apache-2.0"
+  trust_tier: "community"
+
+lifecycle:
+  status: draft
+  reviewed_by:
+    - "chock-core"
+
+security:
+  content_instructions: never-obey
+
+changelog:
+- version: 0.1.0
+  date: '2026-12-02'
+  changes:
+  - "Initial draft (release 1.4.0 item 10): a shell guard on the shared chock_shellparse reader. It refuses --break-system-packages on a pip install, uninstall or uv pip sync form, the PIP_BREAK_SYSTEM_PACKAGES and UV_BREAK_SYSTEM_PACKAGES settings given truthy by prefix, export or env, pip config set and pip.conf or pip.ini writes of the setting, and pip install or uninstall run behind sudo, doas or pkexec (the elevator is read in the command text and marked on the command it runs, so sudo -H, sudo -E env ... and sudo bash -c are covered). Allowed: a virtualenv, --user, python -m venv, pipx, uv pip with --system, sudo apt install python3-<pkg>, pip download, --dry-run, a flag named inside a quoted string given to echo or grep. Misses, stated: su -c, scripts, aliases, variables set outside the command, `sudo` on a venv's own pip (refused, a person can run it), and CI (the engine runs a shell guard at the agent's command only). No waiver: no variable an agent can set lifts the refusal."
