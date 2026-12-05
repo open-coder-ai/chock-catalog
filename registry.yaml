@@ -1349,15 +1349,15 @@ policies:
     Adopt under rollout observe.'
 - id: scan-secret-files
   path: base/scan-secret-files
-  version: 0.1.3
+  version: 0.1.4
   artifact: hook
   enforcement: block
   status: production
   mandatory: false
   mechanism: script
   enforces: enforced-at-commit
-  eval_cases: 29
-  eval_executed: 29
+  eval_cases: 33
+  eval_executed: 33
   label:
     claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
     cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
@@ -1368,10 +1368,10 @@ policies:
   description: 'Friction, not a security boundary: flags files that are secrets by name or content --
     private keys and key stores, Google service-account/OAuth JSON, kubeconfig users, AWS, npm, PyPI,
     netrc, git, pgpass, docker, Composer, NuGet, Maven credentials, tfstate/tfvars, non-template .env,
-    framework secret files, browser stores, an agent''s local settings file (.claude/settings.local.json,
-    whatever it holds). Blocks; encrypted keys, notebook outputs and test, fixture, example, doc, lock
-    and eval paths ask. Misses: renamed binary stores other than PKCS#12/JKS/DER, unlisted secret names,
-    values split or encoded.'
+    framework secret files, browser stores, an agent''s local settings or env file (.claude/settings.local.json,
+    .gemini/.env, whatever it holds). Blocks; encrypted keys, notebook outputs and test, fixture, example,
+    doc, lock and eval paths ask. Misses: renamed binary stores other than PKCS#12/JKS/DER, unlisted
+    secret names, values split or encoded.'
 - id: agent-permissions-scan
   path: base/agent-permissions-scan
   version: 0.2.3
