@@ -173,23 +173,69 @@ def cloud(cmd: Cmd) -> Verdict:
     return None
 
 
+GH_WRITES = {
+    "issue": frozenset(("create", "comment", "review", "edit", "close", "reopen", "delete", "transfer", "lock", "unlock", "pin", "unpin")),
+    "pr": frozenset(("create", "comment", "review", "edit", "close", "reopen", "merge")),
+    "release": frozenset(("upload", "create", "edit", "delete", "delete-asset")),
+}
+GH_BODY_ONLY = frozenset(("create", "comment", "review"))  # asked only with a file or substituted body
+GH_FIELD = ("-f", "-F", "--field", "--raw-field")
+
+
+def gh_method(args: list[str]) -> str:
+    """The upper-cased value of gh api -X|--method, in any spelling, or ''."""
+    for i, a in enumerate(args):
+        if a in ("-X", "--method"):
+            return args[i + 1].upper() if i + 1 < len(args) else ""
+        if a.startswith("--method="):
+            return a.split("=", 1)[1].upper()
+        if a.startswith("-X") and not a.startswith("--"):
+            return a[2:].lstrip("=").upper()
+    return ""
+
+
+def gh_fields(args: list[str]) -> list[str]:
+    """The `key=value` strings given to gh api -f|-F|--field|--raw-field, in any spelling."""
+    found = []
+    for i, a in enumerate(args):
+        if a in GH_FIELD:
+            found.append(args[i + 1] if i + 1 < len(args) else "")
+        elif a.startswith(("--field=", "--raw-field=")):
+            found.append(a.split("=", 1)[1])
+        elif re.match(r"-[fF]\S", a):
+            found.append(a[2:].lstrip("="))
+    return found
+
+
+def gh_graphql_writes(args: list[str]) -> bool:
+    """gh api graphql always POSTs; it writes only with a `mutation`, or a query that cannot be read (file, --input, substitution)."""
+    if "--input" in args or any(COMMAND_SUBST.search(a) for a in args):
+        return True
+    queries = [f.partition("=")[2] for f in gh_fields(args) if f.partition("=")[0] == "query"]
+    return not queries or any(q.startswith("@") or re.search(r"\bmutation\b", q, re.IGNORECASE) for q in queries)
+
+
+def gh_api_writes(args: list[str], *, graphql: bool = False) -> bool:
+    """gh api that is not a read: --input, a write or DELETE method, or fields without -X GET (gh then POSTs)."""
+    method = gh_method(args)
+    if graphql and method in ("", "GET", "POST"):
+        return gh_graphql_writes(args)
+    fields = any(a in GH_FIELD or a.startswith(("--field=", "--raw-field=")) or re.match(r"-[fF]\S", a) for a in args)
+    return "--input" in args or method in ("POST", "PUT", "PATCH", "DELETE") or (fields and method != "GET")
+
+
 def gh(cmd: Cmd) -> Verdict:
-    """gh gist create, issue|pr create|comment|review with a file or substituted body, gh api writes, release upload: ask."""
+    """gh writes that reach GitHub (gist, release, issue|pr state changes, a file or substituted body, api writes): ask."""
     if cmd.name != "gh":
         return None
     ops = positionals(cmd.args, frozenset(("-R", "--repo")))
     head = ops[:2]
     body = any(a.startswith(("-F", "--body-file")) or COMMAND_SUBST.search(a) for a in cmd.args)
-    writes_api = ops[:1] == ["api"] and any(
-        a in ("--input",) or a.upper() in ("POST", "PUT", "PATCH") for a in cmd.args
-    )
-    publishes = (
-        head in (["gist", "create"], ["release", "upload"])
-        or (ops[:1] in (["issue"], ["pr"]) and ops[1:2] in (["create"], ["comment"], ["review"], ["edit"]) and body)
-        or writes_api
-    )
+    sub = ops[1] if len(ops) > 1 else ""
+    writes = sub in GH_WRITES.get(ops[0], ()) and (sub not in GH_BODY_ONLY or body or ops[0] == "release")
+    publishes = head == ["gist", "create"] or writes or (ops[:1] == ["api"] and gh_api_writes(cmd.args, graphql=ops[1:2] == ["graphql"]))
     if publishes:
-        return confirm(f"'gh {' '.join(head)}' publishes content to GitHub, outside the egress allowlist. {ASK_PERSON}")
+        return confirm(f"'gh {' '.join(head)}' changes or publishes content on GitHub, outside the egress allowlist. {ASK_PERSON}")
     return None
 
 
