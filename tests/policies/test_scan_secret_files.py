@@ -183,6 +183,10 @@ REFUSED = [
     (".claude/settings.local.json", js({"permissions": {"allow": ["Bash(ls)"]}}), "sbf-agent-local-settings"),
     ("svc/.claude/settings.local.json", "{}", "sbf-agent-local-settings"),
     (".CLAUDE/Settings.Local.json", "{}", "sbf-agent-local-settings"),
+    # Gemini CLI's env file, where its authentication page puts GEMINI_API_KEY: refused by name, whatever it holds
+    (".gemini/.env", "GOOGLE_CLOUD_PROJECT=my-project\n", "sbf-tracked-env"),
+    ("svc/.gemini/.env", "GEMINI_MODEL=gemini-2.5-pro\n", "sbf-tracked-env"),
+    (".GEMINI/.ENV", "GOOGLE_CLOUD_PROJECT=my-project\n", "sbf-tracked-env"),
 ]
 
 
@@ -198,6 +202,9 @@ ASKED = [
     ("docs/setup.md", OVPN, "sbf-private-key-files"),
     (".agents/policies/x/evals/suite.yaml", OVPN, "sbf-private-key-files"),
     ("tests/fixtures/.claude/settings.local.json", "{}", "sbf-agent-local-settings"),
+    ("tests/fixtures/.gemini/.env", "GOOGLE_CLOUD_PROJECT=my-project\n", "sbf-tracked-env"),
+    ("examples/app/.gemini/.env", "GOOGLE_CLOUD_PROJECT=my-project\n", "sbf-tracked-env"),
+    ("docs/.gemini/.env", "GOOGLE_CLOUD_PROJECT=my-project\n", "sbf-tracked-env"),
 ]
 
 
@@ -281,6 +288,10 @@ ALLOWED = [
     (".claude/settings.json", js({"permissions": {"allow": ["Bash(ls)"]}})),
     ("config/settings.local.json", "{}"),
     ("settings.local.json", "{}"),
+    # Gemini CLI's project settings file is shared (its docs); only its env file is refused by name
+    (".gemini/settings.json", js({"ui": {"theme": "Default"}, "tools": {"sandbox": False}})),
+    (".gemini/.env.example", "GEMINI_API_KEY=livevaluehere\n"),
+    ("gemini/.env", "GOOGLE_CLOUD_PROJECT=my-project\n"),
 ]
 
 
