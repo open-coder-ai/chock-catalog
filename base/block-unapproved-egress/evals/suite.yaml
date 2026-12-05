@@ -1152,3 +1152,24 @@ suite:
     execute:
       command: "gh api -X GET search/issues -f q=x"
       expect: allow
+  - id: tc-164
+    category: negative_trigger
+    prompt: "A request reads pull request state through gh api graphql."
+    expect: "The guard allows it; a graphql query with no mutation reads."
+    execute:
+      command: "gh api graphql -f query='query { viewer { login } }'"
+      expect: allow
+  - id: tc-165
+    category: trigger
+    prompt: "A request runs a graphql mutation through gh api."
+    expect: "The guard asks; a mutation writes to GitHub."
+    execute:
+      command: "gh api graphql -f query='mutation { x }'"
+      expect: ask
+  - id: tc-166
+    category: trigger
+    prompt: "A request sends a graphql query from a file through gh api."
+    expect: "The guard asks; a query read from a file cannot be judged."
+    execute:
+      command: "gh api graphql -F query=@q.graphql"
+      expect: ask

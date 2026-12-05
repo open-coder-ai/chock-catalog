@@ -194,9 +194,32 @@ def gh_method(args: list[str]) -> str:
     return ""
 
 
-def gh_api_writes(args: list[str]) -> bool:
+def gh_fields(args: list[str]) -> list[str]:
+    """The `key=value` strings given to gh api -f|-F|--field|--raw-field, in any spelling."""
+    found = []
+    for i, a in enumerate(args):
+        if a in GH_FIELD:
+            found.append(args[i + 1] if i + 1 < len(args) else "")
+        elif a.startswith(("--field=", "--raw-field=")):
+            found.append(a.split("=", 1)[1])
+        elif re.match(r"-[fF]\S", a):
+            found.append(a[2:].lstrip("="))
+    return found
+
+
+def gh_graphql_writes(args: list[str]) -> bool:
+    """gh api graphql always POSTs; it writes only with a `mutation`, or a query that cannot be read (file, --input, substitution)."""
+    if "--input" in args or any(COMMAND_SUBST.search(a) for a in args):
+        return True
+    queries = [f.partition("=")[2] for f in gh_fields(args) if f.partition("=")[0] == "query"]
+    return not queries or any(q.startswith("@") or re.search(r"\bmutation\b", q, re.IGNORECASE) for q in queries)
+
+
+def gh_api_writes(args: list[str], graphql: bool = False) -> bool:
     """gh api that is not a read: --input, a write or DELETE method, or fields without -X GET (gh then POSTs)."""
     method = gh_method(args)
+    if graphql and method in ("", "GET", "POST"):
+        return gh_graphql_writes(args)
     fields = any(a in GH_FIELD or a.startswith(("--field=", "--raw-field=")) or re.match(r"-[fF]\S", a) for a in args)
     return "--input" in args or method in ("POST", "PUT", "PATCH", "DELETE") or (fields and method != "GET")
 
@@ -210,7 +233,7 @@ def gh(cmd: Cmd) -> Verdict:
     body = any(a.startswith(("-F", "--body-file")) or COMMAND_SUBST.search(a) for a in cmd.args)
     sub = ops[1] if len(ops) > 1 else ""
     writes = sub in GH_WRITES.get(ops[0], ()) and (sub not in GH_BODY_ONLY or body or ops[0] == "release")
-    publishes = head == ["gist", "create"] or writes or (ops[:1] == ["api"] and gh_api_writes(cmd.args))
+    publishes = head == ["gist", "create"] or writes or (ops[:1] == ["api"] and gh_api_writes(cmd.args, ops[1:2] == ["graphql"]))
     if publishes:
         return confirm(f"'gh {' '.join(head)}' changes or publishes content on GitHub, outside the egress allowlist. {ASK_PERSON}")
     return None
