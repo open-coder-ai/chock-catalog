@@ -30,7 +30,7 @@ DATED_SAYS = "data as of {as_of}. An installed plugin does not update it. Re-run
 #: Command guards that only ever ask (exit 3), never refuse, and let a call through where the engine sets
 #: CHOCK_CAN_ASK=0: a catalog decision, since the engine grades every guard as refusing.
 #: tests/build_tools/test_registry_labels.py holds each to a guard with no refusing exit.
-ASK_ONLY_GUARDS = ("ask-credential-switching",)
+ASK_ONLY_GUARDS = ("ask-credential-switching", "ask-uncommitted-deletes")
 GUARD_ASKS = "asks before a matched shell command runs"
 GUARD_NOT_ENFORCED = "not enforced (this client cannot prompt before a shell command)"
 #: Added where the matrix records a pre-tool hook that lets the call through on an error, on every

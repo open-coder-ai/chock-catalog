@@ -7,12 +7,12 @@
 | | |
 | :--- | :--- |
 | **Type** | `rule` |
-| **On Claude Code** | blocks — refuses a matched shell command before it runs. If the hook errors, the action goes through (measured) |
+| **On Claude Code** | asks — asks before a matched shell command runs. If the hook errors, the action goes through (measured) |
 | **Manifest tier** | `enforcement: advise` (propagation and index ranking; not what it blocks) |
 | **Mechanism** | guard script `ask-uncommitted-deletes.py` |
 | **Reaches** | `best-effort` on Claude Code, `enforceable` on Cursor, once `chock sync` has run — the tool call is refused before it runs, on a hook that is actually wired up. Claude Code's PreToolUse fails **open**, so a crashed hook silently allows; Cursor's can be told to fail closed, but does not by default |
 | **Compiles to** | `pre-tool-use`, `ambient-rule` |
-| **Eval cases** | 50 total, 26 executable |
+| **Eval cases** | 47 total, 43 executable |
 | **Enabled by default** | yes |
 
 <!-- generated:end -->
@@ -52,7 +52,7 @@ chock add ask-uncommitted-deletes
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIwNzBkN2FhY2ViY2NkMTAwNDU1ZDVlYTEwN2MzNzNmNzZmOGY4OTYzIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYXNrLXVuY29tbWl0dGVkLWRlbGV0ZXMiLCJ2ZXJzaW9uIjoiMC4xLjAiLCJzaGEyNTYiOiI2YzhlMmQyMDI2YjQ1M2QxZTRlNWM5MmVhOGM2MTllOWNmNzkxYWZiYjlkNDVkY2U2NjdiNTIzNDQ5NmQ5NjI2In1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiI5ODZmOWY2NjUxYzlhM2Q2Nzk5M2RhZmM5MmJhMmI5MWIxYzdmYTg3In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYXNrLXVuY29tbWl0dGVkLWRlbGV0ZXMiLCJ2ZXJzaW9uIjoiMC4xLjAiLCJzaGEyNTYiOiJjZjZlODRkNTZlYjFlZjQ0N2IyZTIzY2I0MWFiZWUxZjM2MDg0MjI1Y2FkZTU5ZDUxOWFiYzM5YTYwZDhkZWU0In1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
