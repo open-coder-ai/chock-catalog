@@ -56,6 +56,9 @@ ASKS = [
     "gh api graphql -f query='MUTATION { x }'",
     "gh api graphql -F owner=o",
     "gh api graphql -X DELETE",
+    "gh api graphql --field=query=@q.graphql",
+    "gh api graphql -Fquery=@q.graphql",
+    "gh api graphql -f",
     "gh gist create .env",
     "gh release upload v1 f.zip",
 ]
@@ -88,6 +91,8 @@ OKS = [
     "sh -c 'gh pr view 5'",
     "env GH_TOKEN=x gh issue list",
     "gh run list",
+    "gh api graphql --field=query={viewer{login}}",
+    "gh api graphql -fquery={viewer{login}}",
     "gh api graphql -f query='query { viewer { login } }'",
     'gh api graphql -f query=\'{ repository(owner:"o", name:"r") { pullRequest(number:5) { state } } }\' -F n=5',
     "gh api graphql --raw-field query='query { x }'",
