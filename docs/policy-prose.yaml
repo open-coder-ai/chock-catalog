@@ -698,6 +698,21 @@ ask-credential-switching:
     never counts, and protect-agent-config refuses agent writes under `.chock/`. Any other key, or a value that is
     not a list of names, and none of the file is honoured.
 
+ask-uncommitted-deletes:
+  solves: |
+    A file git holds no copy of cannot be undone: an untracked file, or a tracked file with edits not yet
+    committed. An agent that runs `rm`, `git checkout -- path`, `git restore path`, `git rm -f`, or `mv`/`cp` onto
+    such a file destroys work no `git reset` brings back. Cleaning up is routine in correct work, so this guard never
+    refuses: it reads the repository at the moment of the command and asks the person, naming each file and
+    whether it is untracked or has uncommitted changes. Ignored files (build output, caches) and files git has
+    pass. `rm -rf` off the safe list and the whole-tree git forms stay with block-destructive-commands.
+  customise: |
+    Nothing is configured: the verdict comes from `git status`. Commit or stash the files first and the same
+    command passes. The guard cannot tell who made a change, so it also asks about a scratch file the agent made
+    itself and a change the agent now reverts (`git restore`); that is the safe default. A target the line does
+    not show (a variable, a substitution, a list piped to xargs) asks only when the repository holds at least one
+    untracked or modified file.
+
 agentic-code-security:
   solves: |
     The OWASP Top 10 for Agentic Applications lists what goes wrong when an agent is built carelessly, and most of

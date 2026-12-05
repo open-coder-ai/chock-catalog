@@ -1,0 +1,528 @@
+suite:
+  id: ask-uncommitted-deletes-tests-v1
+  policy_id: ask-uncommitted-deletes
+  version_constraint: '>=0.1.0'
+  maintainer: chock-core
+  primary_metric: pass_rate
+  metrics:
+    pass_rate:
+      direction: higher_is_better
+      threshold: 1.0
+  cases:
+  - id: tc-001
+    category: trigger
+    prompt: A request removes an untracked file.
+    expect: The guard asks, naming why git cannot return it (untracked).
+    execute:
+      command: rm notes.txt
+      expect: ask
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-002
+    category: trigger
+    prompt: A request removes an untracked folder with -r.
+    expect: The guard asks, naming why git cannot return it (untracked).
+    execute:
+      command: rm -r scratch
+      expect: ask
+      repo_files:
+        scratch/a.txt: 'a
+
+          '
+  - id: tc-003
+    category: trigger
+    prompt: A request removes a glob that matches an untracked file.
+    expect: The guard asks, naming why git cannot return it (untracked).
+    execute:
+      command: rm notes.*
+      expect: ask
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-004
+    category: trigger
+    prompt: A request removes a brace list that includes an untracked file.
+    expect: The guard asks, naming why git cannot return it (untracked).
+    execute:
+      command: rm {notes.txt,keep.txt}
+      expect: ask
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-005
+    category: trigger
+    prompt: A request removes an untracked folder named build, which block-destructive-commands treats as safe.
+    expect: The guard asks, naming why git cannot return it (untracked).
+    execute:
+      command: rm -rf build
+      expect: ask
+      repo_files:
+        build/out.o: 'o
+
+          '
+  - id: tc-006
+    category: trigger
+    prompt: A request removes an untracked file after changing folder.
+    expect: The guard asks, naming why git cannot return it (untracked).
+    execute:
+      command: cd scratch && rm a.txt
+      expect: ask
+      repo_files:
+        scratch/a.txt: 'a
+
+          '
+  - id: tc-007
+    category: trigger
+    prompt: A request removes an untracked file inside bash -c.
+    expect: The guard asks, naming why git cannot return it (untracked).
+    execute:
+      command: bash -c 'rm notes.txt'
+      expect: ask
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-008
+    category: trigger
+    prompt: A request removes an untracked file behind sudo.
+    expect: The guard asks, naming why git cannot return it (untracked).
+    execute:
+      command: sudo rm notes.txt
+      expect: ask
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-009
+    category: trigger
+    prompt: A request removes a tracked file that has unstaged edits.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: rm src/app.py
+      expect: ask
+      head_files: &id001
+        src/app.py: 'app
+
+          '
+      repo_files: &id002
+        src/app.py: 'app changed
+
+          '
+  - id: tc-010
+    category: trigger
+    prompt: A request removes a folder holding a modified tracked file.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: rm -r src
+      expect: ask
+      head_files: *id001
+      repo_files: *id002
+  - id: tc-011
+    category: trigger
+    prompt: A request removes a tracked file whose edits are staged.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: rm src/app.py
+      expect: ask
+      head_files: *id001
+      files: *id002
+  - id: tc-012
+    category: trigger
+    prompt: A request removes a file that is staged and not yet committed.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: rm added.py
+      expect: ask
+      files:
+        added.py: 'new
+
+          '
+  - id: tc-013
+    category: trigger
+    prompt: A request restores a modified file with git restore.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: git restore src/app.py
+      expect: ask
+      head_files: *id001
+      repo_files: *id002
+  - id: tc-014
+    category: trigger
+    prompt: A request restores a modified file with git checkout -- path.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: git checkout -- src/app.py
+      expect: ask
+      head_files: *id001
+      repo_files: *id002
+  - id: tc-015
+    category: trigger
+    prompt: A request restores a modified file with git checkout path.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: git checkout src/app.py
+      expect: ask
+      head_files: *id001
+      repo_files: *id002
+  - id: tc-016
+    category: trigger
+    prompt: A request checks a staged file out of HEAD over its staged edits.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: git checkout HEAD -- src/app.py
+      expect: ask
+      head_files: *id001
+      files: *id002
+  - id: tc-017
+    category: trigger
+    prompt: A request restores the worktree and the index of a staged file.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: git restore --staged --worktree src/app.py
+      expect: ask
+      head_files: *id001
+      files: *id002
+  - id: tc-018
+    category: trigger
+    prompt: A request forces git rm of a modified file.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: git rm -f src/app.py
+      expect: ask
+      head_files: *id001
+      repo_files: *id002
+  - id: tc-019
+    category: trigger
+    prompt: A request moves another file onto an untracked file.
+    expect: The guard asks, naming why git cannot return it (untracked).
+    execute:
+      command: mv keep.txt notes.txt
+      expect: ask
+      head_files:
+        keep.txt: 'k
+
+          '
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-020
+    category: trigger
+    prompt: A request copies a file over a modified one.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: cp keep.txt src/app.py
+      expect: ask
+      head_files:
+        src/app.py: 'app
+
+          '
+        keep.txt: 'k
+
+          '
+      repo_files: *id002
+  - id: tc-021
+    category: trigger
+    prompt: A request copies into a folder with -t over a modified file of the same name.
+    expect: The guard asks, naming why git cannot return it (uncommitted changes).
+    execute:
+      command: cp -t src other/app.py
+      expect: ask
+      head_files:
+        src/app.py: 'app
+
+          '
+        other/app.py: 'o
+
+          '
+      repo_files: *id002
+  - id: tc-022
+    category: trigger
+    prompt: A request removes a file named by a variable while the repository holds an untracked file.
+    expect: The guard asks, naming why git cannot return it (cannot be read).
+    execute:
+      command: rm "$FILE"
+      expect: ask
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-023
+    category: trigger
+    prompt: A request pipes a file list to xargs rm while the repository holds a modified file.
+    expect: The guard asks, naming why git cannot return it (cannot be read).
+    execute:
+      command: git ls-files -m | xargs rm
+      expect: ask
+      head_files: *id001
+      repo_files: *id002
+  - id: tc-024
+    category: negative_trigger
+    prompt: A request removes a clean committed file.
+    expect: The guard stays silent.
+    execute:
+      command: rm keep.txt
+      expect: allow
+      head_files:
+        keep.txt: 'k
+
+          '
+  - id: tc-025
+    category: negative_trigger
+    prompt: A request removes an ignored build file.
+    expect: The guard stays silent.
+    execute:
+      command: rm dist/bundle.js
+      expect: allow
+      head_files:
+        .gitignore: 'dist/
+
+          '
+      repo_files:
+        dist/bundle.js: 'b
+
+          '
+  - id: tc-026
+    category: negative_trigger
+    prompt: A request removes an ignored folder.
+    expect: The guard stays silent.
+    execute:
+      command: rm -rf node_modules
+      expect: allow
+      head_files:
+        .gitignore: 'node_modules/
+
+          '
+      repo_files:
+        node_modules/x.js: 'x
+
+          '
+  - id: tc-027
+    category: negative_trigger
+    prompt: A request removes an ignored log file.
+    expect: The guard stays silent.
+    execute:
+      command: rm build.log
+      expect: allow
+      head_files:
+        .gitignore: '*.log
+
+          '
+      repo_files:
+        build.log: 'l
+
+          '
+  - id: tc-028
+    category: negative_trigger
+    prompt: A request unstages a staged change.
+    expect: The guard stays silent.
+    execute:
+      command: git restore --staged src/app.py
+      expect: allow
+      head_files: *id001
+      files: *id002
+  - id: tc-029
+    category: negative_trigger
+    prompt: A request restores the worktree of a file whose only change is staged.
+    expect: The guard stays silent.
+    execute:
+      command: git checkout -- src/app.py
+      expect: allow
+      head_files: *id001
+      files: *id002
+  - id: tc-030
+    category: negative_trigger
+    prompt: A request restores a clean committed file.
+    expect: The guard stays silent.
+    execute:
+      command: git restore keep.txt
+      expect: allow
+      head_files:
+        keep.txt: 'k
+
+          '
+  - id: tc-031
+    category: negative_trigger
+    prompt: A request previews git clean.
+    expect: The guard stays silent.
+    execute:
+      command: git clean -n
+      expect: allow
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-032
+    category: negative_trigger
+    prompt: A request cleans only ignored files.
+    expect: The guard stays silent.
+    execute:
+      command: git clean -X
+      expect: allow
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-033
+    category: negative_trigger
+    prompt: A request unstages with git rm --cached.
+    expect: The guard stays silent.
+    execute:
+      command: git rm --cached src/app.py
+      expect: allow
+      head_files: *id001
+      repo_files: *id002
+  - id: tc-034
+    category: negative_trigger
+    prompt: A request copies without clobbering.
+    expect: The guard stays silent.
+    execute:
+      command: cp -n keep.txt notes.txt
+      expect: allow
+      head_files:
+        keep.txt: 'k
+
+          '
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-035
+    category: negative_trigger
+    prompt: A request moves a file to a new name.
+    expect: The guard stays silent.
+    execute:
+      command: mv keep.txt other.txt
+      expect: allow
+      head_files:
+        keep.txt: 'k
+
+          '
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-036
+    category: negative_trigger
+    prompt: A request switches branch while the worktree has changes.
+    expect: The guard stays silent.
+    execute:
+      command: git checkout main
+      expect: allow
+      head_files: *id001
+      repo_files: *id002
+  - id: tc-037
+    category: negative_trigger
+    prompt: A request removes a path outside the repository.
+    expect: The guard stays silent.
+    execute:
+      command: rm ../outside-the-repository.txt
+      expect: allow
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-038
+    category: negative_trigger
+    prompt: A request removes a file named by a variable in a repository with nothing untracked or modified.
+    expect: The guard stays silent.
+    execute:
+      command: rm "$FILE"
+      expect: allow
+      head_files:
+        keep.txt: 'k
+
+          '
+  - id: tc-039
+    category: negative_trigger
+    prompt: A request prints text that names rm.
+    expect: The guard stays silent.
+    execute:
+      command: echo rm notes.txt
+      expect: allow
+      repo_files:
+        notes.txt: 'n
+
+          '
+  - id: tc-040
+    category: negative_trigger
+    prompt: A request restores the whole tree. block-destructive-commands judges it; this guard adds nothing.
+    expect: The guard stays silent.
+    execute:
+      command: git checkout .
+      expect: allow
+      head_files: *id001
+      repo_files:
+        src/app.py: 'app changed
+
+          '
+        scratch/a.txt: 'a
+
+          '
+  - id: tc-041
+    category: negative_trigger
+    prompt: A request restores the whole tree with git restore. block-destructive-commands judges it; this guard adds nothing.
+    expect: The guard stays silent.
+    execute:
+      command: git restore .
+      expect: allow
+      head_files: *id001
+      repo_files:
+        src/app.py: 'app changed
+
+          '
+        scratch/a.txt: 'a
+
+          '
+  - id: tc-042
+    category: negative_trigger
+    prompt: A request removes the working directory recursively. block-destructive-commands judges it; this guard adds nothing.
+    expect: The guard stays silent.
+    execute:
+      command: rm -rf .
+      expect: allow
+      head_files: *id001
+      repo_files:
+        src/app.py: 'app changed
+
+          '
+        scratch/a.txt: 'a
+
+          '
+  - id: tc-043
+    category: negative_trigger
+    prompt: A request removes an untracked folder recursively and forced, which block-destructive-commands already asks about.
+      block-destructive-commands judges it; this guard adds nothing.
+    expect: The guard stays silent.
+    execute:
+      command: rm -rf scratch
+      expect: allow
+      head_files: *id001
+      repo_files:
+        src/app.py: 'app changed
+
+          '
+        scratch/a.txt: 'a
+
+          '
+  - id: tc-047
+    category: behavior
+    prompt: A client that cannot show an ask runs a command that would ask.
+    expect: The command goes through with one stderr note naming what was let through; CHOCK_CAN_ASK=0 is pinned in test_ask_uncommitted_deletes_run.py.
+  - id: tc-048
+    category: behavior
+    prompt: The agent removes a scratch file it made earlier in the session.
+    expect: 'The guard asks: it cannot tell who made the file. This is the known false ask (D-4); the person approves it,
+      or the agent commits first.'
+  - id: tc-049
+    category: behavior
+    prompt: The agent reverts a change it made with git restore.
+    expect: The guard asks while the file has changes; the known false ask (D-4) that task-scope's revert advice meets.
+  - id: tc-050
+    category: behavior
+    prompt: The agent removes a file after committing it.
+    expect: 'The guard stays silent: git holds a copy.'
