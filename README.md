@@ -11,8 +11,8 @@ Open-source guardrails for AI coding agents: rules the agent reads, checks that 
 [chock](https://github.com/open-coder-ai/chock) · [chock-catalog](https://github.com/open-coder-ai/chock-catalog) · chock.sh (launching soon)
 
 <p>
-<img alt="75 policies" src="https://img.shields.io/badge/policies-75-blue">
-<img alt="50 enforced" src="https://img.shields.io/badge/enforced-50-brightgreen">
+<img alt="77 policies" src="https://img.shields.io/badge/policies-77-blue">
+<img alt="52 enforced" src="https://img.shields.io/badge/enforced-52-brightgreen">
 <img alt="25 advisory" src="https://img.shields.io/badge/advisory-25-orange">
 <img alt="agents" src="https://img.shields.io/badge/agents-15-8957e5">
 <a href="https://github.com/open-coder-ai/chock-catalog/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/open-coder-ai/chock-catalog/actions/workflows/ci.yml/badge.svg"></a>
@@ -240,6 +240,8 @@ Facts below are as of catalog commit `fbd7182`, derived from `registry.yaml` (fi
 | [`block-unguarded-agent-spawn`](docs/block-unguarded-agent-spawn/) | Refuses launching a coding agent with its approvals or sandbox off (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini --yolo`); OWASP ASI10. | 60/60 |
 | [`block-secret-store-reads`](docs/block-secret-store-reads/) | Refuses a shell read of a credential store (`cat ~/.npmrc`, `tar ~/.ssh`, `cp .env`, `*.tfstate`) and token printers (`gh auth token`, `git credential fill`); asks before an `env` dump; OWASP ASI03. | 127/127 |
 | [`ask-credential-switching`](docs/ask-credential-switching/) | Asks a person before a shell command switches cloud or cluster identity (`aws --profile`, `AWS_PROFILE=`, `sts assume-role`, `gcloud config set account`, `az account set`, `kubectl config use-context`); names on a person-only allowlist pass; never refuses; OWASP ASI03. | 65/65 |
+| [`ask-uncommitted-deletes`](docs/ask-uncommitted-deletes/) | Asks a person before a shell command deletes or overwrites a file git holds no copy of -- an untracked file, or a tracked file with uncommitted changes (`rm`, `git checkout -- path`, `git restore path`, `git rm -f`, `mv`/`cp` onto it); ignored and clean files pass; never refuses; OWASP ASI02. | 43/47 |
+| [`block-pip-system-override`](docs/block-pip-system-override/) | `pip install --break-system-packages` (also `python -m pip`, `uv pip`), the same setting through `PIP_BREAK_SYSTEM_PACKAGES` or `pip config`, and `sudo pip install` -- pip's refusal is information, not approval; virtualenvs, `--user`, `pipx` and `uv pip --system` stay allowed | 67/67 |
 | [`block-persistence-shapes`](docs/block-persistence-shapes/) | Refuses shell commands that publish or keep access after the session — `npm`/`twine`/`cargo`/`docker push` and registry-auth edits, repos made public, user services, launch agents, cron, Run keys, `authorized_keys`, runner registration, sudoers, setuid bits, detached downloads; **asks** before `gh release create`, `git remote add` and `git push` to a URL. Best effort on the command text; OWASP ASI03, ASI10 | 109/109 |
 | [`firecrawl-fallback-only`](docs/firecrawl-fallback-only/) | warns (never blocks) on a Firecrawl call when no WebFetch, WebSearch or `curl`/`wget` has failed earlier in the session, read from chock's session log | 0/8 |
 | [`token-efficiency`](docs/token-efficiency/) | warns (never blocks) on the third `Read` of an unchanged file and on a fourth attempt at a command that failed three times | 0/7 |
@@ -301,7 +303,7 @@ Every policy is labelled with what it actually reaches. The label is stated up f
 | | What it means | How many |
 | :--- | :--- | ---: |
 | `enforced-at-commit` | the command exits non-zero, the commit does not happen | 37 |
-| `in-agent` | the tool call is refused before it runs, if the hook itself runs | 13 |
+| `in-agent` | the tool call is refused before it runs, if the hook itself runs | 15 |
 | `advisory` | text an agent reads and may or may not follow | 25 |
 
 Advisory evals report as *skipped*, never as *passing*, because there is nothing to replay. No agent reaches `enforced` today: commit-time enforcement is git's, and at tool use the best an agent gets is best-effort. OWASP mappings are partial, and the engine is frozen at the commit above. Chock does not stop every attack: it closes common, known entry points before they ship.

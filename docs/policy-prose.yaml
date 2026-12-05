@@ -698,6 +698,21 @@ ask-credential-switching:
     never counts, and protect-agent-config refuses agent writes under `.chock/`. Any other key, or a value that is
     not a list of names, and none of the file is honoured.
 
+ask-uncommitted-deletes:
+  solves: |
+    A file git holds no copy of cannot be undone: an untracked file, or a tracked file with edits not yet
+    committed. An agent that runs `rm`, `git checkout -- path`, `git restore path`, `git rm -f`, or `mv`/`cp` onto
+    such a file destroys work no `git reset` brings back. Cleaning up is routine in correct work, so this guard never
+    refuses: it reads the repository at the moment of the command and asks the person, naming each file and
+    whether it is untracked or has uncommitted changes. Ignored files (build output, caches) and files git has
+    pass. `rm -rf` off the safe list and the whole-tree git forms stay with block-destructive-commands.
+  customise: |
+    Nothing is configured: the verdict comes from `git status`. Commit or stash the files first and the same
+    command passes. The guard cannot tell who made a change, so it also asks about a scratch file the agent made
+    itself and a change the agent now reverts (`git restore`); that is the safe default. A target the line does
+    not show (a variable, a substitution, a list piped to xargs) asks only when the repository holds at least one
+    untracked or modified file.
+
 agentic-code-security:
   solves: |
     The OWASP Top 10 for Agentic Applications lists what goes wrong when an agent is built carelessly, and most of
@@ -826,6 +841,17 @@ registry-config:
     only, and a change to it asks. A finding that asks (an extra index, a replace, a missing cooldown) is kept by a
     person committing from their own shell with CHOCK_ALLOW=registry-config for that one commit. To stop judging
     the policy, list it under policies.disabled.
+
+block-pip-system-override:
+  solves: >
+    An agent that pip refuses to install into the operating system's Python and then forces it with
+    `--break-system-packages`, `PIP_BREAK_SYSTEM_PACKAGES` or `sudo pip`: the packages replace files the
+    system's own tools use, and the damage shows up later and elsewhere.
+  customise: >
+    Nothing to configure and no waiver: no variable an agent can set lifts the refusal, and a person who
+    means it runs the command from their own shell. The refusal names the way out: a virtualenv
+    (`python -m venv .venv`), `pipx`, or `pip install --user`.
+
 task-scope:
   solves: An agent asked to fix one thing keeps going and edits the files next to it, and a reviewer then has to separate the task from the drift. A person commits `.chock/task-scope` (one glob per line, read from HEAD only) when a task starts; the gate refuses a write, delete, rename or symlink outside it, refuses the turn's end while the working tree holds such a change, and asks at commit. The agent reverts the change, records it as one line in `.followups.md`, or asks the person to widen the scope.
   customise: The scope is the committed file `.chock/task-scope`; a person writes it and removes it when the task ends, and an agent cannot change it. The glob language is `*` and `?` within one path segment, `**` across segments, a trailing `/` for a folder and all under it, case-sensitive. A person commits an out-of-scope file with `CHOCK_ALLOW=task-scope` for that one commit; an agent's commit is refused. The engine stops refusing a turn's end after 3 refused stops in a row, and warns instead.

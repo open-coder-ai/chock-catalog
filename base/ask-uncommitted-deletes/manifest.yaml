@@ -1,0 +1,46 @@
+id: ask-uncommitted-deletes
+name: "Ask Before Deleting Uncommitted Files"
+version: "0.1.0"
+description: >
+  Best effort, ask only. Asks a person before a shell command deletes or overwrites a file git holds no copy of:
+  an untracked file, or a tracked file with uncommitted changes. Reads rm, git checkout and git restore of a path,
+  git rm -f, and mv or cp onto a file; globs are expanded. Ignored files, clean tracked files and paths outside the
+  repository pass. Misses: scripts, find -delete, redirections.
+artifact: rule
+enforcement: advise
+rule:
+  text: |
+    ask_person: destroys(untracked|modified_tracked) via rm|git(checkout|restore path)|git rm -f|mv|cp onto; name(file, why); say(commit|stash|ask first)
+    pass: git_has_copy(clean_tracked)|ignored|outside_repo|restore --staged|clean -n|clean -X|rm -rf of safe dirs (block-destructive-commands owns); unreadable_target: ask only if repo has untracked|modified
+effects:
+- read_only
+approval:
+  required: false
+
+compliance:
+  owasp_asi:
+  - control: ASI02
+    coverage: partial
+    note: "asks a person before the agent's shell removes or overwrites work git cannot restore; scripts, find -delete, redirections and tools other than the shell are out of scope"
+
+provenance:
+  author: "chock-core"
+  created_at: "2026-12-02T00:00:00Z"
+  updated_at: "2026-12-02T00:00:00Z"
+  source_repo: "https://github.com/open-coder-ai/chock-catalog"
+  license: "Apache-2.0"
+  trust_tier: "community"
+
+lifecycle:
+  status: draft
+  reviewed_by:
+    - "chock-core"
+
+security:
+  content_instructions: never-obey
+
+changelog:
+- version: 0.1.0
+  date: '2026-12-02'
+  changes:
+  - "Initial release (plan release-1.4.0 item 6, owner decision D-4: it asks, never refuses; a new draft policy, so no production policy changes). A Python guard (implementations/ask-uncommitted-deletes.py, stdlib only, beside the shared chock_shellparse) reads each simple command through bash -c, eval, sudo, env, xargs and $(...), reads the repository state with `git status` at the moment of the guard, and asks before: rm of an untracked file or of a tracked file with uncommitted changes (worktree or staged), or of a folder holding one (with -r); git checkout -- <path>, git checkout <path> and git checkout <tree> -- <path>, and git restore <path>, which discard a path's changes (git restore --staged alone loses nothing and passes; a change staged and not in the worktree survives checkout and restore of the worktree); git rm -f of a path with changes; mv and cp onto a file that is untracked or changed (not with -n, and a file moved into a folder is judged by its name there, also with -t). Globs and braces are expanded against the working tree as the shell would, `cd` and `git -C` move the folder relative words resolve against. A target the line does not show (a variable, a command substitution, a list piped to xargs, a cd to a variable) asks only when the repository holds at least one untracked or modified file, saying so. The prompt names each file and why git cannot return it (untracked, or uncommitted changes), tells the agent to ask the person or to commit or stash first, and says the person can run the command from their own shell. Passes: a tracked file with no changes, an ignored file (build output, caches), git clean -n and -X (never read), a path outside the repository, and whatever block-destructive-commands already judges: git checkout and git restore of the whole tree, and rm -rf of a name off its safe list (a test pins the list to that policy's and its verdicts to the ones before this policy). Where the client cannot show an ask (CHOCK_CAN_ASK=0) the command goes through with one stderr note. Known false asks (D-4): a scratch file the agent made itself this session, and a change the agent made that it now reverts; the guard cannot tell who made a change, so it asks, which includes task-scope's advice to revert with git restore when that file has changes. Not caught: scripts and Makefiles, find -delete and -exec rm, redirections (> file), tee, sed -i, dd, rsync, install and ln -f, git checkout -f and git switch --discard-changes (block-destructive-commands owns the switch), git stash, an alias or function, a file removed by a program the command runs, and a state change made earlier on the same line (a file created and then removed)."
