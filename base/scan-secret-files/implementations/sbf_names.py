@@ -68,10 +68,18 @@ LOCAL_ADVICE = (
 )
 
 
+GEMINI_ENV_ADVICE = (
+    "Gemini CLI env file, where its docs put GEMINI_API_KEY: run `git rm --cached <this path>` "
+    "and add it to this repository's own .gitignore"
+)
+
+
 def local_settings(path: str, name: str, text: str) -> list[Finding]:
     """An agent's local settings file holds the commands a person approved, passwords typed in them included."""
     if name == "settings.local.json" and path.lower().split("/")[-2:-1] == [".claude"]:
         return [Finding(LOCAL_SETTINGS, 1, LOCAL_ADVICE, text)]
+    if name == ".env" and path.lower().split("/")[-2:-1] == [".gemini"]:
+        return [Finding(ENV, 1, GEMINI_ENV_ADVICE, text)]
     return []
 
 
