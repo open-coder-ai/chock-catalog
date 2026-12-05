@@ -1796,3 +1796,26 @@ policies:
     set or a pip.conf/pip.ini write of it; sudo, doas or pkexec pip install/uninstall. Allows virtualenvs,
     --user, venv, pipx, uv pip --system, apt, download, --dry-run. Misses: su -c, scripts, aliases,
     outside variables, CI. A sudo on a venv''s own pip is refused. No waiver.'
+- id: ask-uncommitted-deletes
+  path: base/ask-uncommitted-deletes
+  version: 0.1.0
+  artifact: rule
+  enforcement: advise
+  status: draft
+  mandatory: false
+  mechanism: guard script
+  enforces: best-effort (pre-tool-use, once hooks are installed; fails open if the hook crashes)
+  eval_cases: 47
+  eval_executed: 43
+  label:
+    claude-code: {"keyword": "ask", "says": "asks before a matched shell command runs. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "ask", "says": "asks before a matched shell command runs"}
+    codex: {"keyword": "advise", "says": "not enforced (this client cannot prompt before a shell command)"}
+    copilot: {"keyword": "ask", "says": "asks before a matched shell command runs in VS Code. Not enforced in Copilot CLI, because it cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "advise", "says": "not enforced (this client cannot prompt before a shell command)"}
+    misses: "scripts, find -delete, redirections."
+  description: 'Best effort, ask only. Asks a person before a shell command deletes or overwrites a
+    file git holds no copy of: an untracked file, or a tracked file with uncommitted changes. Reads
+    rm, git checkout and git restore of a path, git rm -f, and mv or cp onto a file; globs are expanded.
+    Ignored files, clean tracked files and paths outside the repository pass. Misses: scripts, find
+    -delete, redirections.'

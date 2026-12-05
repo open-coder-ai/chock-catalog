@@ -8,6 +8,8 @@ base/block-no-verify:
   chock_shellparse: [args, parse, quoting, targets, wrappers, writes]
 base/ask-credential-switching:
   chock_shellparse: [args, parse, quoting, targets, wrappers, writes]
+base/ask-uncommitted-deletes:
+  chock_shellparse: [args, parse, quoting, targets, wrappers, writes]
 base/block-secret-store-reads:
   chock_scan: [data_table, safe_read]
   chock_shellparse: [args, parse, quoting, targets, wrappers, writes]
