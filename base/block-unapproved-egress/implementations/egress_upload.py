@@ -215,7 +215,7 @@ def gh_graphql_writes(args: list[str]) -> bool:
     return not queries or any(q.startswith("@") or re.search(r"\bmutation\b", q, re.IGNORECASE) for q in queries)
 
 
-def gh_api_writes(args: list[str], graphql: bool = False) -> bool:
+def gh_api_writes(args: list[str], *, graphql: bool = False) -> bool:
     """gh api that is not a read: --input, a write or DELETE method, or fields without -X GET (gh then POSTs)."""
     method = gh_method(args)
     if graphql and method in ("", "GET", "POST"):
@@ -233,7 +233,7 @@ def gh(cmd: Cmd) -> Verdict:
     body = any(a.startswith(("-F", "--body-file")) or COMMAND_SUBST.search(a) for a in cmd.args)
     sub = ops[1] if len(ops) > 1 else ""
     writes = sub in GH_WRITES.get(ops[0], ()) and (sub not in GH_BODY_ONLY or body or ops[0] == "release")
-    publishes = head == ["gist", "create"] or writes or (ops[:1] == ["api"] and gh_api_writes(cmd.args, ops[1:2] == ["graphql"]))
+    publishes = head == ["gist", "create"] or writes or (ops[:1] == ["api"] and gh_api_writes(cmd.args, graphql=ops[1:2] == ["graphql"]))
     if publishes:
         return confirm(f"'gh {' '.join(head)}' changes or publishes content on GitHub, outside the egress allowlist. {ASK_PERSON}")
     return None
