@@ -51,7 +51,7 @@ chock add protect-test-integrity
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIwYzBjNzkwN2UyMGMxOTA4ZDI3MjdkNzUxOTk3OTE3NTAxM2ZmNTgwIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicHJvdGVjdC10ZXN0LWludGVncml0eSIsInZlcnNpb24iOiIwLjAuNCIsInNoYTI1NiI6ImYxZmFhMTMwY2VlYzQyODA0ZTg2ZDRiOWIzNmIyNmM2YzI0ZjBjNDU5ZTBkZmRiYzM1NjRjZmY5MDA0YWU4OWYifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmNGYyYTcxYWIzZDBiYWJkYzBlYjUwZWNjMDQzYjE3MmI3NDk3MjVjIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicHJvdGVjdC10ZXN0LWludGVncml0eSIsInZlcnNpb24iOiIwLjAuNCIsInNoYTI1NiI6IjNmNjM2OGEzZDNiMmMwMjljZWUyYWY0ZTE5MTZjZTkzNDZlZGNmY2FlOTliZGFhNGU1OWYwNzkzMzI2NzZiODUifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 

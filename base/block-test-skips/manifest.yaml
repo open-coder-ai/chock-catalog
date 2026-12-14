@@ -73,4 +73,4 @@ changelog:
 - version: 0.1.1
   date: '2026-12-02'
   changes:
-  - "Promotion record only (measurements/promotion/block-test-skips.json). Behaviour is unchanged and the policy stays draft. Replayed over chock-catalog (273 commits) and chock (300 commits), the policy fired 56 times. Every fire was judged correct work (reasoned platform, tool-availability or input-missing skips and fixture content), and none was a true catch. The rate is 9.77% against a 5% limit, so the limit is missed. Eval block 65 of 65 refused, allow 24 of 24 allowed."
+  - "Promotion record only (measurements/promotion/block-test-skips.json). Behaviour is unchanged and the policy stays draft. Replayed over chock-catalog (273 commits) and chock (300 commits), the policy fired 56 times. Every fire was ruled correct work (reasoned platform, tool-availability or input-missing skips and fixture content), and none was a true catch. The rate is 9.77% against a 5% limit, so the limit is missed. Eval block 65 of 65 refused, allow 24 of 24 allowed."

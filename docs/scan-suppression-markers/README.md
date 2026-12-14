@@ -48,7 +48,7 @@ chock add scan-suppression-markers
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIwYzBjNzkwN2UyMGMxOTA4ZDI3MjdkNzUxOTk3OTE3NTAxM2ZmNTgwIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoic2Nhbi1zdXBwcmVzc2lvbi1tYXJrZXJzIiwidmVyc2lvbiI6IjAuMC4zIiwic2hhMjU2IjoiZTNjMzA1MWY0Mjg2YjQxMDFmNjg0NTVkNDA4YTNlYjVkYzViMmVmOTBkZTIyMjdmYzA5MDY1ZTRjMDI2MTM4YiJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmNGYyYTcxYWIzZDBiYWJkYzBlYjUwZWNjMDQzYjE3MmI3NDk3MjVjIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoic2Nhbi1zdXBwcmVzc2lvbi1tYXJrZXJzIiwidmVyc2lvbiI6IjAuMC4zIiwic2hhMjU2IjoiYTljNTQ4MmE0N2ExYzAxNDY4NTM1MGI3OWYwOTBjODE2MTZlZjE2NTYyNDU2NDAxMjdkZWExYzA3MjVhZDAzNSJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
