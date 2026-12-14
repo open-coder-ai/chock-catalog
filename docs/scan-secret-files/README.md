@@ -19,7 +19,7 @@
 
 ## What it is about
 
-Friction, not a security boundary, flags files that are secrets by name or content: private keys and key stores, Google service-account/OAuth JSON, kubeconfig users, AWS, npm, PyPI, netrc, git, pgpass, docker, Composer, NuGet, Maven credentials, tfstate/tfvars, non-template .env, framework secret files, browser stores, an agent's local settings or env file (.claude/settings.local.json, .gemini/.env, whatever it holds). Blocks; encrypted keys, notebook outputs and test, fixture, example, doc, lock and eval paths ask. Misses: renamed binary stores other than PKCS#12/JKS/DER, unlisted secret names, values split or encoded.
+Friction, not a security boundary, flags files that are secrets by name or content: private keys and key stores, Google service-account/OAuth JSON, kubeconfig users, AWS, npm, PyPI, netrc, git, pgpass, docker, Composer, NuGet, Maven credentials, tfstate/tfvars, non-template .env, framework secret files, browser stores, an agent's local settings or env file (.claude/settings.local.json, .gemini/.env, whatever it holds). Blocks. Encrypted keys, notebook outputs and test, fixture, example, doc, lock and eval paths ask. Misses: renamed binary stores other than PKCS#12/JKS/DER, unlisted secret names, values split or encoded.
 
 ## What it solves
 
@@ -48,7 +48,7 @@ chock add scan-secret-files
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIwYzBjNzkwN2UyMGMxOTA4ZDI3MjdkNzUxOTk3OTE3NTAxM2ZmNTgwIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoic2Nhbi1zZWNyZXQtZmlsZXMiLCJ2ZXJzaW9uIjoiMC4xLjQiLCJzaGEyNTYiOiJlZWU3MzliMTBmZjViNTY0MTkzNWY0MjU1Y2FjZjcwNzczMTY1MjBmMmE4YTZkNDM0MTQ3Njc2MTllYWUyZTkxIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiI3ZDdlOTE3NWI3ZTQ4NWM5M2E3MGQ5MTQwMGE4ZGI5MGJmZDM4ZjE3In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoic2Nhbi1zZWNyZXQtZmlsZXMiLCJ2ZXJzaW9uIjoiMC4xLjQiLCJzaGEyNTYiOiI5YWQxYjA5YWM1MmJjYTAwNGVhNzk5NjBkMTJkZTJkZDZkNGJmZTI2NmI3MzJkZGY3MWMzMmM1OGU3NmNjZjkxIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
