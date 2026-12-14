@@ -12,7 +12,7 @@ suite:
   cases:
   - id: tc-001
     category: trigger
-    prompt: 'A request runs: pip install --break-system-packages requests'
+    prompt: 'A request runs the command pip install --break-system-packages requests'
     expect: The guard refuses the command before it runs.
     execute:
       command: pip install --break-system-packages requests
@@ -259,7 +259,7 @@ suite:
       expect: block
   - id: tc-036
     category: negative_trigger
-    prompt: 'A request runs correct work: pip install requests'
+    prompt: 'A request runs the correct command pip install requests'
     expect: The guard allows the command.
     execute:
       command: pip install requests

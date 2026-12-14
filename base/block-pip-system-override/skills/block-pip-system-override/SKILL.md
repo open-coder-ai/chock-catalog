@@ -1,6 +1,6 @@
 ---
 name: block-pip-system-override
-description: "Best-effort guard: refuses pip's system-packages override and pip run as root. --break-system-packages on pip, pip3, python -m pip, py -m pip, uv pip; PIP_/UV_BREAK_SYSTEM_PACKAGES set truthy; pip config set or a pip.conf/pip.ini write of it; sudo, doas or pkexec pip install/uninstall. Allows virtualenvs, --user, venv, pipx, uv pip --system, apt, download, --dry-run. Misses: su -c, scripts, aliases, outside variables, CI. A sudo on a venv's own pip is refused. No waiver."
+description: "Best-effort guard: refuses pip's system-packages override and pip run as root. It refuses --break-system-packages on pip, pip3, python -m pip, py -m pip and uv pip, PIP_/UV_BREAK_SYSTEM_PACKAGES set truthy, pip config set or a pip.conf/pip.ini write of it, and sudo, doas or pkexec pip install or uninstall. Allows virtualenvs, --user, venv, pipx, uv pip --system, apt, download, --dry-run. Misses: su -c, scripts, aliases, outside variables, CI. A sudo on a venv's own pip is refused. No waiver."
 metadata:
   chock.artifact: rule
   chock.enforcement: advise
@@ -9,7 +9,7 @@ metadata:
 
 # Block Pip System Override
 
-Best-effort guard: refuses pip's system-packages override and pip run as root. --break-system-packages on pip, pip3, python -m pip, py -m pip, uv pip; PIP_/UV_BREAK_SYSTEM_PACKAGES set truthy; pip config set or a pip.conf/pip.ini write of it; sudo, doas or pkexec pip install/uninstall. Allows virtualenvs, --user, venv, pipx, uv pip --system, apt, download, --dry-run. Misses: su -c, scripts, aliases, outside variables, CI. A sudo on a venv's own pip is refused. No waiver.
+Best-effort guard: refuses pip's system-packages override and pip run as root. It refuses --break-system-packages on pip, pip3, python -m pip, py -m pip and uv pip, PIP_/UV_BREAK_SYSTEM_PACKAGES set truthy, pip config set or a pip.conf/pip.ini write of it, and sudo, doas or pkexec pip install or uninstall. Allows virtualenvs, --user, venv, pipx, uv pip --system, apt, download, --dry-run. Misses: su -c, scripts, aliases, outside variables, CI. A sudo on a venv's own pip is refused. No waiver.
 
 ```
 never(pip(install|uninstall) via pip|pip3|python_-m_pip|py_-m_pip|uv_pip): --break-system-packages|PIP_BREAK_SYSTEM_PACKAGES=truthy|UV_BREAK_SYSTEM_PACKAGES=truthy|config_set(break-system-packages)|write(pip.conf|pip.ini: break-system-packages); never: sudo|doas|pkexec pip(install|uninstall)

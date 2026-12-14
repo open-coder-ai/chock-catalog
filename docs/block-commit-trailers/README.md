@@ -19,7 +19,7 @@
 
 ## What it is about
 
-A repo lists the commit trailers it will not accept in .chock/commit-trailers.json (Co-Authored-By naming an agent, Generated-by). A commit-msg hook reads the final trailer block as git interpret-trailers does and asks on a banned key, case-insensitive, with an optional value regex. No list allows all. A person answers with CHOCK_ALLOW; an agent's commit is refused. Misses: CI does not run this check, and a message that never passes through git commit is not read.
+A repo lists the commit trailers it will not accept in .chock/commit-trailers.json (Co-Authored-By naming an agent, Generated-by). A commit-msg hook reads the final trailer block as git interpret-trailers does and asks on a banned key, case-insensitive, with an optional value regex. No list allows all. A person answers with CHOCK_ALLOW. An agent's commit is refused. Misses: CI does not run this check, and a message that never passes through git commit is not read.
 
 ## What it solves
 
@@ -47,7 +47,7 @@ chock add block-commit-trailers
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIyMGY1ODNmOWI4NjNlNWI2ODU2OGQ1ODUyZjUzODI4N2E1Zjc3MWE3In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYmxvY2stY29tbWl0LXRyYWlsZXJzIiwidmVyc2lvbiI6IjAuMS4wIiwic2hhMjU2IjoiMTk5NDhiNzFjMWNhMTFhMWYyNTE1ZGFjNzE3OWNiNmEyNmQ3N2U4N2E2Y2YwNjRmOGU1NDhjYjMxYTZlMDJlZCJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIwYzBjNzkwN2UyMGMxOTA4ZDI3MjdkNzUxOTk3OTE3NTAxM2ZmNTgwIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYmxvY2stY29tbWl0LXRyYWlsZXJzIiwidmVyc2lvbiI6IjAuMS4wIiwic2hhMjU2IjoiOGJiNzI4NGIyZDRjMGFmYzYyNzc2MGUxZGUyNzFlNzg5Y2MyNzdhYjI0YjkyNDljNmRjMWRjZjQxODVjMjgyZSJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 

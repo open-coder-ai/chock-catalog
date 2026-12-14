@@ -2,11 +2,11 @@ id: block-pip-system-override
 name: "Block Pip System Override"
 version: "0.1.0"
 description: >
-  Best-effort guard: refuses pip's system-packages override and pip run as root. --break-system-packages
-  on pip, pip3, python -m pip, py -m pip, uv pip; PIP_/UV_BREAK_SYSTEM_PACKAGES set truthy; pip config set
-  or a pip.conf/pip.ini write of it; sudo, doas or pkexec pip install/uninstall. Allows virtualenvs,
-  --user, venv, pipx, uv pip --system, apt, download, --dry-run. Misses: su -c, scripts, aliases, outside
-  variables, CI. A sudo on a venv's own pip is refused. No waiver.
+  Best-effort guard: refuses pip's system-packages override and pip run as root. It refuses
+  --break-system-packages on pip, pip3, python -m pip, py -m pip and uv pip, PIP_/UV_BREAK_SYSTEM_PACKAGES set
+  truthy, pip config set or a pip.conf/pip.ini write of it, and sudo, doas or pkexec pip install or uninstall.
+  Allows virtualenvs, --user, venv, pipx, uv pip --system, apt, download, --dry-run. Misses: su -c, scripts,
+  aliases, outside variables, CI. A sudo on a venv's own pip is refused. No waiver.
 artifact: rule
 enforcement: advise
 rule:
