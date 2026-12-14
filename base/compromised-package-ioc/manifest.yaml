@@ -46,7 +46,7 @@ changelog:
 - version: 0.1.2
   date: '2026-12-02'
   changes:
-  - "Adds PyPI agent-framework 1.26.1 and 1.26.2 (Microsoft Agent Framework releases published 2026-11-17 with a .pth credential stealer; 1.26.0 is the last clean release), source GitHub advisory GHSA-764m-3ppc-5m73. as_of is now 2026-12-02."
+  - "Adds PyPI agent-framework 1.26.1 and 1.26.2. They are Microsoft Agent Framework releases published 2026-11-17 with a .pth credential stealer, and 1.26.0 is the last clean release. The source is GitHub advisory GHSA-764m-3ppc-5m73. as_of is now 2026-12-02."
 - version: 0.1.1
   date: '2026-10-27'
   changes:

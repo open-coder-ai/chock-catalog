@@ -19,7 +19,7 @@
 
 ## What it is about
 
-Best effort, ask only. Asks a person before a shell command deletes or overwrites a file git holds no copy of: an untracked file, or a tracked file with uncommitted changes. Reads rm, git checkout and git restore of a path, git rm -f, and mv or cp onto a file; globs are expanded. Ignored files, clean tracked files and paths outside the repository pass. Misses: scripts, find -delete, redirections.
+Best effort, ask only. Asks a person before a shell command deletes or overwrites a file git holds no copy of: an untracked file, or a tracked file with uncommitted changes. It reads rm, git checkout and git restore of a path, git rm -f, and mv or cp onto a file. Globs are expanded. Ignored files, clean tracked files and paths outside the repository pass. Misses: scripts, find -delete, redirections.
 
 ## What it solves
 
@@ -52,7 +52,7 @@ chock add ask-uncommitted-deletes
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJlNTU2NDI0OWJkMTY2MDM1MTA4MGE5ZDI1YzBkNGRlOGVmNDhmNjhhIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYXNrLXVuY29tbWl0dGVkLWRlbGV0ZXMiLCJ2ZXJzaW9uIjoiMC4xLjAiLCJzaGEyNTYiOiJjZjZlODRkNTZlYjFlZjQ0N2IyZTIzY2I0MWFiZWUxZjM2MDg0MjI1Y2FkZTU5ZDUxOWFiYzM5YTYwZDhkZWU0In1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmNGYyYTcxYWIzZDBiYWJkYzBlYjUwZWNjMDQzYjE3MmI3NDk3MjVjIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYXNrLXVuY29tbWl0dGVkLWRlbGV0ZXMiLCJ2ZXJzaW9uIjoiMC4xLjAiLCJzaGEyNTYiOiJlMWJiODdkMmRiM2YzYmVlMjEyYWZkMjU2NDgyYzE1MjI0ODg4YTIyYTJiZjk1NzllZjhmNTlhNGFhNjFlYWJlIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
