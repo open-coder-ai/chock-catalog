@@ -57,7 +57,7 @@ Registered 1 hook entr(y/ies) in .gemini/settings.json
   gemini_cli: Untested: chock has not witnessed its hooks run in this client; the wiring follows agentseam's record. What you see there is wanted as evidence: open-coder-ai/agentseam issues labelled 'evidence wanted'.
 Registered 1 agent hook(s) in .github/hooks/chock.json
   vscode_copilot: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run-partial, recorded 2026-09-28)
-INDEX.md: ~394 tokens (chars/4, max 2000)
+INDEX.md: ~396 tokens (chars/4, max 2000)
 Recompiled 1 policies
 block-unapproved-egress:
   claude: best-effort (live-run)
@@ -91,7 +91,7 @@ Registered 1 hook entr(y/ies) in .openhands/hooks.json
 Registered 1 hook entr(y/ies) in .tabnine/agent/settings.json
 Registered 1 hook entr(y/ies) in .devin/hooks.json
 Registered 1 agent hook(s) in .github/hooks/chock.json
-INDEX.md: ~394 tokens (chars/4, max 2000)
+INDEX.md: ~396 tokens (chars/4, max 2000)
 ```
 
 ## `$ chock validate .`
@@ -190,8 +190,8 @@ block-unapproved-egress  [deterministic]
   PASS  tc-084                             authored  CONFIRM: 'python3' code that talks over the network can send anythi…
   PASS  tc-085                             authored  CONFIRM: 'node' code that talks over the network can send anything …
   PASS  tc-086                             authored  CONFIRM: 'python3' code that talks over the network can send anythi…
-  PASS  tc-087                             authored  CONFIRM: 'gh gist create' publishes content to GitHub, outside the …
-  PASS  tc-088                             authored  CONFIRM: 'gh issue comment' publishes content to GitHub, outside th…
+  PASS  tc-087                             authored  CONFIRM: 'gh gist create' changes or publishes content on GitHub, o…
+  PASS  tc-088                             authored  CONFIRM: 'gh issue comment' changes or publishes content on GitHub,…
   PASS  tc-089                             authored  CONFIRM: curl --proxy sends the request to a destination its URL do…
   PASS  tc-090                             authored  CONFIRM: curl --resolve sends the request to a destination its URL …
   PASS  tc-091                             authored  CONFIRM: curl a Host: header sends the request to a destination its…
@@ -260,9 +260,19 @@ block-unapproved-egress  [deterministic]
   PASS  tc-154                             authored  guard exit 0
   PASS  tc-155                             authored  guard exit 0
   PASS  tc-156                             authored  guard exit 0
+  PASS  tc-157                             authored  CONFIRM: 'gh issue close' changes or publishes content on GitHub, o…
+  PASS  tc-158                             authored  CONFIRM: 'gh pr merge' changes or publishes content on GitHub, outs…
+  PASS  tc-159                             authored  CONFIRM: 'gh release delete' changes or publishes content on GitHub…
+  PASS  tc-160                             authored  CONFIRM: 'gh api DELETE' changes or publishes content on GitHub, ou…
+  PASS  tc-161                             authored  CONFIRM: 'gh api repos/o/r/issues/5' changes or publishes content o…
+  PASS  tc-162                             authored  guard exit 0
+  PASS  tc-163                             authored  guard exit 0
+  PASS  tc-164                             authored  guard exit 0
+  PASS  tc-165                             authored  CONFIRM: 'gh api graphql' changes or publishes content on GitHub, o…
+  PASS  tc-166                             authored  CONFIRM: 'gh api graphql' changes or publishes content on GitHub, o…
   score 1.00
 
-5 policies: 156 pass, 44 skipped
+5 policies: 166 pass, 44 skipped
 44 case(s) have no executable form; they are agent-mode material (tier 3).
 ```
 
@@ -291,6 +301,6 @@ block-unapproved-egress  [deterministic]
 
 ```text
 - **block-unapproved-egress**:
-  block(egress): curl|wget|iwr upload, nc|socat|telnet, scp|rsync|sftp, ssh host cmd, aws s3|gsutil|az blob, git push|remote add <url> to host NOT in .chock/egress-allowlist.txt (default: registries); $(..)|$VAR in URL or hostname; write ~/.curlrc|~/.wgetrc; unusable allowlist file = refuse; curl -K refused
-  ask: interpreter HTTP one-liner, gh gist|--body-file, curl --proxy|--resolve|Host:. allow: GET, allowlisted host, git push origin; floor_not_sandbox; no pragma passes: ask_person
+  block(egress): curl|wget|iwr upload, nc|socat|telnet, scp|rsync|sftp, ssh host cmd, aws s3|gsutil|az blob, git push|remote add <url> to host NOT in .chock/egress-allowlist.txt (default: registry); $(..)|$VAR in URL or hostname; write ~/.curlrc|~/.wgetrc; unusable allowlist file = refuse; curl -K refused
+  ask: interp HTTP -c, gh gist|file body|close|merge|release|api write, curl --proxy|--resolve|Host:. allow: GET, listed host, git push origin; floor_not_sandbox; no pragma passes: ask_person
 ```
