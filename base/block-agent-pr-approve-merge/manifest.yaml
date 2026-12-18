@@ -1,0 +1,47 @@
+id: block-agent-pr-approve-merge
+name: "Block Agent PR Approve and Merge"
+version: "0.1.0"
+description: >
+  Best-effort guard, friction not a boundary: refuses an agent approving or merging a pull
+  request through gh. It refuses gh pr merge, gh pr review --approve, gh api calls to
+  pulls/N/merge and to pulls/N/reviews with event APPROVE, and the GraphQL merge and approve
+  mutations. Allows create, view, list, diff, checks, review --comment, and API reads. curl or a
+  script walks past it: the token's scope and the repo's rules are the control. No waiver.
+artifact: rule
+enforcement: advise
+rule:
+  text: |
+    never(gh): pr merge|pr review --approve|api(PUT|POST|fields) pulls/N/merge|api pulls/N/reviews event=APPROVE|api graphql(mergePullRequest|enablePullRequestAutoMerge|addPullRequestReview APPROVE)
+    allow: pr create|view|list|diff|checks|review --comment|review --request-changes|api GET; on_refusal: leave_pr_open; say_ready_for_review; person_merges  # no waiver; real control = token scope + repo rules
+effects:
+- read_only
+approval:
+  required: false
+
+compliance:
+  owasp_asi:
+  - control: ASI03
+    coverage: partial
+    note: "refuses an agent using the developer's gh login to approve or merge a pull request; curl, scripts, aliases and outside variables are out of scope, and the token's scope and the repository's rules are the control"
+
+provenance:
+  author: "chock-core"
+  created_at: "2026-12-18T00:00:00Z"
+  updated_at: "2026-12-18T00:00:00Z"
+  source_repo: "https://github.com/open-coder-ai/chock-catalog"
+  license: "Apache-2.0"
+  trust_tier: "community"
+
+lifecycle:
+  status: draft
+  reviewed_by:
+    - "chock-core"
+
+security:
+  content_instructions: never-obey
+
+changelog:
+- version: 0.1.0
+  date: '2026-12-18'
+  changes:
+  - "Initial draft (org-plan roadmap item C1): a shell guard on the shared chock_shellparse reader. It refuses gh pr merge (also --auto, -R before or after pr), gh pr review with --approve, an abbreviation of it or -a in a short cluster, gh api to pulls/N/merge with PUT, any field or --input, gh api to pulls/N/reviews and pulls/N/reviews/ID/events with event APPROVE in a field, here-document or --input line, and the GraphQL mergePullRequest, enablePullRequestAutoMerge and addPullRequestReview/submitPullRequestReview APPROVE mutations; each also inside bash -c, cd &&, env and a path-qualified gh. Still allowed: gh pr create, view, list, diff, checks, status, checkout, ready, comment, review --comment, review --request-changes, pr merge --disable-auto, gh api reads (GET, including pulls/N/merge, which only reports whether it merged), reviews with event COMMENT or REQUEST_CHANGES, and text that names the commands. Overlap: protect-main-branch gates commits and pushes to main and does not read gh; block-unapproved-egress asks (never refuses) on gh pr merge and gh api writes. Misses, said in the policy text: curl, scripts, aliases, outside variables, an approval piped in by a command other than gh, and the branch-merge endpoint repos/o/r/merges."

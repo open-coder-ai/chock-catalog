@@ -22,6 +22,7 @@ source = [
     "base/block-commit-trailers/implementations",
     "base/block-curl-pipe-sh/implementations",
     "base/block-pip-system-override/implementations",
+    "base/block-agent-pr-approve-merge/implementations",
     "base/block-destructive-commands/implementations",
     "base/block-no-verify/implementations",
     "base/block-persistence-shapes/implementations",

@@ -852,6 +852,18 @@ block-pip-system-override:
     means it runs the command from their own shell. The refusal names the way out: a virtualenv
     (`python -m venv .venv`), `pipx`, or `pip install --user`.
 
+block-agent-pr-approve-merge:
+  solves: >
+    An agent that has the developer's `gh` login and uses it to approve its own pull request or merge it:
+    `gh pr merge`, `gh pr review --approve`, or the same through `gh api` (`pulls/N/merge`, `pulls/N/reviews`
+    with event APPROVE). The review that was meant to be a second pair of eyes is then the agent's own.
+  customise: >
+    Nothing to configure and no waiver: no variable an agent can set lifts the refusal, and a person who means
+    it runs the command from their own shell. This is a command match on one line, so `curl`, a script, an
+    alias or an outside variable walks past it; the developer's token scope and the repository's rules
+    (required reviews, branch protection) are the real control. Creating, viewing and commenting on pull
+    requests stay allowed.
+
 task-scope:
   solves: An agent asked to fix one thing keeps going and edits the files next to it, and a reviewer then has to separate the task from the drift. A person commits `.chock/task-scope` (one glob per line, read from HEAD only) when a task starts; the gate refuses a write, delete, rename or symlink outside it, refuses the turn's end while the working tree holds such a change, and asks at commit. The agent reverts the change, records it as one line in `.followups.md`, or asks the person to widen the scope.
   customise: The scope is the committed file `.chock/task-scope`; a person writes it and removes it when the task ends, and an agent cannot change it. The glob language is `*` and `?` within one path segment, `**` across segments, a trailing `/` for a folder and all under it, case-sensitive. A person commits an out-of-scope file with `CHOCK_ALLOW=task-scope` for that one commit; an agent's commit is refused. The engine stops refusing a turn's end after 3 refused stops in a row, and warns instead.
