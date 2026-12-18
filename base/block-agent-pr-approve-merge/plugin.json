@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "block-agent-pr-approve-merge",
+  "version": "0.1.0",
+  "description": "Best-effort guard, friction not a boundary: refuses an agent approving or merging a pull request through gh. It refuses gh pr merge, gh pr review --approve, gh api calls to pulls/N/merge and to pulls/N/reviews with event APPROVE, and the GraphQL merge and approve mutations. Allows create, view, list, diff, checks, review --comment, and API reads. curl or a script walks past it: the token's scope and the repo's rules are the control. No waiver.",
+  "author": {
+    "name": "chock-core"
+  },
+  "repository": "https://github.com/open-coder-ai/chock-catalog",
+  "license": "Apache-2.0",
+  "keywords": [
+    "chock",
+    "policy-as-code",
+    "rule",
+    "advise",
+    "asi03"
+  ],
+  "extensions": {
+    "io.github.open-coder-ai": {
+      "manifest": "manifest.yaml",
+      "artifact": "rule",
+      "enforcement": "advise",
+      "coverage_without_chock": "advisory"
+    }
+  }
+}
