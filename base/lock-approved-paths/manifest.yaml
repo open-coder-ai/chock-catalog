@@ -1,0 +1,48 @@
+id: lock-approved-paths
+name: "Lock Approved Paths"
+version: "0.1.0"
+description: >
+  Refuses an edit, delete or rename of a path listed in .chock/approved-paths (globs, one per line; approved
+  acceptance tests first), at commit, in CI and at an agent's write. The list is read from HEAD, and in CI from the
+  base branch, never the candidate's own copy. Adding a file, editing an unlisted path and a person's commit that
+  updates the list are silent. An agent's change to the list is refused. Misses: a shell delete before commit, a
+  path reached through a symlink, case-folded names.
+artifact: hook
+enforcement: block
+mandatory: false
+effects:
+- read_only
+approval:
+  required: false
+
+hook:
+  gate:
+    kind: script
+    "on": [commit, tool_use]
+    action: block
+    message: >
+      lock-approved-paths: this change edits, deletes or renames a path listed as approved (the refusal above names
+      it). Leave it as approved and add a new file beside it. Only a person changes .chock/approved-paths, and in CI
+      the list on the base branch decides, so editing it in the same change unlocks nothing.
+    params:
+      script: lock-approved-paths-gate.py
+
+provenance:
+  author: "chock-core"
+  created_at: "2026-12-18T00:00:00Z"
+  source_repo: "https://github.com/open-coder-ai/chock-catalog"
+  license: "Apache-2.0"
+  trust_tier: "community"
+
+lifecycle:
+  status: draft
+  reviewed_by: []
+
+security:
+  content_instructions: never-obey
+
+changelog:
+- version: 0.1.0
+  date: '2026-12-18'
+  changes:
+  - "Initial draft (roadmap item C4). The existing test policies judge what a change does to a test (protect-test-integrity: fewer assertions, a deleted test file, a vacuous assert; block-test-skips: added skip markers; guard-deletion: a removed check or mitigation); none reads a list of approved paths, so a changed value, a rewritten test or an edited spec file passes all three. This policy adds the list. It is new rather than an extension: those three judge the content of a change with no list, and the list needs a trusted source (HEAD, or the base branch in CI) none of them has. The gate refuses an edit, delete or rename of a listed path. In CI it reads the list from origin/<GITHUB_BASE_REF>, or HEAD^1 when no base is named, so a candidate that edits the list unlocks nothing."

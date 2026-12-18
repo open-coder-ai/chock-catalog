@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "lock-approved-paths",
+  "version": "0.1.0",
+  "description": "Refuses an edit, delete or rename of a path listed in .chock/approved-paths (globs, one per line; approved acceptance tests first), at commit, in CI and at an agent's write. The list is read from HEAD, and in CI from the base branch, never the candidate's own copy. Adding a file, editing an unlisted path and a person's commit that updates the list are silent. An agent's change to the list is refused. Misses: a shell delete before commit, a path reached through a symlink, case-folded names.",
+  "author": {
+    "name": "chock-core"
+  },
+  "repository": "https://github.com/open-coder-ai/chock-catalog",
+  "license": "Apache-2.0",
+  "keywords": [
+    "chock",
+    "policy-as-code",
+    "hook",
+    "block"
+  ],
+  "extensions": {
+    "io.github.open-coder-ai": {
+      "manifest": "manifest.yaml",
+      "artifact": "hook",
+      "enforcement": "block",
+      "coverage_without_chock": "advisory"
+    }
+  }
+}
