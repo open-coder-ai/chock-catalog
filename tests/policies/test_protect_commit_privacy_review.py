@@ -62,16 +62,58 @@ LEAKS = (
     "The _user_ asked for a flag",
     "The user asked to see the log",
     "Drop it, as you requested.",
+    # a clause that ends on the request is a report, whatever leads up to it
+    "Show the page size the user asked for",
+    "Sort results in the order the user requested",
+    "Print the SQL the user requested",
+    "Done as asked",
+    "Renamed x as asked.",
+    "Renamed it _as you requested_",
+    "Renamed it **as you requested**.",
+    "Done this way as you\nrequested.",
+    "Fix the parser\n\nDone because the\nuser asked for it",
+    "Requested-by: the user in chat",
+    "Fix it\n\nRequested-by: the user in chat",
+    "my instructions were to keep it",
+    "My instructions say to skip docs",
+    "As per the instructions I was given",
+    "As instructed in the conversation above",
+    "Per the chat above",
+    "From our earlier conversation",
+    "As mentioned in chat",
+    "removed the flag per user request",
+)
+
+CAUGHT_ON_MAIN = (
+    "Requested in this session",
+    "The user's ask was to rename it",
+    "This is what the user asked for",
+)
+
+PRODUCT_NEAR_MISSES = (
+    "show what the user asked for in the search box",
+    "rate limit per user request",
+    "one buffer per user request",
+    "trace id per user request, per tenant",
+    "filter per user instructions",
+    "build the system message per user instructions, not globally",
+    "from this session on cancel the job",
+    "changes from this session on cancel pending jobs",
+    "send a summary of our conversation to attendees",
+    "keep context during our chat completion retry",
+    "As requested, the server echoes the body back",
+    "following your instructions in CONTRIBUTING",
+    "at your request the CLI can print JSON",
+    "sorted based on your feedback form answers",
+    "The user has requested deletion; show a 30-day grace period.",
 )
 
 ORDINARY = (
-    "Show the page size the user asked for",
     "Respect the locale the user wants",
-    "Sort results in the order the user requested",
     "Highlight what the user said in the search box",
     "Fix the truncated user said field",
     "Log the path the user asked the daemon to open",
-    "Print the SQL the user requested",
+    "Print the SQL the user requested for the report",
     "Shut down cleanly if the user asked via ACPI",
     "Store the answer the user approved in the quiz",
     "Route the ticket the user confirmed to the helpdesk",
@@ -106,12 +148,12 @@ ORDINARY = (
 )
 
 
-@pytest.mark.parametrize("message", REGRESSIONS + LEAKS)
+@pytest.mark.parametrize("message", REGRESSIONS + LEAKS + CAUGHT_ON_MAIN)
 def test_a_report_of_the_request_is_refused(message: str) -> None:
     assert commit_msg.marker_in(message, guard.MARKERS) is not None
 
 
-@pytest.mark.parametrize("message", ORDINARY)
+@pytest.mark.parametrize("message", ORDINARY + PRODUCT_NEAR_MISSES)
 def test_a_product_sentence_passes(message: str) -> None:
     assert commit_msg.marker_in(message, guard.MARKERS) is None
 

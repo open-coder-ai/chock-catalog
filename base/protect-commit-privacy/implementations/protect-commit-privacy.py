@@ -24,6 +24,11 @@ _ADVERB = r"(?:(?:also|explicitly|specifically|then|has|had|just|later)\s+)?"
 _ASKED = r"(?:request|ask|instructions?|requirements?|feedback|wishes|direction)\b"
 _THEIRS = r"the\s+user's\s+(?:(?:original|explicit|latest|earlier|initial|new)\s+)?"
 _OURS = r"(?:conversation|chat|discussion)\b"
+_STOP = r"(?=\s*(?:$|[.!?;]))"  # the sentence or line ends here
+# "rate limit per user request" counts or scopes something; a bare "per user request" cannot be told from a report.
+_COUNTED = "".join(
+    f"(?<!{noun} )" for noun in ("limit", "limits", "quota", "count", "buffer", "id", "filter", "message", "cache", "log")
+)
 
 # Talk about the request or the conversation rather than the change. The session URL is the concrete leak this policy was
 # hardened for: agent harnesses append a claude.ai/code/session link to PR bodies, publishing a private session
@@ -37,7 +42,10 @@ MARKERS = (
     _CLAUSE
     + r"(?P<hit>the\s+user\s+"
     + _ADVERB
-    + r"(?:asked|asks|requested|requests|said|says|wants|wanted|insisted|prefers)\b)",
+    + r"(?:asked|asks|requested(?!\s+(?:deletion|erasure)\b)|requests|said|says|wants|wanted|insisted|prefers)\b)",
+    r"\bthe\s+user\s+" + _ADVERB + r"(?:asked\s+for|wanted|requested)" + _STOP,
+    _HEAD + r"(?P<hit>the\s+user's\s+ask)\s+(?:was|is)\b",
+    r"^requested-by\s*:\s*the\s+user\b",
     _CLAUSE + r"(?P<hit>the\s+user\s+" + _ADVERB + r"(?:approved|confirmed)\b)"
     r"(?=\s*(?:$|[.,;:!)])|\s+(?:it|this|that|the\s+(?:change|plan|approach))\b)",
     r"(?:" + _HEAD + r"|\b(?:because|as|since)\s+)(?P<hit>user\s+" + _ADVERB + r"(?:asked|requested|said|wants|wanted)"
@@ -47,7 +55,16 @@ MARKERS = (
     r"\b(?:user|you)\s+(?:asked|told|instructed|wants|wanted)\s+(?:me|us)\b",
     r"(?:" + _HEAD + r"|\b(?:because|since)\s+)(?P<hit>you\s+(?:asked|requested|said|wanted)\b)",
     _HEAD + r"(?P<hit>as\s+you\s+(?:requested|asked|suggested|wanted|said|instructed))" + _END,
-    _HEAD + r"(?P<hit>as\s+(?:requested|asked|instructed))" + _END,
+    r"\bas\s+you\s+(?:requested|asked|wanted)" + _STOP,
+    _HEAD + r"(?P<hit>as\s+(?:requested|asked|instructed))" + _END + r"(?!,\s*(?:the|an?)\s+"
+    r"(?:server|client|api|response|request|endpoint|service|handler)\b)",
+    r"\bas\s+asked" + _STOP,
+    r"\bmy\s+instructions\s+(?:were|say|said)\b",
+    r"\binstructions?\s+i\s+was\s+given\b",
+    r"\bas\s+instructed\s+in\s+(?:the|this|our)\s+" + _OURS,
+    r"\bper\s+the\s+" + _OURS + r"\s+above\b",
+    r"\bfrom\s+our\s+(?:earlier|previous|last)\s+" + _OURS,
+    r"\bas\s+mentioned\s+in\s+(?:(?:the|our)\s+)?chat" + _END,
     r"\bas\s+(?:requested|asked|instructed)\s+by\s+(?:the\s+user|you)\b",
     _CLAUSE + r"(?P<hit>the\s+human\s+(?:said|asked|wants|wanted|requested))\b",
     r"\bclaude\s+(?:was|has\s+been)\s+(?:asked|told|instructed)\b",
@@ -55,12 +72,15 @@ MARKERS = (
     r"\b(?:per|following|on)\s+my\s+instructions?\b",
     _HEAD + r"(?P<hit>following\s+(?:the|your)\s+prompt)" + _END,
     r"\bper\s+your\s+(?:request|ask|instructions?|feedback|comments?|message)\b",
-    r"\b(?:at|following|based\s+on|in\s+response\s+to|address(?:es|ing)?)\s+your\s+" + _ASKED,
+    r"\b(?:at|following|based\s+on|in\s+response\s+to|address(?:es|ing)?)\s+your\s+" + _ASKED +
+    # your own product's documents, forms and clients are not the writer's reader
+    r"(?!\s+in\s+(?:the\s+)?(?:contributing|readme|docs?|documentation|guide)\b|\s+(?:form|field|widget)\b"
+    r"|\s+(?:the|an?)\s+(?:cli|server|client|api|app|tool)\b)",
     r"\b(?:per|at|follows?|following|based\s+on|in\s+response\s+to|address(?:es|ing)?|implements?)\s+" + _THEIRS + _ASKED,
     r"\bin\s+response\s+to\s+the\s+user's\s+message\b",
     _HEAD + r"(?P<hit>" + _THEIRS + _ASKED + r")(?=\s*(?:$|[.,;:!)])|\s+to\b)",
     r"\bper\s+the\s+user's\s+(?:comments?|suggestions?|preference|decision|note|review|message|direction)\b",
-    r"\bper\s+user(?:'s)?\s+" + _ASKED + _END,
+    _COUNTED + r"\bper\s+user(?:'s)?\s+" + _ASKED + _END + r"(?!,\s*(?:per|not)\b)",
     r"\bper\s+the\s+user\s+" + _ASKED,
     r"(?<!\bis )(?<!\bare )\bper\s+the\s+(?:user|owner)(?=\s*(?:$|[.;:!)]|,(?!\s*not\b)))",
     # the conversation itself
@@ -68,7 +88,8 @@ MARKERS = (
     r"\bas\s+discussed\s+(?:with\s+(?:you|the\s+user)|in\s+our\s+" + _OURS + r")",
     r"\bper\s+our\s+" + _OURS,
     r"\bper\s+(?:the|this)\s+(?:conversation|discussion)" + _END,
-    r"\b(?:from|during|after|following|based\s+on)\s+(?:our|my)\s+" + _OURS,
+    r"\b(?:from|during|after|following|based\s+on)\s+(?:our|my)\s+" + _OURS +
+    r"(?!\s+(?:completion|widget|window|app|api|server|service|history|feature)\b)",
     r"\bin\s+our\s+" + _OURS + _END,
     r"\bsee\s+our\s+(?:conversation|discussion)\b",
     _HEAD + r"(?P<hit>this\s+conversation\s+(?:went|led|showed|started|covered|decided))\b",
@@ -78,10 +99,11 @@ MARKERS = (
     r"\bin\s+this\s+session,?\s+(?:we|i)\b",
     r"\bearlier\s+in\s+(?:this|our)\s+(?:chat|conversation|session)\b",
     r"\b(?:discussed|agreed|decided|mentioned|installable)\s+in\s+this\s+(?:session|conversation|chat)\b",
-    r"\b(?:changes|work|fixes)\s+from\s+this\s+session\b",
+    r"\b(?:changes|work|fixes)\s+from\s+this\s+session\b(?!\s+on\b)",
+    _HEAD + r"(?P<hit>requested\s+in\s+this\s+session)\b",
     r"^[^\w\n]*(?:session\s+(?:summary|recap)\s*(?::|$)|user\s+prompt\s*:)",
     r"^[^\w\n]*chat\s+transcript\s*:(?=\s*(?:the\s+(?:user|reviewer)\b|$))",
-    r"\bsummary\s+of\s+our\s+(?:session|conversation|chat|discussion)\b",
+    _HEAD + r"(?P<hit>summary\s+of\s+our\s+(?:session|conversation|chat|discussion))\b",
     _HEAD + r"(?P<hit>(?:summary|recap)\s+of\s+this\s+(?:session|conversation|chat|discussion))\b",
     r"\bour\s+chat\s+transcript\b",
 )
@@ -104,10 +126,11 @@ API_FLAGS = ("-f", "-F", "--field", "--raw-field")
 
 
 def unquoted(text: str) -> str:
-    """The text without Markdown emphasis, and without strings quoted in the middle of a line."""
+    """The text without Markdown emphasis or strings quoted mid-line, and with a wrapped sentence on one line."""
     text = text.replace("\u2019", "'")
     text = re.sub(r"(?<=[\w:=,(] )(?:\"[^\"\n]*\"|'[^'\n]*'(?!\w))", '""', text)
-    return re.sub(r"[*`]+|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])", "", text)
+    text = re.sub(r"[*`]+|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])", "", text)
+    return re.sub(r"(?<=[^\n.:;!?])\n[ \t]*(?=[a-z])", " ", text)  # a bullet, heading or trailer is left alone
 
 
 def find_marker(text: str, markers: tuple[str, ...] = MARKERS) -> str | None:
@@ -145,11 +168,11 @@ def api_text(cmd: Cmd, written: dict[str, str]) -> str:
         if key in API_KEYS:
             typed = flag in ("-F", "--field") and value.startswith("@")
             found.append(read_file(value[1:], cmd, written) if typed else value)
-    return "\n".join(found)
+    return "\n\n".join(found)
 
 
 def message_text(cmd: Cmd, args: list[str], verb: str, written: dict[str, str]) -> str:
-    """Every message, title, body, note or trailer the arguments carry, one per line."""
+    """Every message, title, body, note or trailer the arguments carry, one per paragraph."""
     gh = cmd.name == "gh"  # `git commit -t` names a template file, not a title
     values = {"--message", "--body", "--trailer", "--title", "--subject", "--notes"} if gh else {"--trailer"}
     switches = GH_SWITCHES.get(verb, "dfwe") if gh else ""
@@ -168,7 +191,7 @@ def message_text(cmd: Cmd, args: list[str], verb: str, written: dict[str, str]) 
             letter, text = (short or cluster).groups()
             text = text or next(items, "")
             found.append(read_file(text, cmd, written) if letter == "F" else text)
-    return "\n".join(found)
+    return "\n\n".join(found)
 
 
 def published(cmd: Cmd, written: dict[str, str]) -> str | None:
@@ -190,8 +213,8 @@ def published(cmd: Cmd, written: dict[str, str]) -> str | None:
 
 def remember(cmd: Cmd, raw: str, written: dict[str, str]) -> None:
     """Keep what this command writes to a file, or echoes into a pipe, for a later command on the line to read."""
-    said = "\n".join(cmd.args)  # one per line, so a `printf` format does not hide where the message starts
-    text = "\n".join([said, cmd.doc])
+    said = "\n\n".join(cmd.args)  # apart, so a `printf` format does not hide where the message starts
+    text = "\n\n".join([said, cmd.doc])
     targets = cmd.writes + ([a for a in cmd.args if not a.startswith("-")] if cmd.name == "tee" else [])
     for target in targets:
         written[target] = text
