@@ -6,7 +6,7 @@ import re
 
 from devenv.agents import object_of, truthy
 from devenv.commands import run
-from devenv.core import ASK, BLOCK, Collector, network, norm, strings
+from devenv.core import ASK, Collector, norm, strings
 from devenv.vscode import extensions, settings
 
 RULE = "dev-devcontainer-init"
@@ -81,15 +81,14 @@ _PINNED_FEATURE = re.compile(r"^[a-z0-9.-]+(?::\d+)?/[^:@\s]+(?::(?!latest$)[^:@
 def devcontainer(c: Collector) -> None:
     config = object_of(c.text)
     for command in strings(config.get("initializeCommand")):
-        run(c, RULE, "initializeCommand", command, "initializeCommand runs on the host before the container exists")
+        what = "initializeCommand runs on the host before the container exists"
+        run(c, RULE, "initializeCommand", command, what, severity=ASK)
     for key in LIFECYCLE:
         value = config.get(key)
         named = value.items() if isinstance(value, dict) else [("", value)]
         for name, item in named:
             for command in strings(item):
-                online = network(command)
-                label = "lifecycle command that reaches the network" if online else "lifecycle command"
-                run(c, RULE, f"{key}.{name}" if name else key, command, label, severity=BLOCK if online else ASK)
+                run(c, RULE, f"{key}.{name}" if name else key, command, "lifecycle command", severity=ASK)
     _privileges(c, config)
     _mounts(c, config)
     _features(c, config.get("features"))

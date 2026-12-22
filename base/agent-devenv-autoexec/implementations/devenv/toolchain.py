@@ -170,7 +170,7 @@ def gitpod(c: Collector) -> None:
                 dotted(path),
                 value,
                 "workspace start task",
-                severity=BLOCK if network(value) else ASK,
+                severity=ASK,
                 line=line,
             )
 
@@ -180,7 +180,7 @@ def replit(c: Collector) -> None:
     for path, leaf in walk(toml_value(c.text)):
         if key_of(path) in ("run", "onBoot", "build"):
             for text in strings(leaf):
-                run(c, RULE, dotted(path), text, "workspace start command", severity=BLOCK if network(text) else ASK)
+                run(c, RULE, dotted(path), text, "workspace start command", severity=ASK)
 
 
 _JB_OPTION = re.compile(

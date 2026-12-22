@@ -8,6 +8,8 @@ import re
 from collections.abc import Iterator
 from typing import NamedTuple
 
+from devenv.download import saved_then_run
+
 BLOCK, ASK = "block", "ask"
 
 #: rule id -> (pack, CWE). The roadmap's ids (NP03, agent-devenv-autoexec bundle), plus four this
@@ -45,6 +47,8 @@ class Finding(NamedTuple):
     detail: str
     message: str
     severity: str
+    #: What a JSON file's waiver may name beside the key: the command or value as written.
+    value: str = ""
 
 
 class Collector:
@@ -57,8 +61,10 @@ class Collector:
         #: Each command a config makes a tool run: (where, command, line), for the cross-reference check.
         self.commands: list[tuple[str, str, int]] = []
 
-    def add(self, rule: str, detail: str, message: str, *, severity: str = BLOCK, line: int | None = None) -> None:
-        self.found.append(Finding(rule, line or 1, detail, message, severity))
+    def add(  # noqa: PLR0913 -- the finding's parts, named at every call
+        self, rule: str, detail: str, message: str, *, severity: str = BLOCK, line: int | None = None, value: str = ""
+    ) -> None:
+        self.found.append(Finding(rule, line or 1, detail, message, severity, value))
 
     def line_of(self, *needles: str) -> int:
         """The first line holding the last needle after the earlier ones, 1-based; 1 when absent."""
@@ -178,7 +184,8 @@ def risky(command: str) -> str | None:
     if len(command) > MAX_COMMAND:
         # Not searched: the time would grow with its length, so it is refused instead.
         return "is too long to judge"
-    if _PIPE_TO_INTERP.search(command) or _SUBST_FETCH.search(command) or _EVAL_FETCH.search(command):
+    piped = _PIPE_TO_INTERP.search(command) or _SUBST_FETCH.search(command) or _EVAL_FETCH.search(command)
+    if piped or saved_then_run(command):
         return "fetches and runs code"
     if _ENCODED.search(command):
         return "runs an encoded or inline program"

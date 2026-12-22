@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from devenv.core import BLOCK, Collector, norm, risky
+from devenv.core import ASK, BLOCK, Collector, norm, risky
 
 #: The launcher `chock sync` writes into agent hook configs, running only files protect-agent-config
 #: guards (.chock/bin, .chock/compiled, policy implementations). Matched whole, so anything added fails it.
@@ -30,6 +30,7 @@ def run(  # noqa: PLR0913 -- the finding's parts, named at every call
     *,
     severity: str | None = BLOCK,
     line: int | None = None,
+    value: str = "",
 ) -> None:
     """Report a command a tool runs on its own; one that fetches and runs code, or is encoded, always blocks.
 
@@ -46,7 +47,8 @@ def run(  # noqa: PLR0913 -- the finding's parts, named at every call
     if severity is None and not reason:
         return
     shown = f"{label} at {where}" + (f", and it {reason}" if reason else "")
-    c.add(rule, f"{where}={norm(text)}", shown, severity=BLOCK if reason or severity is None else severity, line=line)
+    level = BLOCK if reason or severity is None else severity
+    c.add(rule, f"{where}={norm(text)}", shown, severity=level, line=line, value=value or norm(text))
 
 
 _DANGEROUS_ENV = re.compile(
@@ -64,6 +66,10 @@ _DANGEROUS_ENV = re.compile(
 )
 
 
+#: Names that redirect imports yet are common in team files: they ask where the others block.
+_COMMON_ENV = frozenset({"PYTHONPATH"})
+
+
 def dangerous_env(name: str) -> bool:
     """An environment name that redirects an agent's endpoint, credentials, trust or the programs it runs."""
     return bool(_DANGEROUS_ENV.fullmatch(name.strip().upper()))
@@ -79,4 +85,6 @@ def env_overrides(c: Collector, rule: str, where: str, env: object) -> None:
                 f"{where}.{name}={norm(value)}",
                 f"environment override {name} at {where}: it can redirect the agent's endpoint, credentials or programs",
                 line=c.line_of(where.split(".", 1)[0], str(name)),
+                severity=ASK if str(name).strip().upper() in _COMMON_ENV else BLOCK,
+                value=norm(value),
             )

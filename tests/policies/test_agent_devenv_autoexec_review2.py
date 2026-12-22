@@ -37,7 +37,10 @@ def test_paths_in() -> None:
 @pytest.mark.parametrize(
     ("path", "text"),
     [
-        (".cursor/hooks.json", as_json({"hooks": {"stop": [{"command": "./x.sh # chock: allow dev-claude-hooks"}]}})),
+        (
+            ".cursor/hooks.json",
+            as_json({"hooks": {"sessionStart": [{"command": "./x.sh # chock: allow dev-claude-hooks"}]}}),
+        ),
         ("mise.toml", "[tasks.a]\nrun = 'echo hi # chock: allow dev-shell-toolchain'\n"),
         ("lefthook.yml", 'pre-commit:\n  commands:\n    a:\n      run: "id # chock: allow dev-hook-launchers"\n'),
         (".envrc", "echo hi ;chock: allow dev-shell-toolchain\n"),

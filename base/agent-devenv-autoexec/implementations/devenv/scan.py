@@ -8,7 +8,7 @@ import re
 import subprocess
 from pathlib import Path, PurePosixPath
 
-from devenv.core import BLOCK, MAX_COMMAND, Collector, Finding, digest, norm
+from devenv.core import ASK, BLOCK, MAX_COMMAND, Collector, Finding, digest, norm
 from devenv.parse import UnreadableError
 from devenv.paths import SPAWN_ONLY, handler_for, normalized
 from devenv.spawn import spawns
@@ -74,26 +74,29 @@ def judge_file(path: str, text: str) -> Collector | None:
 
 
 def cross_references(collectors: dict[str, Collector], added: dict[str, str]) -> None:
-    """A command that runs a file this change writes, or a script kept in another agent's folder.
+    """A command that runs a file this change writes asks; one that runs a script kept in another agent's
+    folder blocks.
 
     `added` maps each normalized path the change writes to its text; the key carries a digest of it,
     so editing a script a reviewed hook already runs is new whenever the change also writes the hook.
     """
     for path, c in collectors.items():
         home = normalized(path).split("/")
-        own = next((part for part in home if part in AGENT_DIRS), None)
+        copilot = ".github" if home[:2] == [".github", "hooks"] else None
+        own = next((part for part in home if part in AGENT_DIRS), copilot)
         for where, command, line in c.commands:
             for token in paths_in(command):
                 target = normalized(token)
                 first = target.split("/", 1)[0]
-                if target in added and target != normalized(path):
-                    message = f"command at {where} runs {token}, which this change writes"
-                elif first in AGENT_DIRS and own is not None and first != own:
-                    message = f"command at {where} in {own} runs a script kept in {first}"
+                if first in AGENT_DIRS and own is not None and first != own:
+                    message, level = f"command at {where} in {own} runs a script kept in {first}", BLOCK
+                elif target in added and target != normalized(path):
+                    message, level = f"command at {where} runs {token}, which this change writes", ASK
                 else:
                     continue
                 content = f"#{digest(added[target])}" if target in added else ""
-                c.add("dev-cross-reference", f"{where}->{target}{content}", message, line=line)
+                detail = f"{where}->{target}{content}"
+                c.add("dev-cross-reference", detail, message, severity=level, line=line, value=token)
 
 
 _GIT_CONFIGS = re.compile(r"(?:^|/)(?:\.gitmodules|[^/]*\.gitconfig)$")

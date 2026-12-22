@@ -40,8 +40,14 @@ def _opened(by_name: dict[str, dict]) -> set[str]:
     return done
 
 
+def _typed(task: dict) -> str:
+    """A task's command and arguments as a person wrote them, which is what a waiver names."""
+    args = task.get("args") if isinstance(task.get("args"), list) else []
+    return norm(" ".join(str(part) for part in [task.get("command") or task.get("script") or "", *args]))
+
+
 def tasks(c: Collector, config: object, where: str = "tasks") -> None:
-    """Tasks that run on open (or that one depends on) block; any fetch-and-run or encoded command blocks.
+    """Tasks that run on open (or that one depends on) ask; any fetch-and-run or encoded command blocks.
 
     The key carries a digest of the whole task and of the file's shared settings (options, per-OS blocks),
     so a change to anything a task runs with is new. Hidden output asks.
@@ -51,14 +57,16 @@ def tasks(c: Collector, config: object, where: str = "tasks") -> None:
     named = [(norm(t.get("label") or t.get("taskName") or i), t) for i, t in enumerate(items) if isinstance(t, dict)]
     by_name = dict(named)
     opened = _opened(by_name)
-    shared = digest({k: v for k, v in config.items() if k not in ("tasks", "version")}) if named else ""
+    unshared = ("tasks", "version", "chock:allow")
+    shared = digest({k: v for k, v in config.items() if k not in unshared}) if named else ""
     for name, task in named:
         spot = f"{where}.{name}"
         text = " ".join(str(leaf) for _, leaf in walk(task) if isinstance(leaf, str))
         line = c.line_of(name)
         if name in opened:
             key = f"{spot}.runOn=folderOpen#{digest(task)}{shared}"
-            run(c, FOLDER_OPEN, key, text or "<no command>", "task that runs on folder open", line=line)
+            what, typed = "task that runs on folder open", _typed(task)
+            run(c, FOLDER_OPEN, key, text or "<no command>", what, severity=ASK, line=line, value=typed)
         else:
             run(c, FOLDER_OPEN, f"{spot}.command", text, "task command", severity=None, line=line)
         presentation = task.get("presentation") if isinstance(task.get("presentation"), dict) else {}
