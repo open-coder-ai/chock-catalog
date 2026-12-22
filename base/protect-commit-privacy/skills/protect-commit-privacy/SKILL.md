@@ -1,6 +1,6 @@
 ---
 name: protect-commit-privacy
-description: "Keeps the development conversation out of git history. Guard refuses `git commit` and `gh pr create|edit` whose message or body (inline -m/-b, -F/--file/--body-file, heredoc on -F -) holds a process-leak marker (session link, 'user asked', ...); commands behind cd, sh -c, sudo, env are read. A commit-msg hook applies the same markers to the recorded message. Narrow deny-list. No waiver: a legitimate phrase needs a person to remove it from MARKERS in the guard; an agent asks the person."
+description: "Keeps the development conversation out of git history. Refuses `git commit` and `gh pr create|edit` whose message, title or body talks about the request or the chat (session link, 'the user asked'); -m/-t/-b, -F/--body-file, heredocs, cd, sh -c, sudo and env are read. A commit-msg hook does the same. Deny-list of phrasings: a paraphrase passes, as does 'when the user asked'. No waiver: a person changes MARKERS in the guard; an agent asks the person."
 metadata:
   chock.artifact: rule
   chock.enforcement: advise
@@ -9,7 +9,7 @@ metadata:
 
 # Protect Commit Privacy
 
-Keeps the development conversation out of git history. Guard refuses `git commit` and `gh pr create|edit` whose message or body (inline -m/-b, -F/--file/--body-file, heredoc on -F -) holds a process-leak marker (session link, 'user asked', ...); commands behind cd, sh -c, sudo, env are read. A commit-msg hook applies the same markers to the recorded message. Narrow deny-list. No waiver: a legitimate phrase needs a person to remove it from MARKERS in the guard; an agent asks the person.
+Keeps the development conversation out of git history. Refuses `git commit` and `gh pr create|edit` whose message, title or body talks about the request or the chat (session link, 'the user asked'); -m/-t/-b, -F/--body-file, heredocs, cd, sh -c, sudo and env are read. A commit-msg hook does the same. Deny-list of phrasings: a paraphrase passes, as does 'when the user asked'. No waiver: a person changes MARKERS in the guard; an agent asks the person.
 
 ```
 commit_message|pr_description: describe(change); never(narrate: conversation|plan|who_asked|user_quotes|session_refs|internal_doc_paths)

@@ -1,13 +1,12 @@
 id: protect-commit-privacy
 name: "Protect Commit Privacy"
-version: "0.2.7"
+version: "0.3.0"
 description: >
-  Keeps the development conversation out of git history. Guard refuses `git commit` and `gh pr
-  create|edit` whose message or body (inline -m/-b, -F/--file/--body-file, heredoc on -F -) holds
-  a process-leak marker (session link, 'user asked', ...); commands behind cd, sh -c, sudo, env
-  are read. A commit-msg hook applies the same markers to the recorded message. Narrow deny-list.
-  No waiver: a legitimate phrase needs a person to remove it from MARKERS in the guard; an agent
-  asks the person.
+  Keeps the development conversation out of git history. Refuses `git commit` and `gh pr
+  create|edit` whose message, title or body talks about the request or the chat (session link,
+  'the user asked'); -m/-t/-b, -F/--body-file, heredocs, cd, sh -c, sudo and env are read. A
+  commit-msg hook does the same. Deny-list of phrasings: a paraphrase passes, as does 'when the
+  user asked'. No waiver: a person changes MARKERS in the guard; an agent asks the person.
 artifact: rule
 enforcement: advise
 rule:
@@ -25,7 +24,7 @@ approval:
 provenance:
   author: "chock-core"
   created_at: "2026-08-16T00:00:00Z"
-  updated_at: "2026-10-24T00:00:00Z"
+  updated_at: "2026-12-22T00:00:00Z"
   source_repo: "https://github.com/open-coder-ai/chock-catalog"
   license: "Apache-2.0"
   trust_tier: "community"
@@ -39,6 +38,11 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.3.0
+  date: '2026-12-22'
+  changes:
+  - "MARKERS are now phrasings about the request or the conversation, not product words. Allowed now: 'the user's locale', 'session summary' or 'chat transcript' as a feature, 'error when user wants to export', 'this conversation' or 'in this session' as product text. Newly refused: 'as you requested', 'as requested,', 'you asked me to', 'per your request', 'as we discussed', 'I was asked to', and every phrasing in a `gh pr create|edit` --title/-t."
+  - "Still missed: paraphrase ('they wanted shorter names'); a report that opens with a condition ('when the user asked for X'); 'user asked' mid-sentence without 'the' ('rename x user asked'); 'the user's preference' or 'comment' without 'per'; `gh pr new`, `gh pr merge --subject`, the web UI, and a body written by an API client."
 - version: 0.2.7
   date: '2026-11-09'
   changes:
