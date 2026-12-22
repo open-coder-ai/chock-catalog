@@ -2,17 +2,17 @@ id: protect-commit-privacy
 name: "Protect Commit Privacy"
 version: "0.3.0"
 description: >
-  Keeps the development conversation out of git history. Refuses `git commit` and `gh pr
-  create|edit` whose message, title or body talks about the request or the chat (session link,
-  'the user asked'); -m/-t/-b, -F/--body-file, heredocs, cd, sh -c, sudo and env are read. A
-  commit-msg hook does the same. Deny-list of phrasings: a paraphrase passes, as does 'when the
-  user asked'. No waiver: a person changes MARKERS in the guard; an agent asks the person.
+  Keeps the development conversation out of git history. Refuses commit, tag, PR, issue or release
+  text that reports the request or the chat (session link, 'the user asked' opening a clause), in
+  git and gh commands and, for commits, at commit-msg. English phrasings only: a paraphrase or
+  another language passes, as does text the command does not show (editor, alias, script, -C).
+  Reword to describe the change; if the phrase is product text, a person changes MARKERS.
 artifact: rule
 enforcement: advise
 rule:
   text: |
     commit_message|pr_description: describe(change); never(narrate: conversation|plan|who_asked|user_quotes|session_refs|internal_doc_paths)
-    if(marker_hit|sensitive_context): ask_person before(commit); no_waiver(person removes phrase from MARKERS); never(edit MARKERS)  # history is published forever
+    if(marker_hit): reword(describe the change); if(phrase is product text | sensitive_context): ask_person; no_waiver; never(edit MARKERS)  # history is published forever
 hook:
   script:
     "on": [commit-msg]
@@ -41,8 +41,9 @@ changelog:
 - version: 0.3.0
   date: '2026-12-22'
   changes:
-  - "MARKERS are now phrasings about the request or the conversation, not product words. Allowed now: 'the user's locale', 'session summary' or 'chat transcript' as a feature, 'error when user wants to export', 'this conversation' or 'in this session' as product text. Newly refused: 'as you requested', 'as requested,', 'you asked me to', 'per your request', 'as we discussed', 'I was asked to', and every phrasing in a `gh pr create|edit` --title/-t."
-  - "Still missed: paraphrase ('they wanted shorter names'); a report that opens with a condition ('when the user asked for X'); 'user asked' mid-sentence without 'the' ('rename x user asked'); 'the user's preference' or 'comment' without 'per'; `gh pr new`, `gh pr merge --subject`, the web UI, and a body written by an API client."
+  - "MARKERS are now phrasings about the request or the conversation, not product words, and most count only where they open a clause, so a product sentence such as 'show the page size the user asked for' passes. Markdown emphasis is ignored, and so is a string quoted mid-line. Added phrasings include 'as asked', 'as instructed', 'as you requested', 'you wanted', 'the human said', 'Claude was asked', 'I've been told', 'as we talked', 'per the user', 'earlier in this chat' and 'User prompt:'."
+  - "Commands newly read: gh pr titles (`new`, `merge`, `review`, `comment` too), `gh issue create|edit|comment`, `gh release create|edit`, `gh api` text fields, `git tag|notes|merge|commit-tree|stash` messages, `--trailer`, shortened `--message`, a message file written earlier on the same line, and an echo piped to `-F -`. The refusal says to reword first."
+  - "Still missed: every language but English; paraphrase ('they wanted shorter names'); a report in the middle of a clause ('rename x the user asked for'); a quoted phrase mid-line; text from an editor, alias, script, variable, `--template`, `-C`/`--reuse-message`, `git stash save`, the web UI or another API client."
 - version: 0.2.7
   date: '2026-11-09'
   changes:

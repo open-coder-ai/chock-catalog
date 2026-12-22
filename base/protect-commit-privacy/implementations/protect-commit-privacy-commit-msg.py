@@ -44,19 +44,14 @@ def run(argv: list[str]) -> int:
         return 2
     try:
         text = Path(argv[0]).read_text(encoding="utf-8", errors="replace")
-        marker = marker_in(text, load_guard().MARKERS)
+        guard = load_guard()
+        marker = marker_in(text, guard.MARKERS)
     except Exception as exc:  # noqa: BLE001 -- say what failed instead of a bare traceback
         print(UNCHECKED.format(why=f"internal error ({type(exc).__name__})"), file=sys.stderr)
         return 2
     if marker is None:
         return 0
-    print(
-        f"BLOCKED: commit message narrates the development process ('{marker}'). Describe the change itself; keep "
-        "conversations, plans, session links and decision trails out of published history -- on a public repo every "
-        "message is published forever. No waiver exists: a legitimate phrase needs a person to change MARKERS in "
-        "implementations/protect-commit-privacy.py. Agent: ask the person; never edit MARKERS.",
-        file=sys.stderr,
-    )
+    print(f"BLOCKED: commit message narrates the development process ('{marker}'). {guard.ADVICE}", file=sys.stderr)
     return 1
 
 
