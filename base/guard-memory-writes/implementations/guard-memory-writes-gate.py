@@ -136,7 +136,53 @@ SECRET = re.compile(
 |(?-i:\bHRKU-[0-9A-Za-z_-]{36,})
 |(?-i:\bpypi-[0-9A-Za-z_-]{85,})
 |(?-i:\brubygems_[0-9a-f]{48}\b)
-|(?-i:\bsk-(?:svcacct|admin)-[0-9A-Za-z_-]{20,})"""
+|(?-i:\bsk-(?:svcacct|admin)-[0-9A-Za-z_-]{20,})
+# more vendor shapes, case-sensitive, with no letter, digit, _ or - before the prefix
+|(?-i:(?<![A-Za-z0-9_-])
+  (?:gsk_[A-Za-z0-9]{40,}
+    |xai-[A-Za-z0-9]{40,}
+    |tvly-(?:dev-|prod-)?[A-Za-z0-9]{28,}
+    |r8_[A-Za-z0-9]{37}(?![A-Za-z0-9_])
+    |re_(?=[A-Za-z_]{0,32}[0-9])[A-Za-z0-9]{8}_[A-Za-z0-9]{24}(?![A-Za-z0-9_])
+    |sbp_[0-9a-f]{40}(?![0-9A-Za-z_])
+    |sb_secret_(?=[A-Za-z_-]{0,64}[0-9])(?=[a-z0-9_-]{0,64}[A-Z])[A-Za-z0-9_-]{20,}
+    |whsec_[A-Za-z0-9+/]{32,}
+    |lsv2_(?:pt|sk)_[0-9a-f]{32}_[0-9a-f]{10}
+    |tskey-(?:auth|api|client)-(?=[A-Za-z-]{0,64}[0-9])(?:[A-Za-z0-9]{8,64}-[A-Za-z0-9]{16,}|[A-Za-z0-9]{24,})
+    |nvapi-(?=[A-Za-z_-]{0,128}[0-9])[A-Za-z0-9_-]{60,}
+    |fc-[0-9a-f]{32}(?![A-Za-z0-9_-])
+    |ABSK(?<![+/=]ABSK)[A-Za-z0-9+/]{100,}
+    |(?:bot)?[0-9]{8,10}:AA[A-Za-z0-9_-]{33}(?![A-Za-z0-9_-])
+    |xox[co]-[0-9]{1,32}-[0-9A-Za-z-]{8,}
+    |(?:ABIA|ACCA)[0-9A-Z]{16}(?![0-9A-Za-z])))
+|(?-i:discord(?:app)?\.com/api/(?:v[0-9]{1,2}/)?webhooks/[0-9]{16,20}/[A-Za-z0-9_-]{60,})
+# a 10 or 11 character password with a letter and a digit, only as a whole line of compose or env (CAPITAL name),
+# Spring properties, an indented YAML password key, or an indented Terraform assignment
+|(?<![^\n])
+ (?:[ \t]*(?:-[ \t]+)?["']?(?-i:[A-Z0-9_]{0,64}(?:PASSWORD|_PASS|_PWD))(?::[ \t]+|=)["']?
+   |[ \t]*spring\.[a-z0-9.-]{0,80}password[ \t]*[=:][ \t]*
+   |[ \t]+password:[ \t]+(?!(?-i:[a-z]+(?:[A-Z][a-z]*)*[0-9]*)(?![A-Za-z0-9!@\#%^&*+=?~.-]))["']?
+   |[ \t]+(?-i:[a-z0-9_]{0,64}password)[ \t]*=[ \t]*")
+ (?![^\s"']{0,8}?(?:test|example|sample|dummy|fake|change|mock|demo|your|todo|passw|secret|xxxx|123456))
+ (?=[A-Za-z!@\#%^&*+=?~.-]{0,11}[0-9])
+ (?=[0-9!@\#%^&*+=?~.-]{0,11}[A-Za-z])
+ [A-Za-z0-9!@\#%^&*+=?~.-]{10,11}["']?[ \t]*(?:(?:\#|//)[^\n]*)?(?![^\n])
+# XML: a secret-named element, or a key/value pair; the value carries a digit and is no reference or placeholder
+|(?:<(?:password|passphrase|client[_.-]?secret|secret[_.-]?key|api[_.-]?key|access[_.-]?key|auth[_.-]?token)>
+   |\bkey[ \t]*=[ \t]*["'][\w.:-]{0,64}?(?:password|secret|api[_-]?key|access[_-]?key|(?:api|auth|access|bearer|bot)[_-]?token)["']
+    [ \t]+value[ \t]*=[ \t]*["'])
+ (?!\$|\{|%|\*|x{3}|\.\.\.|your|example|change|replace|sample|dummy|placeholder)
+ (?=[^<"'\s0-9]{0,128}[0-9])[^<"'\s]{8,}(?=</|["'])
+# credential lines of npm, netrc, docker, kubeconfig and WordPress files; PuTTY and OpenVPN keys
+|//[^\s=]{1,200}:_(?:authToken|auth|password)[ \t]*=[ \t]*(?!\$|\{|<|\*|x{3}|\.\.\.)[^\s"'${}<>]{8,}
+|(?<![^\n])[ \t]*machine[ \t]+\S+[ \t]+login[ \t]+\S+[ \t]+password[ \t]+(?!\$|\{|<|\*|x{3}|your|example)\S{6,}
+|"auth"[ \t]*:[ \t]*"(?=(?-i:[^a-z"]{0,64}[a-z]))(?=(?-i:[^A-Z"]{0,64}[A-Z]))(?=[A-Za-z+/]{0,64}[0-9=])
+ (?:[A-Za-z0-9+/]{4}){5,}(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?"
+|(?<![^\n])[ \t]*client-key-data:[ \t]*[A-Za-z0-9+/]{100,}
+|define[ \t]*\([ \t]*['"](?:DB_PASSWORD|(?:SECURE_)?AUTH_(?:KEY|SALT)|LOGGED_IN_(?:KEY|SALT)|NONCE_(?:KEY|SALT))['"]
+ [ \t]*,[ \t]*['"](?!put[ ]your|your|password_here|\$)[^'"\n]{8,}['"]
+|(?<![^\n])PuTTY-User-Key-File-[0-9]:[ \t]*(?:ssh-|ecdsa-)
+|-----BEGIN[ ]OpenVPN[ ]Static[ ]key[ ]V1-----"""
 )
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 BULLET = re.compile(r"^([-*+]|\d+[.)])\s+")

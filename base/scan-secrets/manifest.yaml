@@ -1,13 +1,16 @@
 id: scan-secrets
 name: "Scan Secrets"
-version: "0.1.7"
+version: "0.1.8"
 description: >
-  Blocks credentials: vendor tokens (AWS, GitHub, GitLab, Slack, OpenAI, HF, ...), JWTs, private-key
-  and PGP blocks, named key/token/secret/password values (JSON, YAML, env, HCL, code), URI creds,
-  Authorization literals, Azure storage keys and SAS signatures, CLI password flags; files by path
-  (.env*, .key, .p12, .pfx, .jks, .keystore). Allows AWS's documented example keys and a command password beside a loopback host. Misses: split or encoded
-  values, a value split across lines, a password flag of a tool not listed, a quote escaped twice, quoted values with spaces, unlisted names, a .pem file with no header line, reference-, placeholder- or expression-like values (a call, a subscript, a member chain, a lower-case dotted passphrase). Runs:
-  commit, agent write, turn end. Pragma same line; agent: only if in HEAD; MCP gateway: never.
+  Blocks credentials: vendor tokens (AWS, GitHub, Slack, OpenAI, Groq, ...), JWTs, private-key
+  and PGP blocks, named key/token/secret/password values (JSON, YAML, env, HCL, XML, code), URI creds,
+  Authorization literals, Azure keys and SAS, CLI password flags, npm/netrc/docker/kube/WordPress
+  lines; files by name (.env*, .key, key stores, SSH keys, tfstate, browser stores). Allows AWS's
+  example keys, a command password beside a loopback host, sort.key. Misses: any harmless-.env
+  exception (all are refused), entropy, checksums, cards, JSON and kubeconfig structure, Stripe test
+  keys, split or encoded values, unlisted names and tools, quoted values with spaces, a .pem with no
+  header, reference-, placeholder- or expression-like values. Runs: commit, agent write, turn end.
+  Pragma same line; agent: only if in HEAD; MCP gateway: never.
 artifact: hook
 enforcement: block
 mandatory: true
@@ -30,7 +33,9 @@ hook:
       # but NOT a committed template: a name whose last suffix is .example/.sample/.template/
       # .dist/.defaults (.env.example, .env.local.example), which carries placeholders. A .pem file is judged by
       # what it adds (a private-key block is refused whatever the name), so a public key or a certificate is allowed; .key keeps the path rule.
-      forbidden_path_regex: '(\.env(?![^/]*\.(sample|example|template|dist|defaults)$)(\.[^/]+)?|\.(key|p12|pfx|jks|keystore))$'
+      # A file named exactly sort.key is allowed. The second branch is key stores, SSH keys, Terraform state, browser
+      # stores and an agent's local settings, by name; test, fixture, example and doc folders are spared there.
+      forbidden_path_regex: '(\.env(?![^/]*\.(sample|example|template|dist|defaults)$)(\.[^/]+)?|(?<!(?<![^/])sort)\.key|\.(p12|pfx|jks|keystore))$|^(?!(?:[^/]*/)*?(?:tests?|__tests__|spec|fixtures?|__fixtures__|testdata|examples?|docs?|evals)/)(?:[^/]*/)*?(?:AuthKey_[^/]*\.p8|[^/]*\.(?:ppk|jceks)|id_(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?|[^/]*\.tfstate(?:\.[^/]*)?|(?-i:Cookies|Login\ Data)|cookies\.sqlite|key[34]\.db|signons\.sqlite|\.claude/settings\.local\.json)$'
       allowlist_pragma: '#\s*pragma:\s*allowlist\s+secret'
       content_pattern: |-
         (?ix)
@@ -142,6 +147,52 @@ hook:
         |(?-i:\bpypi-[0-9A-Za-z_-]{85,})
         |(?-i:\brubygems_[0-9a-f]{48}\b)
         |(?-i:\bsk-(?:svcacct|admin)-[0-9A-Za-z_-]{20,})
+        # more vendor shapes, case-sensitive, with no letter, digit, _ or - before the prefix
+        |(?-i:(?<![A-Za-z0-9_-])
+          (?:gsk_[A-Za-z0-9]{40,}
+            |xai-[A-Za-z0-9]{40,}
+            |tvly-(?:dev-|prod-)?[A-Za-z0-9]{28,}
+            |r8_[A-Za-z0-9]{37}(?![A-Za-z0-9_])
+            |re_(?=[A-Za-z_]{0,32}[0-9])[A-Za-z0-9]{8}_[A-Za-z0-9]{24}(?![A-Za-z0-9_])
+            |sbp_[0-9a-f]{40}(?![0-9A-Za-z_])
+            |sb_secret_(?=[A-Za-z_-]{0,64}[0-9])(?=[a-z0-9_-]{0,64}[A-Z])[A-Za-z0-9_-]{20,}
+            |whsec_[A-Za-z0-9+/]{32,}
+            |lsv2_(?:pt|sk)_[0-9a-f]{32}_[0-9a-f]{10}
+            |tskey-(?:auth|api|client)-(?=[A-Za-z-]{0,64}[0-9])(?:[A-Za-z0-9]{8,64}-[A-Za-z0-9]{16,}|[A-Za-z0-9]{24,})
+            |nvapi-(?=[A-Za-z_-]{0,128}[0-9])[A-Za-z0-9_-]{60,}
+            |fc-[0-9a-f]{32}(?![A-Za-z0-9_-])
+            |ABSK(?<![+/=]ABSK)[A-Za-z0-9+/]{100,}
+            |(?:bot)?[0-9]{8,10}:AA[A-Za-z0-9_-]{33}(?![A-Za-z0-9_-])
+            |xox[co]-[0-9]{1,32}-[0-9A-Za-z-]{8,}
+            |(?:ABIA|ACCA)[0-9A-Z]{16}(?![0-9A-Za-z])))
+        |(?-i:discord(?:app)?\.com/api/(?:v[0-9]{1,2}/)?webhooks/[0-9]{16,20}/[A-Za-z0-9_-]{60,})
+        # a 10 or 11 character password with a letter and a digit, only as a whole line of compose or env (CAPITAL name),
+        # Spring properties, an indented YAML password key, or an indented Terraform assignment
+        |(?<![^\n])
+         (?:[ \t]*(?:-[ \t]+)?["']?(?-i:[A-Z0-9_]{0,64}(?:PASSWORD|_PASS|_PWD))(?::[ \t]+|=)["']?
+           |[ \t]*spring\.[a-z0-9.-]{0,80}password[ \t]*[=:][ \t]*
+           |[ \t]+password:[ \t]+(?!(?-i:[a-z]+(?:[A-Z][a-z]*)*[0-9]*)(?![A-Za-z0-9!@\#%^&*+=?~.-]))["']?
+           |[ \t]+(?-i:[a-z0-9_]{0,64}password)[ \t]*=[ \t]*")
+         (?![^\s"']{0,8}?(?:test|example|sample|dummy|fake|change|mock|demo|your|todo|passw|secret|xxxx|123456))
+         (?=[A-Za-z!@\#%^&*+=?~.-]{0,11}[0-9])
+         (?=[0-9!@\#%^&*+=?~.-]{0,11}[A-Za-z])
+         [A-Za-z0-9!@\#%^&*+=?~.-]{10,11}["']?[ \t]*(?:(?:\#|//)[^\n]*)?(?![^\n])
+        # XML: a secret-named element, or a key/value pair; the value carries a digit and is no reference or placeholder
+        |(?:<(?:password|passphrase|client[_.-]?secret|secret[_.-]?key|api[_.-]?key|access[_.-]?key|auth[_.-]?token)>
+           |\bkey[ \t]*=[ \t]*["'][\w.:-]{0,64}?(?:password|secret|api[_-]?key|access[_-]?key|(?:api|auth|access|bearer|bot)[_-]?token)["']
+            [ \t]+value[ \t]*=[ \t]*["'])
+         (?!\$|\{|%|\*|x{3}|\.\.\.|your|example|change|replace|sample|dummy|placeholder)
+         (?=[^<"'\s0-9]{0,128}[0-9])[^<"'\s]{8,}(?=</|["'])
+        # credential lines of npm, netrc, docker, kubeconfig and WordPress files; PuTTY and OpenVPN keys
+        |//[^\s=]{1,200}:_(?:authToken|auth|password)[ \t]*=[ \t]*(?!\$|\{|<|\*|x{3}|\.\.\.)[^\s"'${}<>]{8,}
+        |(?<![^\n])[ \t]*machine[ \t]+\S+[ \t]+login[ \t]+\S+[ \t]+password[ \t]+(?!\$|\{|<|\*|x{3}|your|example)\S{6,}
+        |"auth"[ \t]*:[ \t]*"(?=(?-i:[^a-z"]{0,64}[a-z]))(?=(?-i:[^A-Z"]{0,64}[A-Z]))(?=[A-Za-z+/]{0,64}[0-9=])
+         (?:[A-Za-z0-9+/]{4}){5,}(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?"
+        |(?<![^\n])[ \t]*client-key-data:[ \t]*[A-Za-z0-9+/]{100,}
+        |define[ \t]*\([ \t]*['"](?:DB_PASSWORD|(?:SECURE_)?AUTH_(?:KEY|SALT)|LOGGED_IN_(?:KEY|SALT)|NONCE_(?:KEY|SALT))['"]
+         [ \t]*,[ \t]*['"](?!put[ ]your|your|password_here|\$)[^'"\n]{8,}['"]
+        |(?<![^\n])PuTTY-User-Key-File-[0-9]:[ \t]*(?:ssh-|ecdsa-)
+        |-----BEGIN[ ]OpenVPN[ ]Static[ ]key[ ]V1-----
 
 compliance:
   mitre_atlas:
@@ -152,7 +203,7 @@ compliance:
 provenance:
   author: "chock-core"
   created_at: "2026-07-12T00:00:00Z"
-  updated_at: "2026-11-26T00:00:00Z"
+  updated_at: "2026-12-22T00:00:00Z"
   source_repo: "https://github.com/open-coder-ai/chock-catalog"
   license: "Apache-2.0"
   trust_tier: "community"
@@ -166,6 +217,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.1.8
+  date: '2026-12-22'
+  changes:
+  - "Adds vendor token shapes (Groq, xAI, Tavily, Replicate, Resend, Supabase, Stripe webhook, LangSmith, Tailscale, NVIDIA, Firecrawl, Bedrock, Telegram, Discord webhook, Slack xoxc and xoxo, AWS ABIA and ACCA); 10 and 11 character passwords written as a whole line of compose, Spring or Terraform; secret-named XML elements and key/value pairs; npm, netrc, docker, kubeconfig, WordPress, PuTTY and OpenVPN lines; and names of key stores, SSH keys, Terraform state, browser stores and agent local settings (spared under test, fixture, example and doc folders). A file named exactly sort.key is allowed. These are the parts of scan-secret-files and scan-secrets-entropy a pattern or a path can express; both stay installed and unchanged. Not taken in: judging a .env by its content, asking instead of refusing, checksums and card numbers, entropy, JSON and kubeconfig structure. Tests: test_scan_secrets_fix3.py."
 - version: 0.1.7
   date: '2026-11-26'
   changes:
