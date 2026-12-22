@@ -34,7 +34,8 @@ WINDOWS = "; if ($null -eq $LASTEXITCODE) { exit 2 }; exit $LASTEXITCODE"
 
 @pytest.mark.parametrize("command", [MULTI, f"{MULTI} --stop-check", f"& {MULTI}{WINDOWS}"])
 def test_the_multi_launcher_chock_sync_writes_is_recognised(command: str) -> None:
-    writes = {SETTINGS: hook(command, "PreToolUse"), INDEX: "{}", ".chock/bin/claude_code.py": "x"}
+    index = as_json({"members": [{"argv": ["--gate", ".chock/compiled/x/g.json"]}]})
+    writes = {SETTINGS: hook(command, "PreToolUse"), INDEX: index, ".chock/bin/claude_code.py": "x"}
     assert found(writes) == []
 
 
@@ -82,7 +83,7 @@ def test_a_look_alike_stop_check_still_asks(command: str) -> None:
 
 def added(path: str, before: str, after: str) -> list[str]:
     """The keys the engine would call new: each baseline copy of a key absolves one."""
-    unspent = Counter(f["key"] for f in found({path: before}))
+    unspent = Counter(f["key"] for f in found({path: before}, baseline=True))
     fresh = []
     for item in found({path: after}):
         if unspent[item["key"]]:

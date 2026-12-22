@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from devenv.core import ASK, BLOCK, Collector, norm, risky
+from devenv.core import ASK, BLOCK, Collector, inline_only, norm, risky, shown
 
 #: The launcher `chock sync` writes into agent hook configs, running only files protect-agent-config
 #: guards (.chock/bin, .chock/compiled, policy implementations). Matched whole, so anything added fails it.
@@ -29,6 +29,10 @@ _ARGS = rf"(?:{_TARGET}|{_MULTI}|{_STOP})?"
 CHOCK_WIRING = re.compile(rf"{_LAUNCH}{_ARGS}|& {_LAUNCH}{_ARGS}{_WINDOWS}")
 
 
+#: The rules of agent, task and container commands, where running an unpinned package is a loader.
+_SELF_RUN = frozenset({"dev-claude-hooks", "dev-vscode-folderopen", "dev-devcontainer-init"})
+
+
 def run(  # noqa: PLR0913 -- the finding's parts, named at every call
     c: Collector,
     rule: str,
@@ -38,25 +42,34 @@ def run(  # noqa: PLR0913 -- the finding's parts, named at every call
     *,
     severity: str | None = BLOCK,
     line: int | None = None,
-    value: str = "",
+    args: list | None = None,
+    bare: bool = True,
 ) -> None:
-    """Report a command a tool runs on its own; one that fetches and runs code, or is encoded, always blocks.
+    """Report a command a tool runs on its own; one that fetches and runs code, or is encoded, blocks.
 
-    `severity=None` reports the command only when it is such a payload (it still counts for cross-references).
+    `args` are judged with the command. `severity=None` reports only such a payload (the command still counts
+    for cross-references), and asks for a mere inline program there. `bare` is False for an entry with its own
+    arguments, folder or environment, which is never taken for chock's wiring.
 
-    The message names where it is and why, never the command, which may carry a token.
+    The message shows the command, so the person asked can see what they approve.
     """
     text = command.strip()
-    if not text or CHOCK_WIRING.fullmatch(text):
+    full = " ".join([text, *(str(a) for a in args or [])]).strip()
+    if not full:
         return
-    reason = risky(text)
-    line = line or c.line_of(re.sub(r"(?:\.\d+)+$", "", where).rsplit(".", 1)[-1], text[:40])
-    c.commands.append((where, text, line))
+    needle = re.sub(r"(?:\[.*\])?(?:#\w+)?$", "", where).rsplit(".", 1)[-1]
+    line = line or c.line_of(needle, text[:40])
+    if bare and CHOCK_WIRING.fullmatch(text):
+        c.wired.append((where, text, line))
+        return
+    reason = risky(full, packages=rule in _SELF_RUN)
+    c.commands.append((where, full, line))
     if severity is None and not reason:
         return
-    shown = f"{label} at {where}" + (f", and it {reason}" if reason else "")
-    level = BLOCK if reason or severity is None else severity
-    c.add(rule, f"{where}={norm(text)}", shown, severity=level, line=line, value=value or norm(text))
+    message = f"{label} at {where}" + (f", and it {reason}" if reason else "") + f": {shown(full)}"
+    soft = severity is None and inline_only(full)
+    level = ASK if soft else BLOCK if reason or severity is None else severity
+    c.add(rule, f"{where}={norm(full)}", message, severity=level, line=line, value=full)
 
 
 _DANGEROUS_ENV = re.compile(
@@ -78,6 +91,16 @@ _DANGEROUS_ENV = re.compile(
 _COMMON_ENV = frozenset({"PYTHONPATH"})
 
 
+_VIEWERS = frozenset({"PAGER", "EDITOR", "VISUAL", "GIT_EDITOR"})
+#: Stock pagers and editors by bare name: a path or an argument string is not one.
+_STOCK = frozenset({"", "cat", "less", "more", "true", "vi", "vim", "nvim", "nano", "emacs", "code --wait"})
+
+
+def _ordinary(name: str, value: str) -> bool:
+    """A redirecting name common in team files, or a pager or editor set to a stock program."""
+    return name in _COMMON_ENV or (name in _VIEWERS and value.strip() in _STOCK)
+
+
 def dangerous_env(name: str) -> bool:
     """An environment name that redirects an agent's endpoint, credentials, trust or the programs it runs."""
     return bool(_DANGEROUS_ENV.fullmatch(name.strip().upper()))
@@ -93,6 +116,5 @@ def env_overrides(c: Collector, rule: str, where: str, env: object) -> None:
                 f"{where}.{name}={norm(value)}",
                 f"environment override {name} at {where}: it can redirect the agent's endpoint, credentials or programs",
                 line=c.line_of(where.split(".", 1)[0], str(name)),
-                severity=ASK if str(name).strip().upper() in _COMMON_ENV else BLOCK,
-                value=norm(value),
+                severity=ASK if _ordinary(str(name).strip().upper(), str(value)) else BLOCK,
             )

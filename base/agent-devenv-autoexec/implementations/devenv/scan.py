@@ -8,7 +8,7 @@ import re
 import subprocess
 from pathlib import Path, PurePosixPath
 
-from devenv.core import ASK, BLOCK, MAX_COMMAND, Collector, Finding, digest, norm
+from devenv.core import ASK, BLOCK, MAX_COMMAND, Collector, Finding, digest, loader_text, norm, shown
 from devenv.parse import UnreadableError
 from devenv.paths import SPAWN_ONLY, handler_for, normalized
 from devenv.spawn import spawns
@@ -85,18 +85,24 @@ def cross_references(collectors: dict[str, Collector], added: dict[str, str]) ->
         copilot = ".github" if home[:2] == [".github", "hooks"] else None
         own = next((part for part in home if part in AGENT_DIRS), copilot)
         for where, command, line in c.commands:
-            for token in paths_in(command):
+            found = paths_in(command)
+            # A script at the root has no folder for `paths_in` to see.
+            found += [w for w in command.split() if "/" not in w and normalized(w) in added]
+            for token in found:
                 target = normalized(token)
                 first = target.split("/", 1)[0]
+                ours = target in added and target != normalized(path)
                 if first in AGENT_DIRS and own is not None and first != own:
                     message, level = f"command at {where} in {own} runs a script kept in {first}", BLOCK
-                elif target in added and target != normalized(path):
+                elif ours and loader_text(added[target]):
+                    message, level = f"command at {where} runs {token}, which this change fills with a loader", BLOCK
+                elif ours:
                     message, level = f"command at {where} runs {token}, which this change writes", ASK
                 else:
                     continue
                 content = f"#{digest(added[target])}" if target in added else ""
                 detail = f"{where}->{target}{content}"
-                c.add("dev-cross-reference", detail, message, severity=level, line=line, value=token)
+                c.add("dev-cross-reference", detail, f"{message}: {shown(command)}", severity=level, line=line)
 
 
 _GIT_CONFIGS = re.compile(r"(?:^|/)(?:\.gitmodules|[^/]*\.gitconfig)$")

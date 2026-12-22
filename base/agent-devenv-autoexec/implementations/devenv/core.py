@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from typing import NamedTuple
 
 from devenv.download import saved_then_run
+from devenv.loaders import fetches_and_runs, only_prints, unwrapped
 
 BLOCK, ASK = "block", "ask"
 
@@ -47,7 +48,7 @@ class Finding(NamedTuple):
     detail: str
     message: str
     severity: str
-    #: What a JSON file's waiver may name beside the key: the command or value as written.
+    #: The command and its arguments as written, shown to the person asked to approve it.
     value: str = ""
 
 
@@ -60,6 +61,8 @@ class Collector:
         self.found: list[Finding] = []
         #: Each command a config makes a tool run: (where, command, line), for the cross-reference check.
         self.commands: list[tuple[str, str, int]] = []
+        #: Each entry taken for chock's own wiring, checked against what the change writes.
+        self.wired: list[tuple[str, str, int]] = []
 
     def add(  # noqa: PLR0913 -- the finding's parts, named at every call
         self, rule: str, detail: str, message: str, *, severity: str = BLOCK, line: int | None = None, value: str = ""
@@ -71,6 +74,8 @@ class Collector:
         at = 0
         for needle in needles:
             found = self.text.find(needle, at)
+            if found < 0:  # a JSON file holds quotes and newlines escaped
+                found = self.text.find(json.dumps(needle, ensure_ascii=False)[1:-1], at)
             if found < 0:
                 break
             at = found
@@ -181,21 +186,56 @@ _NETWORK = re.compile(
 )
 
 
-def risky(command: str) -> str | None:
-    """Why a command fetches and runs, or runs an encoded or inline payload; None when it does neither."""
+def risky(command: str, *, packages: bool = True) -> str | None:
+    """Why a command fetches and runs, or runs an encoded or inline payload; None when it does neither.
+
+    `packages` counts an unpinned or remote package run (`npx x`), which is not judged in a git hook or a
+    script, where running a project's own tools that way is the norm."""
     if len(command) > MAX_COMMAND:
         # Not searched: the time would grow with its length, so it is refused instead.
         return "is too long to judge"
-    piped = _PIPE_TO_INTERP.search(command) or _SUBST_FETCH.search(command) or _EVAL_FETCH.search(command)
-    if piped or saved_then_run(command):
+    plain = unwrapped(command)
+    piped = _PIPE_TO_INTERP.search(plain) or _SUBST_FETCH.search(plain) or _EVAL_FETCH.search(plain)
+    if piped or saved_then_run(plain) or fetches_and_runs(plain, packages=packages):
         return "fetches and runs code"
-    if _ENCODED.search(command):
+    if _ENCODED.search(command) and not only_prints(command):
         return "runs an encoded or inline program"
     return None
 
 
 def network(command: str) -> bool:
     return bool(_NETWORK.search(command))
+
+
+_INLINE = re.compile(r"(?i)\b(?:(?:node|deno|bun)\s+(?:-e|--eval|-p|--print)|python[0-9.]*\s+-c|(?:perl|ruby)\s+-e)\b")
+
+
+def inline_only(command: str) -> bool:
+    """A program given on the command line that neither reaches the network nor carries anything encoded."""
+    found = _INLINE.search(command)
+    rest = _INLINE.sub("", command)
+    return bool(found) and not (network(command) or _ENCODED.search(rest) or fetches_and_runs(unwrapped(command)))
+
+
+def loader_text(text: str) -> bool:
+    """Whether a script's own lines download and run something."""
+    code = "\n".join(line for line in text.split("\n") if not line.lstrip().startswith(("#", "//")))
+    lines = code.split("\n")
+    return saved_then_run(code) or any(risky(line, packages=False) == "fetches and runs code" for line in lines)
+
+
+#: A command is shown to the person in full up to this, then as its head and tail, so a long harmless
+#: prefix cannot hide the end.
+_SHOWN_HEAD, _SHOWN_TAIL = 250, 200
+
+
+def shown(command: str) -> str:
+    """The command for a message: one line, control characters escaped."""
+    text = "".join(ch if ch.isprintable() else ascii(ch)[1:-1] for ch in command)
+    if len(text) <= _SHOWN_HEAD + _SHOWN_TAIL:
+        return f"`{text}`"
+    cut = len(text) - _SHOWN_HEAD - _SHOWN_TAIL
+    return f"`{text[:_SHOWN_HEAD]}` ...{cut} characters... `{text[-_SHOWN_TAIL:]}`"
 
 
 #: Folders package managers and virtualenv tools create, where a configured tool path is expected.

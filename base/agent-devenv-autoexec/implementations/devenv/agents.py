@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from urllib.parse import urlsplit
 
 from devenv.commands import env_overrides, run
-from devenv.core import ASK, Collector, digest, dotted, norm
+from devenv.core import ASK, Collector, digest, dotted, norm, shown
 from devenv.parse import UnreadableError, front_matter, json_value, yaml_leaves
 
 HOOKS, ENV, APPROVE = "dev-claude-hooks", "dev-claude-env-override", "dev-mcp-autoapprove"
@@ -61,6 +61,16 @@ def loopback(url: str) -> bool:
         return False
 
 
+def _matcher(table: object, path: tuple) -> str:
+    """The matchers at and above a hook, which say when it fires and so belong in its key."""
+    node, found = table, []
+    for part in (None, *path):
+        node = node if part is None else node[part]
+        if isinstance(node, dict) and "matcher" in node:
+            found.append(norm(node["matcher"]))
+    return f"[{'/'.join(found)}]" if found else ""
+
+
 def hook_commands(c: Collector, where: str, hooks: object) -> None:
     """Every command or off-machine URL a hook table runs, on any event and whatever the vendor's nesting;
     each asks. Its cwd/env/shell are in the key and its env is judged like settings env."""
@@ -68,20 +78,25 @@ def hook_commands(c: Collector, where: str, hooks: object) -> None:
         spot = f"{where}.{dotted(path)}" if path else where
         context = {key: node[key] for key in CONTEXT_KEYS if key in node}
         suffix = f"#{digest(context)}" if context else ""
+        matcher = _matcher(hooks, path)
+        args = node.get("args") if isinstance(node.get("args"), list) else None
+        bare = not {"args", "cwd", "env", "workingDirectory"} & set(node)
         for key in sorted(COMMAND_KEYS & set(node)):
             if isinstance(node[key], str):
-                entry, line = f"{spot}.{key}{suffix}", c.line_of(node[key][:40])
-                run(c, HOOKS, entry, node[key], "hook command", severity=ASK, line=line)
+                entry, line = f"{spot}.{key}{matcher}{suffix}", c.line_of(node[key][:40])
+                run(c, HOOKS, entry, node[key], "hook command", severity=ASK, line=line, args=args, bare=bare)
         if isinstance(node.get("url"), str) and not loopback(node["url"]):
-            url, message = norm(node["url"]), f"HTTP hook sends session data off this machine at {spot}"
-            c.add(HOOKS, f"{spot}.url{suffix}={url}", message, severity=ASK, line=c.line_of(node["url"]), value=url)
+            url = node["url"]
+            message = f"HTTP hook sends session data off this machine at {spot}: {shown(url)}"
+            detail = f"{spot}.url{matcher}{suffix}={norm(url)}"
+            c.add(HOOKS, detail, message, severity=ASK, line=c.line_of(url))
         if any(isinstance(node.get(key), str) for key in (*COMMAND_KEYS, "url")):
             env_overrides(c, ENV, f"{spot}.env", node.get("env"))
 
 
 def approve(c: Collector, where: str, what: str, *, value: object = True) -> None:
     line = c.line_of(where.rsplit(".", 1)[-1])
-    c.add(APPROVE, f"{where}={norm(value)}", f"{what} at {where}", line=line, value=norm(value))
+    c.add(APPROVE, f"{where}={norm(value)}", f"{what} at {where}", line=line)
 
 
 def claude_settings(c: Collector) -> None:
@@ -116,7 +131,9 @@ def claude_markdown(c: Collector) -> None:
     found = front_matter(c.text)
     if found is not None:
         body, offset = found
-        for path, value, line in yaml_leaves(body):
+        leaves = yaml_leaves(body)
+        matchers = [(path[:-1], norm(value)) for path, value, _ in leaves if path and path[-1] == "matcher"]
+        for path, value, line in leaves:
             key = str(path[0])
             spot = dotted(path)
             if key in ("allowed-tools", "tools"):
@@ -126,7 +143,9 @@ def claude_markdown(c: Collector) -> None:
             elif key == "permissionMode" and value.strip() in ("bypassPermissions", "dontAsk"):
                 c.add(APPROVE, f"{key}={value}", f"permission prompts skipped at {spot}", line=line + offset)
             elif key == "hooks" and str(path[-1]) in COMMAND_KEYS:
-                run(c, HOOKS, spot, value, "hook command in front matter", severity=ASK, line=line + offset)
+                above = "/".join(m for prefix, m in matchers if path[: len(prefix)] == prefix)
+                entry = f"{spot}[{above}]" if above else spot
+                run(c, HOOKS, entry, value, "hook command in front matter", severity=ASK, line=line + offset)
     for match in _INLINE.finditer(c.text):
         line = c.text.count("\n", 0, match.start()) + 1
         run(c, HOOKS, "inline-shell", match.group(1), "inline shell the command runs", severity=ASK, line=line)

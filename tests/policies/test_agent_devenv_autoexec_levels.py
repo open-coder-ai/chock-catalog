@@ -212,7 +212,9 @@ def test_normalizing_keeps_drive_letters_and_parent_steps() -> None:
     assert paths.normalized("C:/a/../B. /x.json:s:$DATA") == "c:/a/../b/x.json"
 
 
-WAIVER = {"chock:allow": {HOOKS: ["npm run setup"], OPEN: ["npm run watch"]}}
+#: A waiver names a finding's key (the message prints it); it counts from the base, the engine's `baseline` run.
+SETUP = "hooks.SessionStart.hooks.command=npm run setup"
+WAIVER = {"chock:allow": {HOOKS: [SETUP]}}
 
 
 @pytest.fixture
@@ -222,15 +224,20 @@ def person(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.usefixtures("person")
-def test_a_json_waiver_names_the_reviewed_value(tmp_path: Path) -> None:
-    assert found({SETTINGS: hook("npm run setup", **WAIVER)}, root=tmp_path) == []
-    assert found({TASKS: task("npm run watch", **WAIVER)}, root=tmp_path) == []
-    assert len(found({SETTINGS: hook("npm run other", **WAIVER)}, root=tmp_path)) == 1
+def test_a_json_waiver_in_the_base_names_the_reviewed_key(tmp_path: Path) -> None:
+    base = {SETTINGS: json.dumps(WAIVER)}
+    [held] = found(base, root=tmp_path, baseline=True)
+    [reviewed] = found({SETTINGS: hook("npm run setup")}, root=tmp_path)
+    [other] = found({SETTINGS: hook("npm run other")}, root=tmp_path)
+    assert held["key"] == reviewed["key"] != other["key"]
 
 
-@pytest.mark.parametrize("entry", ["x", {HOOKS: "npm run setup"}, {HOOKS: [1, ""]}, {ENV: ["npm run setup"]}])
+@pytest.mark.usefixtures("person")
+@pytest.mark.parametrize("entry", ["x", {HOOKS: SETUP}, {HOOKS: [1, ""]}, {ENV: [SETUP]}, {"nope": [SETUP]}])
 def test_a_malformed_or_other_rules_waiver_waives_nothing(tmp_path: Path, entry: object) -> None:
-    assert len(found({SETTINGS: hook("npm run setup", **{"chock:allow": entry})}, root=tmp_path)) == 1
+    held = found({SETTINGS: as_json({"chock:allow": entry})}, root=tmp_path, baseline=True)
+    [reviewed] = found({SETTINGS: hook("npm run setup")}, root=tmp_path)
+    assert reviewed["key"] not in [f["key"] for f in held]
 
 
 def test_adding_a_waiver_does_not_make_an_unchanged_task_new(tmp_path: Path) -> None:
@@ -238,9 +245,6 @@ def test_adding_a_waiver_does_not_make_an_unchanged_task_new(tmp_path: Path) -> 
     assert {f["key"] for f in found({TASKS: task("make", **WAIVER)}, root=tmp_path)} == before
 
 
-def test_an_agents_json_waiver_counts_only_when_committed(tmp_path: Path) -> None:
-    waived = hook("npm run setup", **WAIVER)
-    bare = scriptkit.init_repo(tmp_path / "bare", {"README": "x"})
-    assert len(found({SETTINGS: waived}, event="tool_use", root=bare)) == 1
+def test_the_change_itself_never_applies_a_json_waiver(tmp_path: Path) -> None:
     repo = scriptkit.init_repo(tmp_path / "r", {SETTINGS: json.dumps(WAIVER)})
-    assert found({SETTINGS: waived}, event="tool_use", root=repo) == []
+    assert len(found({SETTINGS: hook("npm run setup", **WAIVER)}, event="tool_use", root=repo)) == 1
