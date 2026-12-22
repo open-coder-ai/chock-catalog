@@ -26,7 +26,9 @@ def judge(cmd: Cmd, allow: Allowlist, *, quiet: bool = False) -> list[Verdict]:
     """Every verdict one simple command earns."""
     urls, uploads, pre = http_target(cmd, allow)
     found = [pre, upload_verdict(allow, urls) if uploads else None, exfil.get_exfil(allow, urls)]
-    found += [exfil.dns_exfil(cmd), exfil.interpreter_http(cmd), exfil.rewires_clients(cmd, inert=quiet)]
+    # an inert here-document writes nothing, so naming a client file in it is not a write
+    found += [exfil.dns_exfil(cmd), exfil.interpreter_http(cmd)]
+    found.append(exfil.rewires_clients(cmd._replace(doc="") if quiet else cmd))
     found += [
         upload.sockets(cmd, allow),
         upload.openssl(cmd, allow),

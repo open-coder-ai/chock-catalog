@@ -123,7 +123,7 @@ def output_targets(cmd: Cmd) -> list[str]:
     return found
 
 
-def rewires_clients(cmd: Cmd, *, inert: bool = False) -> Verdict:
+def rewires_clients(cmd: Cmd) -> Verdict:
     """A write to ~/.curlrc, ~/.wgetrc (a default proxy or destination for every later call) or the allowlist file."""
     text = " ".join(cmd.args)
     interpreter = bool(INTERPRETER.fullmatch(cmd.name))
@@ -134,7 +134,7 @@ def rewires_clients(cmd: Cmd, *, inert: bool = False) -> Verdict:
         edits = pattern is ALLOWLIST_FILE and (
             (cmd.name in EDITORS and pattern.search(text)) or (cmd.name == "sed" and SED_WRITE.search(text))
         )
-        if touched or edits or (interpreter and not inert and pattern.search(cmd.doc)):
+        if touched or edits or (interpreter and pattern.search(cmd.doc)):
             return refuse(reason)
     operands = [a for a in cmd.args if not a.startswith("-")]
     into = ([operands[-1]] if operands and cmd.name in ("cp", "mv", "install", "rsync", "ln") else []) + output_targets(
