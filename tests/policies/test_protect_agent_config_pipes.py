@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -54,7 +55,6 @@ LOOPS_OPEN = [
     'git ls-files docs | while read f; do git restore "$f"; done',
     'git ls-files -- docs | while read -r f; do git restore "$f"; done',
     'git ls-files docs | while IFS= read -r f; do git restore -- "${f}"; done',
-    'git diff --name-only -- docs | while read f; do git checkout HEAD -- "$f"; done',
     'for f in *.log; do rm "$f"; done',
     'for f in build/a.o build/b.o; do rm "$f"; done',
     'for f in *.log *.tmp; do\n  rm -f "$f"\ndone',
@@ -136,7 +136,7 @@ EVERYDAY = [
 
 @pytest.fixture(autouse=True)
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    (tmp_path / ".git").mkdir()
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)  # noqa: S607 -- git from PATH
     for folder in ("docs", "notes", "src", "build", ".claude"):
         (tmp_path / folder).mkdir()
     (tmp_path / "docs" / "guide.md").write_text("x")
@@ -184,7 +184,6 @@ OPTION_SPELLINGS_OPEN = [
     "unzip -o /tmp/x.zip -x .claude/settings.json",
     "unzip -o /tmp/x.zip -dbuild",
     "unzip -Psecret -o /tmp/x.zip",
-    'git ls-files --exclude-standard -o docs | while read f; do rm "$f"; done',
 ]
 
 
@@ -199,8 +198,8 @@ def test_each_spelling_of_an_option_on_unprotected_work_passes(raw: str) -> None
 
 
 def test_a_folder_with_more_entries_than_are_looked_through_is_not_bound(monkeypatch: pytest.MonkeyPatch) -> None:
-    loops = GUARD.refuses.__globals__["Loops"].enter.__globals__
-    monkeypatch.setitem(loops, "_ENTRIES", 0)
+    budget = GUARD.refuses.__globals__["unrolled"].__globals__["_Budget"]
+    monkeypatch.setattr(budget, "left", 0)
     assert GUARD.check('git ls-files docs | while read f; do rm "$f"; done') == GUARD.REASON
 
 

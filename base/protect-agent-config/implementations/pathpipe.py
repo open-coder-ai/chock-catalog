@@ -132,14 +132,19 @@ def _xargs(w: Any, clause: _Clause, before: list[Cmd]) -> bool:
     if found is None or not found[0]:
         return False
     inner, mark = found
+    w.budget -= 100 * len(before)  # reading an earlier stage costs too
+    if w.budget < 0:
+        return True
     names = [n for cmd in before for n in _printed(w, cmd)]
     names += [word for text in _here(w, clause.reads) for word in text.split()]
-    texts = (
-        shlex.join([a.replace(mark, n) for a in inner]) if mark else shlex.join([*inner, n])
-        for n in dict.fromkeys(names)
-        if "\0" not in n
+    names = [n for n in dict.fromkeys(names) if "\0" not in n]
+    length, marks = len(shlex.join(inner)), sum(a.count(mark) for a in inner) if mark else 1
+    w.budget -= sum(length + marks * len(n) for n in names)
+    if w.budget < 0:
+        return True  # too much to read in time: refused, since a client may let a slow hook's command through
+    return any(
+        w.sub(shlex.join([a.replace(mark, n) for a in inner]) if mark else shlex.join([*inner, n])) for n in names
     )
-    return any(w.sub(text) for text in texts)
 
 
 def _patch_fed(w: Any, cmd: Cmd) -> bool:

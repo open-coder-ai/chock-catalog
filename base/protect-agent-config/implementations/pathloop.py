@@ -1,154 +1,144 @@
-"""The names a loop variable can hold, when the line shows them: a literal `for` list or a git listing (stdlib only)."""
+"""A line that is nothing but loops of two exact shapes, rewritten as the commands they run (stdlib only).
+
+`for NAME in PLAIN ...; do BODY; done` and `git ls-files [--] FOLDERS | while read NAME; do BODY; done`, where BODY is
+plain commands that use the variable only as a whole quoted word. Any other line is left as it is, and judged as it is.
+"""
 
 from __future__ import annotations
 
-import itertools
+import glob
 import os
 import posixpath
 import re
+import subprocess
 from typing import Any
 
-from chock_shellparse.parse import Cmd, _Clause
-from pathtext import SUBST
+from pathset import hit
 
-_LISTING = {
-    "ls-files": frozenset(("-z", "-m", "--modified", "-c", "--cached", "-d", "--deleted", "-o", "--others")),
-    "diff": frozenset(("-z", "--name-only", "--cached", "--staged")),
-}
-_EXTRA = ("--exclude-standard", "--diff-filter=")
-_UNCLEAR = re.compile(r"[$`*?\[:]")
-_NAME = re.compile(r"[A-Za-z_]\w*")
-_DEFINES = re.compile(r"[\w-]\s*\(\s*\)|(?:^|[;&|\n])\s*function\s")  # `f() {` and `function f`
-_VALUES = 64  # the most names, or combinations of names, one loop body is read with
-_ENTRIES = 20000  # the most files a listed folder is looked through before the loop is left unread
+_TAIL = r" *[;\n]\s*do\s+(?P<body>.*?)[;\n]\s*done"
+_FOR = re.compile(r"for (?P<name>[a-z_]\w*) +in +(?P<items>[^;\n]+?)" + _TAIL, re.DOTALL)
+_READ = re.compile(
+    r"git ls-files(?: +--)?(?P<items>(?: +[\w./+-]+)+) *\| *while +(?:IFS= +)?read +(?:-r +)?(?P<name>[a-z_]\w*)"
+    + _TAIL,
+    re.DOTALL,
+)
+_BETWEEN = re.compile(r"\s*[;\n]\s*")
+_ITEM = re.compile(r"[\w./*?+][\w./*?+-]*")  # no space, quote, `$`, `~`, brace, bracket or leading dash
+_WORD = re.compile(r"[\w./=:+,@%-]+")
+# Commands that run no script text and set no variable; any other command in a body leaves the loop as it is.
+_PLAIN = frozenset(
+    (
+        *("rm", "mv", "cp", "git", "cat", "echo", "head", "tail", "wc", "grep", "ls", "stat", "file", "du", "test"),
+        *("touch", "chmod", "gzip", "gunzip", "md5sum", "sha256sum", "basename", "dirname"),
+    )
+)
+_LOOPS, _VALUES, _COMMANDS = 8, 32, 64
+_ENTRIES = 5000  # the most files and folders looked through for one line
 _ONE = "chock-listed"  # a plain name standing for any file a clean folder lists
 
 
-def _clean(w: Any, path: str, env: dict[str, str]) -> bool:
-    """Whether a folder exists, and neither it nor anything on disk below it is, or links to, a protected path."""
-    if _UNCLEAR.search(path) or w.reaches(path, env, parents=True, whole=True):
+class _Budget(dict[str, bool]):
+    """Each folder's answer, and how many entries may still be looked through."""
+
+    left = _ENTRIES
+
+
+def _indexed(w: Any, folder: str) -> list[str] | None:
+    """The files the index holds below a folder; None when git cannot say, or one of them is a link."""
+    command = ["git", "-c", "core.fsmonitor=false", "ls-files", "-s", "-z", "--", folder]
+    here = os.path.join(w.base, "" if w.cwd == "." else w.cwd)
+    try:
+        done = subprocess.run(  # noqa: S603 -- a fixed git argv; the folder follows `--`, never a shell word
+            command, cwd=here, capture_output=True, text=True, timeout=5, check=True
+        )
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        return None
+    entries = [entry.partition("\t") for entry in done.stdout.split("\0") if entry]
+    return None if any(head.startswith("120000") for head, _, _ in entries) else [name for _, _, name in entries]
+
+
+def _looked(w: Any, folder: str, seen: _Budget) -> bool:
+    """Whether nothing below a folder, in the index or on disk, is a link or a path that blocks or asks."""
+    top = os.path.join(w.base, "" if w.cwd == "." else w.cwd, folder)
+    names = _indexed(w, folder) if os.path.isdir(top) and not os.path.islink(top) else None
+    if names is None:
         return False
-    inside, loose = w._path(path, env)
-    top = os.path.join(w.base, path if w.cwd == "." else posixpath.join(w.cwd or "", path))
-    if loose or not os.path.isdir(top):
+    inside = w._path(folder, {})[0]
+    seen.left -= len(names)
+    for here, dirs, files in os.walk(top):
+        seen.left -= len(dirs) + len(files)
+        if seen.left < 0 or any(os.path.islink(os.path.join(here, n)) for n in (*dirs, *files)):
+            return False
+        below = os.path.relpath(here, top).replace(os.sep, "/")
+        names += [posixpath.join(folder, below, n) for n in (*dirs, *files)]
+    # `hit` here is the path test itself: the walk's own counts only what blocks, and a path that asks is not clean
+    return seen.left >= 0 and not any(
+        hit(posixpath.normpath(posixpath.join(inside, posixpath.relpath(n, folder)))) for n in names
+    )
+
+
+def _clean(w: Any, folder: str, seen: _Budget) -> bool:
+    folder = folder.rstrip("/") or "/"
+    if ".." in folder.split("/") or w.reaches(folder, {}, parents=True, whole=True):
         return False
-    seen = 0
-    for folder, dirs, files in os.walk(top):
-        for entry in (*dirs, *files):
-            seen += 1
-            here = os.path.join(folder, entry)
-            relative = posixpath.join(inside, os.path.relpath(here, top).replace(os.sep, "/"))
-            if seen > _ENTRIES or w.hit(w.normal(relative)):
-                return False
-            if os.path.islink(here) and _escapes(w, here):
-                return False
+    if folder not in seen:
+        seen[folder] = _looked(w, folder, seen)
+    return seen[folder]
+
+
+def _literal(w: Any, item: str, seen: _Budget) -> bool:
+    """Whether a `for` item is a plain word, or a glob that stays in its folder and matches only unprotected files."""
+    parts = item.split("/")
+    if not _ITEM.fullmatch(item) or ".." in parts:
+        return False
+    if not any(c in item for c in "*?"):
+        return True
+    if any(p.startswith(".") and ("*" in p or "?" in p) for p in parts):
+        return False
+    here = os.path.join(w.base, "" if w.cwd == "." else w.cwd)
+    for found in glob.iglob(os.path.join(glob.escape(here), item)):
+        seen.left -= 1
+        name = os.path.relpath(found, here).replace(os.sep, "/")
+        if seen.left < 0 or os.path.islink(found) or hit(name):
+            return False
+        if os.path.isdir(found) and not _clean(w, name, seen):
+            return False
     return True
 
 
-def _escapes(w: Any, link: str) -> bool:
-    """Whether a link ends at a protected path, a folder holding one, the repository folder or outside it."""
-    there = os.path.relpath(os.path.realpath(link), os.path.realpath(w.base)).replace(os.sep, "/")
-    path = w.normal(there)
-    return path in (".", "..") or path.startswith("../") or w.hit(path) or w._parent(path)
-
-
-def _listed(w: Any, cmd: Cmd) -> list[str] | None:
-    """A name for each folder `git ls-files` or `git diff --name-only -- DIRS` is limited to, when all are clean."""
-    if cmd.name != "git" or cmd.env.keys() - {"PWD"} or cmd.writes or not cmd.args or cmd.args[0] not in _LISTING:
+def _values(w: Any, match: re.Match[str], seen: _Budget) -> list[str] | None:
+    items = match["items"].split()
+    if len(items) > _VALUES or any(i.startswith("-") for i in items):
         return None
-    sub, rest = cmd.args[0], cmd.args[1:]
-    before = rest[: rest.index("--")] if "--" in rest else rest
-    options = [a for a in before if a.startswith("-")]
-    if any(a not in _LISTING[sub] and not a.startswith(_EXTRA) for a in options):
+    if match.re is _FOR:
+        return items if all(_literal(w, i, seen) for i in items) else None
+    return [posixpath.join(i, _ONE) for i in items] if all(_clean(w, i, seen) for i in items) else None
+
+
+def _body(text: str, name: str, values: list[str]) -> list[str] | None:
+    """Each command of a loop body once per value, or None when the body is more than plain commands."""
+    held = {f'"${name}"', f'"${{{name}}}"'}
+    statements = [words for part in re.split(r"[;\n]", text) if (words := part.split())]
+    plain = all(s[0] in _PLAIN and all(a in held or _WORD.fullmatch(a) for a in s[1:]) for s in statements)
+    if not statements or not plain or len(statements) * len(values) > _COMMANDS:
         return None
-    if sub == "diff" and ("--name-only" not in options or "--" not in rest or w.cwd != "."):
-        return None
-    paths = rest[rest.index("--") + 1 :] if "--" in rest else []
-    paths = [*(a for a in before if sub == "ls-files" and not a.startswith("-")), *paths]
-    if not paths or not all(_clean(w, p, cmd.env) for p in paths):
-        return None
-    return [posixpath.join(p, _ONE) for p in paths]
+    return [" ".join(v if a in held else a for a in s) for v in values for s in statements]
 
 
-class Loops:
-    """The loops the walk is inside, and what each one's variable holds."""
-
-    def __init__(self, line: list[tuple[_Clause, str]]) -> None:
-        self.stack: list[tuple[str, list[str]] | None] = []
-        self.fed_done = any(c.words[:1] == ["done"] and c.reads for c, _ in line)
-        self.calls = any(c.words[:1] == ["function"] or _DEFINES.search(" ".join(c.words)) for c, _ in line)
-        heads = [w for c, _ in line if (w := _head(c.words))]
-        self.heads = {name: heads.count(name) for name in heads}
-
-    def bound(self, w: Any, name: str) -> bool:
-        """Whether the variable is set by nothing but the loop heads that name it."""
-        bindings = w.bound
-        return (
-            not (bindings.opaque or self.calls or _DEFINES.search(w.text))  # a function can set it from elsewhere
-            and name not in bindings.refs
-            and bindings.counts[name] == 2 * self.heads.get(name, 0) > 0
-        )
-
-    def enter(self, w: Any, clause: _Clause, cmds: list[Cmd], before: list[Cmd]) -> None:
-        """Push at a loop head, pop at `done`."""
-        words = list(clause.words)
-        while words[:1] and words[0] in ("do", "then", "else", "!", "{"):
-            words.pop(0)
-        if words[:1] == ["done"]:
-            self.stack = self.stack[:-1]
-            return
-        if inner := _head(clause.words):  # an inner loop of the same name leaves the outer one's value unknown
-            self.stack = [None if held and held[0] == inner else held for held in self.stack]
-        if words[:1] in (["for"], ["select"]):
-            name, listed = words[1] if len(words) > 1 else "", words[3:] if words[2:3] == ["in"] else []
-            literal = listed and not any("$" in v or "`" in v or SUBST in v for v in listed)
-            self.stack.append((name, listed) if literal and self.bound(w, name) else None)
-        elif words[:1] in (["while"], ["until"]):
-            name, found = _head(clause.words), None
-            if name and not self.fed_done and len(before) == 1 and not (cmds and cmds[0].reads):
-                found = _listed(w, before[0])
-            self.stack.append((name, found) if found and self.bound(w, name) else None)
-
-    def each(self, cmd: Cmd) -> list[Cmd]:
-        """The command once for every combination of the names its loop variables can hold."""
-        held = {name: found for name, found in filter(None, self.stack)}
-        used = [n for n in held if any(_uses(n, a) for a in (*cmd.args, *cmd.writes, *cmd.env.values()))]
-        sizes = 1
-        for name in used:
-            sizes *= len(held[name])
-        if not used or sizes > _VALUES:
-            return [cmd]
-        found = []
-        for chosen in itertools.product(*(held[n] for n in used)):
-            values = dict(zip(used, chosen, strict=True))
-            found.append(
-                cmd._replace(
-                    args=[_put(a, values) for a in cmd.args],
-                    writes=[_put(a, values) for a in cmd.writes],
-                    env={k: _put(v, values) for k, v in cmd.env.items()},
-                )
-            )
-        return found
-
-
-def _head(words: list[str]) -> str:
-    """The variable a `for NAME in …` or `while [IFS=] read [-r] NAME` head sets, else empty."""
-    words = [w for w in words if w not in ("do", "then", "else", "!", "{") and w != "IFS="]
-    if words[:1] in (["for"], ["select"]):
-        name = (words[1:2] or [""])[0]
-    elif words[:2] == ["while", "read"]:
-        rest = [w for w in words[2:] if w != "-r"]
-        name = rest[0] if len(rest) == 1 else ""
-    else:
-        return ""
-    return name if _NAME.fullmatch(name) else ""
-
-
-def _uses(name: str, text: str) -> bool:
-    return re.search(rf"\$(?:\{{{name}\}}|{name}(?!\w))", text) is not None
-
-
-def _put(text: str, values: dict[str, str]) -> str:
-    for name, value in values.items():
-        text = re.sub(rf"\$(?:\{{{name}\}}|{name}(?!\w))", lambda _, v=value: v, text)
-    return text
+def unrolled(w: Any, line: str) -> str | None:
+    """The commands a line of loops runs, one per line; None when any part of the line is something else."""
+    text, at, seen, commands = line.strip(), 0, _Budget(), []
+    for _ in range(_LOOPS):
+        match = _FOR.match(text, at) or _READ.match(text, at)
+        if match is None or (values := _values(w, match, seen)) is None:
+            return None
+        if (body := _body(match["body"], match["name"], values)) is None:
+            return None
+        commands += body
+        at = match.end()
+        if at == len(text):
+            return "\n".join(commands) if len(commands) <= _COMMANDS else None
+        if (between := _BETWEEN.match(text, at)) is None:
+            return None
+        at = between.end()
+    return None

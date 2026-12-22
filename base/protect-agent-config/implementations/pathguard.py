@@ -12,7 +12,7 @@ from chock_shellparse import flags_of
 from chock_shellparse.parse import _SHELLS, _WINPATH, Cmd, _crude, _parse, _resolve, _Scan, is_powershell
 from pathconf import route
 from pathgit import git
-from pathloop import Loops
+from pathloop import unrolled
 from pathmatch import DRIVE, DYNAMIC, FRESH, expand, values
 from pathpipe import PIPES, archive, clauses, fed
 from pathplugin import MANIFEST
@@ -73,6 +73,7 @@ class _Walk(Reach, Scripts):
         self.depth, self.blind, self.wrote = 0, False, False
         self.outputs: list[str] = []  # what each substitution of the line prints, when the line shows it
         self.unseen = False  # a substitution whose output the line does not show
+        self.budget = 40_000  # how much text `xargs` commands may be expanded to before the line is refused
         entries = [self.normal(entry).strip("/") for entry in (*protected, ".agents/policies/\0/implementations")]
         self.entries = entries
         self.files = [
@@ -201,15 +202,13 @@ class _Walk(Reach, Scripts):
         unparsed, prev = _Scan(text).run() is None, None
         if any(self.loose(payload) for payload in env_scripts(text)):
             return True
-        line, env, stages = clauses(text, _crude), {}, []
-        loops = Loops(line)
-        for clause, op in line:
+        env, stages = {}, []
+        for clause, op in clauses(text, _crude):
             cmds, env = _resolve(clause, env, ps=ps, depth=0)
-            loops.enter(self, clause, cmds, stages)
             for cmd in cmds:
                 self.prev = prev
                 self.unsure.update(bound(cmd))
-                if any(self.step(c, prev, unparsed=unparsed) for each in loops.each(cmd) for c in self.variants(each)):
+                if any(self.step(c, prev, unparsed=unparsed) for c in self.variants(cmd)):
                     return True
                 self.wrote |= writes(cmd.name, cmd.writes)
                 self.history.append(self.cwd)
@@ -291,7 +290,7 @@ def refuses(raw: str, protected: tuple[str, ...], hit: Callable[[str], bool], no
     )
     for view in views:
         walk = _Walk(protected, hit, normalise, start, ps=ps)
-        walk.text = view
-        if walk.script(view, 0) or (walk.blind and walk.wrote):
+        walk.text = line = (None if ps else unrolled(walk, view)) or view
+        if walk.script(line, 0) or (walk.blind and walk.wrote):
             return True
     return False
