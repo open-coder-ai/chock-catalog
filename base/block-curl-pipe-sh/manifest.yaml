@@ -1,6 +1,6 @@
 id: block-curl-pipe-sh
 name: "Block Curl Piped to Shell"
-version: "0.1.11"
+version: "0.1.12"
 description: >
   Best-effort guard: refuses a download (curl, wget, iwr; ssh host cmd, scp/rsync/aws s3 cp to
   stdout) wired into a shell or interpreter (sh..fish, python, perl, ruby, node, php, lua, pwsh,
@@ -8,7 +8,7 @@ description: >
   bash -c/ssh/docker exec bodies, or downloaded then run with no checksum or signature step.
   nc/socat/one-liner reads ask. Misses: aliases, functions, outside variables, encoded text,
   renamed downloads, source <(echo '...') of a download, and << inside (( )) or let, which
-  hides the lines after it. Friction only.
+  hides the lines after it; a here-document's working-folder imports are not read. Friction only.
 artifact: rule
 enforcement: advise
 compliance:
@@ -26,7 +26,7 @@ approval:
 provenance:
   author: "chock-core"
   created_at: "2026-08-26T00:00:00Z"
-  updated_at: "2026-11-17T00:00:00Z"
+  updated_at: "2026-12-22T00:00:00Z"
   source_repo: "https://github.com/open-coder-ai/chock-catalog"
   license: "Apache-2.0"
   trust_tier: "community"
@@ -40,6 +40,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.1.12
+  date: '2026-12-22'
+  changes:
+  - "Closes a false block (tests in test_block_curl_pipe_sh_c8.py). When the hook cannot split a line (an odd quote), the crude reading of the raw text is now skipped for one shape only: a single bare python, python3 or pypy3 command (no folder, nothing before or after it) reading a here-document with a quoted tag, whose code can neither run a command nor write a file (it parses, imports only listed members of a short list of modules under their own names, and uses no eval, exec, getattr or writing open). Everything else is read as before. Not judged: a module the code imports from the working folder (Python reading stdin looks there first), exactly as `python file.py` is not read. Still refused although it only names a downloader: a here-document that imports another module (os, subprocess, pathlib) or writes a file, that follows a `cd` or is followed by or piped into another command, and every Ruby, Node, Perl or PHP one."
 - version: 0.1.11
   date: '2026-11-17'
   changes:

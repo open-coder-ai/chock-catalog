@@ -9,14 +9,17 @@ import os
 import sys
 
 from chock_shellparse import is_powershell
+from curlpipe_inert import inert
 from curlpipe_judge import Judge
 from curlpipe_verdict import FETCH_HINT, Verdict, crude, refuse, strongest
 
 
 def check(raw: str) -> Verdict:
-    """The verdict for a command line; under CHOCK_ARGV_FALLBACK the crude reading is applied too."""
-    fallback = crude(raw) if os.environ.get("CHOCK_ARGV_FALLBACK") == "1" else None
-    text = raw.replace("`", "").replace("\\", "/") if is_powershell(raw) else raw
+    """The verdict for a command line; CHOCK_ARGV_FALLBACK adds the crude reading unless the line is inert."""
+    powershell = is_powershell(raw)
+    split_failed = os.environ.get("CHOCK_ARGV_FALLBACK") == "1"
+    fallback = crude(raw) if split_failed and (powershell or not inert(raw)) else None
+    text = raw.replace("`", "").replace("\\", "/") if powershell else raw
     try:
         found = Judge().line(text)
     except RecursionError:
