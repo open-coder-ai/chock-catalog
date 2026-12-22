@@ -19,7 +19,7 @@
 
 ## What it is about
 
-Keeps the development conversation out of git history. Refuses `git commit` and `gh pr create|edit` whose message, title or body talks about the request or the chat (session link, 'the user asked'); -m/-t/-b, -F/--body-file, heredocs, cd, sh -c, sudo and env are read. A commit-msg hook does the same. Deny-list of phrasings: a paraphrase passes, as does 'when the user asked'. No waiver: a person changes MARKERS in the guard; an agent asks the person.
+Keeps the development conversation out of git history. Refuses commit, tag, PR, issue or release text that reports the request or the chat (session link, 'the user asked' opening a clause), in git and gh commands and, for commits, at commit-msg. English phrasings only: a paraphrase or another language passes, as does text the command does not show (editor, alias, script, -C). Reword to describe the change; if the phrase is product text, a person changes MARKERS.
 
 ## What it solves
 
@@ -33,7 +33,7 @@ The rule text ships alongside, so an agent reading its context knows the constra
 
 ```text
 commit_message|pr_description: describe(change); never(narrate: conversation|plan|who_asked|user_quotes|session_refs|internal_doc_paths)
-if(marker_hit|sensitive_context): ask_person before(commit); no_waiver(person removes phrase from MARKERS); never(edit MARKERS)  # history is published forever
+if(marker_hit): reword(describe the change); if(phrase is product text | sensitive_context): ask_person; no_waiver; never(edit MARKERS)  # history is published forever
 ```
 
 ## Which primitive it becomes
@@ -47,7 +47,7 @@ chock add protect-commit-privacy
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiI2ZWMwNzdlOWYwODFmNjJjZTQ3ZDQ2MzA3YjlhMDA5MjY0NmQ0MzBlIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicHJvdGVjdC1jb21taXQtcHJpdmFjeSIsInZlcnNpb24iOiIwLjMuMCIsInNoYTI1NiI6ImNlZmM3Zjc0ZWRjYTk4OTMzYTY0YjI4ZmM3OWNlZTBjYzhjOTA3MTM2MWM4YmQ2MzNkNGMwNDMwNmM2Y2UwMGYifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJjYTA2YzU3NzY0NzJjYTVhYjRhZDFjN2JhMmVkODJhYTk3ZDdiNWFjIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicHJvdGVjdC1jb21taXQtcHJpdmFjeSIsInZlcnNpb24iOiIwLjMuMCIsInNoYTI1NiI6IjNkNzY4ZmM4NTIzNWZlMjhhNTY1NjY3ZDc2MGM0MTQ0OTIyNzY2MGZmNTAzYjZmMzg3NmRmOThmODM2MmVlM2QifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
