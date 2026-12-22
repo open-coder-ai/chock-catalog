@@ -47,7 +47,7 @@ chock add block-commit-trailers
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIwYzBjNzkwN2UyMGMxOTA4ZDI3MjdkNzUxOTk3OTE3NTAxM2ZmNTgwIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYmxvY2stY29tbWl0LXRyYWlsZXJzIiwidmVyc2lvbiI6IjAuMS4wIiwic2hhMjU2IjoiOGJiNzI4NGIyZDRjMGFmYzYyNzc2MGUxZGUyNzFlNzg5Y2MyNzdhYjI0YjkyNDljNmRjMWRjZjQxODVjMjgyZSJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiI3ZDdlOTE3NWI3ZTQ4NWM5M2E3MGQ5MTQwMGE4ZGI5MGJmZDM4ZjE3In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYmxvY2stY29tbWl0LXRyYWlsZXJzIiwidmVyc2lvbiI6IjAuMS4wIiwic2hhMjU2IjoiOGJiNzI4NGIyZDRjMGFmYzYyNzc2MGUxZGUyNzFlNzg5Y2MyNzdhYjI0YjkyNDljNmRjMWRjZjQxODVjMjgyZSJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 

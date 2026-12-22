@@ -148,3 +148,19 @@ def inline(name: str, args: list[str]) -> list[str] | None:
         return None
     flags = [*args[:-2], *([f"-{found.group(1)}"] if found.group(1) else [])]
     return [*args[:-1], _strip(args[-1])] if _isolated(flags) and _subset([args[-1]]) else None
+
+
+def one_liner(name: str, args: list[str]) -> list[str] | None:
+    """`inline`, and `python -c CODE` without -I when CODE imports nothing (no module a file in the working directory
+    could stand in for) and opens a literal path to read."""
+    if (code := inline(name, args)) is not None:
+        return code
+    found = _CODE.fullmatch(args[-2]) if len(args) > 1 and _python(name) else None
+    if found is None or _EXPANDS.search(args[-1]):
+        return None
+    flags = [*args[:-2], *([f"-{found.group(1)}"] if found.group(1) else [])]
+    if not all(_FLAGS.fullmatch(a) for a in flags) or not _subset([args[-1]]):
+        return None
+    imports = any(isinstance(n, (ast.Import, ast.ImportFrom)) for n in ast.walk(ast.parse(args[-1])))
+    stripped = _strip(args[-1])
+    return None if imports or stripped == args[-1] else [*args[:-1], stripped]
