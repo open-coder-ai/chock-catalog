@@ -29,27 +29,43 @@ PREFIXES = {
     "xargs": frozenset(("-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s")),
 }
 ENV_VALUES = frozenset(("-u", "-C", "--unset", "--chdir"))
-DUMP = "an environment dump (env, printenv, set, export -p)"
+DUMP = "an environment dump (env, printenv, set, export -p, Env:)"
+PS_SHELLS = frozenset(("powershell", "pwsh"))
+ENV_LISTERS = frozenset(("get-childitem", "gci", "dir", "ls", "get-item", "gi", "get-content", "gc", "cat", "type"))
+ENV_DRIVE = re.compile(r"(?:-(?:literal)?path:)?env:[\\/]?([^\\/]*)$", re.I)
+DOTNET_ENV = "environment]::getenvironmentvariables"
+
+
+def _asked_for(args: list[str], rule: dict[str, Any]) -> bool:
+    """Whether the options a rule needs are there and none that keeps values unprinted is."""
+    words = {arg.split("=", 1)[0] for arg in args}
+    wanted, exact = rule.get("flags"), rule.get("args")
+    return (
+        (not wanted or bool(flags_of(args) & set(wanted)))
+        and (not exact or bool(words & set(exact)))
+        and not words & set(rule.get("unless", ()))
+    )
 
 
 def matches(cmd: Cmd, rule: dict[str, Any]) -> bool:
     """Whether a command is the token printer a table rule names."""
     pos = positionals(cmd.args, frozenset(rule.get("value_flags", ())))
     words = rule["words"]
-    wanted = rule.get("flags")
-    # The words may follow global options whose values the table does not know (`aws --cli-read-timeout 5 ...`).
-    at = next((i for i in range(len(pos) + 1) if pos[i : i + len(words)] == words), None)
+    # The words may follow global options whose values the table does not know (`aws --cli-read-timeout 5 ...`),
+    # unless the rule says they come first.
+    starts = range(1 if rule.get("first") else len(pos) + 1)
+    at = next((i for i in starts if pos[i : i + len(words)] == words), None)
     return (
         fnmatchcase(cmd.name, rule["cmd"])
         and at is not None
-        and (not wanted or bool(flags_of(cmd.args) & set(wanted)))
+        and _asked_for(cmd.args, rule)
         and bool(re.search(rule.get("field", ""), ([*pos[(at or 0) + len(words) :], ""])[0], re.I))
     )
 
 
-def printer(cmd: Cmd, rules: list[dict[str, Any]]) -> str:
-    """What a token-printing command is called in the refusal, or ''."""
-    return next((rule["what"] for rule in rules if matches(cmd, rule)), "")
+def printer(cmd: Cmd, rules: list[dict[str, Any]]) -> tuple[str, str] | None:
+    """(what a printing command is called, block or ask), or None."""
+    return next(((rule["what"], rule.get("action", "block")) for rule in rules if matches(cmd, rule)), None)
 
 
 def segments(raw: str) -> list[list[str]]:
@@ -107,12 +123,22 @@ def _prints_secret(rest: list[str]) -> bool:
     return any(SECRET_NAME.search(found) for word in rest for found in EXPANSION.findall(word))
 
 
+def _lists_env(rest: list[str]) -> bool:
+    """Whether a PowerShell `Env:` operand lists every variable, a pattern of them or a secret-named one."""
+    names = (found.group(1) for found in map(ENV_DRIVE.match, rest) if found)
+    return any(not name or "*" in name or "?" in name or SECRET_NAME.search(name) for name in names)
+
+
 def _dumps(name: str, rest: list[str]) -> bool:
     flags = "".join(word.lstrip("-") for word in rest if word.startswith("-"))
     names = [word for word in rest if not word.startswith("-")]
     bare = not names
     if name.lower() in PRINTS:
         return _prints_secret(rest)
+    if name.lower() in ENV_LISTERS:
+        return _lists_env(rest)
+    if name.lower().endswith(DOTNET_ENV):
+        return True
     return {
         "env": lambda: not _env_command(rest),
         "printenv": lambda: bare or any(SECRET_NAME.search(word) for word in names),
@@ -168,8 +194,10 @@ def substitutions(text: str) -> list[str]:
 
 
 def _nested(name: str, rest: list[str]) -> list[str]:
-    """Command lines a wrapper runs that the dump check should read too: bash -c, eval, env CMD, env -S, find -exec."""
+    """Command lines a wrapper runs that the dump check should read too: bash -c, pwsh -Command, eval, env CMD, env -S, find -exec."""
     found = [body(name, rest)]
+    if name.lower().removesuffix(".exe") in PS_SHELLS:
+        found += [" ".join(rest[i + 1 :]) for i, w in enumerate(rest) if w.lower() in ("-c", "-command")]
     if name == "env":
         found += [
             shlex.join(_env_command(rest)),

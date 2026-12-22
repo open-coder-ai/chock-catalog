@@ -61,6 +61,19 @@ def verdict(found: store.Hit) -> Verdict:
     return confirm(label) if action == "ask" else refuse(f"reading {label}")
 
 
+def printed(found: tuple[str, str] | None) -> Verdict:
+    """The verdict for a command the printer table names, as (what, block or ask)."""
+    if not found:
+        return None
+    what, action = found
+    if action == "ask":
+        return ASK, (
+            f"CONFIRM: {what} can print credentials into the agent's context. Ask the person for the one value "
+            "you need, or confirm the run."
+        )
+    return BLOCK, f"BLOCKED: {what} prints a credential into the agent's context. Ask the person to run it themselves."
+
+
 def decode(match: re.Match[str]) -> str:
     """`$'a\\x2eb'` as the shell reads it (escapes decoded), `$"text"` as plain text, both re-quoted."""
     ansi, plain = match.group(1), match.group(2)
@@ -93,6 +106,8 @@ class Guard:
 
     def walks(self, cmd: Cmd) -> bool:
         walks = self.table.recursive.get(cmd.name)
+        if walks is None and self.table.readers.get(cmd.name) == "ps-sources":
+            return readers.ps_walks(cmd)
         return walks is True or bool(walks and flags_of(cmd.args) & set(walks))
 
     def reads(self, cmd: Cmd) -> store.Hit | None:
@@ -156,13 +171,7 @@ class Guard:
             return refuse_metadata(what)
         if found := self.reads(cmd) or self.script(cmd) or self.git(cmd) or self.find_exec(cmd):
             return verdict(found)
-        what = printers.printer(cmd, self.table.printers)
-        if what:
-            return (
-                BLOCK,
-                f"BLOCKED: {what} prints a credential into the agent's context. Ask the person to run it themselves.",
-            )
-        return None
+        return printed(printers.printer(cmd, self.table.printers))
 
 
 def flatten(cmds: list[Cmd], depth: int = 0) -> Iterator[Cmd]:

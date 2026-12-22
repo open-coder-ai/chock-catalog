@@ -99,6 +99,38 @@ def _sources(cmd: Cmd) -> list[str]:
     return [op for op in sources if not REMOTE.match(op)] if cmd.name in TRANSPORT_VALUES else sources
 
 
+def _ps_param(flag: str, *names: str) -> bool:
+    """Whether a PowerShell parameter, possibly shortened to three characters or more, is one of `names`."""
+    return len(flag) >= len("-pa") and any(name.startswith(flag) for name in names)
+
+
+def ps_walks(cmd: Cmd) -> bool:
+    """Whether Copy-Item reaches inside a folder it names: -Recurse (however shortened) or a wildcard."""
+    return any("*" in arg or (len(arg) > 1 and "-recurse".startswith(arg.lower())) for arg in cmd.args)
+
+
+def _ps_sources(cmd: Cmd) -> list[str]:
+    """What Copy-Item and Compress-Archive read: -Path and -LiteralPath values and the positionals before the destination."""
+    given, loose, named_dest = [], [], False
+    args = iter(cmd.args)
+    for arg in args:
+        if not arg.startswith("-"):
+            loose.append(arg)
+            continue
+        flag, _, attached = arg.partition(":")
+        flag = flag.lower()
+        if flag == "-lp" or _ps_param(flag, "-path", "-literalpath"):
+            given.append(attached or next(args, ""))
+        elif _ps_param(flag, "-destination", "-destinationpath"):
+            named_dest = True
+            _ = attached or next(args, "")
+        elif _ps_param(flag, "-filter", "-include", "-exclude", "-compressionlevel", "-erroraction"):
+            _ = attached or next(args, "")
+    if not named_dest and (given or len(loose) > 1):
+        loose = loose[:-1]
+    return [path for word in (*given, *loose) for path in word.split(",") if path]
+
+
 def _archive(cmd: Cmd) -> list[str]:
     extracting = bool(flags_of(cmd.args) & {"-x", "--extract", "--get"})
     base = "" if extracting else next(iter(values(cmd.args, ("-C", "--directory"))), "")
@@ -126,7 +158,7 @@ def candidates(cmd: Cmd, mode: str) -> list[str]:
         return [arg[3:] for arg in cmd.args if arg.startswith("if=")]
     if cmd.name in FETCHERS:
         return _fetch_inputs(cmd) + given
-    handlers = {"sources": _sources, "archive": _archive}
+    handlers = {"sources": _sources, "ps-sources": _ps_sources, "archive": _archive}
     return [WRAPPED.sub("", p) for p in (handlers[mode](cmd) if mode in handlers else operands(cmd.args)) + given]
 
 

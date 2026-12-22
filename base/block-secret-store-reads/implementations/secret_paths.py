@@ -12,13 +12,14 @@ from chock_scan import data_table
 
 TABLE = Path(__file__).resolve().parent / "data" / "secret_stores.json"
 KEYS = ("home", "names", "templates", "absolute", "interpreters", "recursive", "dotskip", "readers", "printers")
-MODES = frozenset(("operands", "pattern-first", "program-first", "sources", "archive", "dd"))
+MODES = frozenset(("operands", "pattern-first", "program-first", "sources", "ps-sources", "archive", "dd"))
 ACTIONS = frozenset(("block", "ask"))
 RELATIVE = frozenset(("always", "code", "never"))
 MIN_LITERAL = 2
 TEXT_LIMIT = 1 << 20
 _HOME = re.compile(r"(?:~[\w.-]*|\$\{?(?:HOME|USERPROFILE)\}?|%USERPROFILE%|\$env:(?:HOME|USERPROFILE))(?=/|$)", re.I)
 _VAR = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
+_WINDIR = re.compile(r"(?:\$env:|\$\{env:|%)((?:LOCAL)?APPDATA)[}%]?(?=/|$)", re.I)
 _DRIVE = re.compile(r"^[A-Za-z]:(?=/)")
 _ANCHOR = re.compile(
     r"^/(?:(?:mnt|cygdrive)/)?(?:[A-Za-z]/)?(?:(?:(?:usr|export)/)?(?:home|Users)/[^/]+|(?:private/)?(?:var/)?root)(?=/|$)"
@@ -64,7 +65,7 @@ class Table(NamedTuple):
 def _problems(doc: dict) -> list[str]:
     found = [f"unknown reader mode {mode!r}" for mode in sorted(set(doc["readers"].values()) - MODES)]
     found += [] if doc["readers"] else ["readers must not be empty"]
-    for item in [*doc["home"], *doc["names"], *doc["absolute"]]:
+    for item in [*doc["home"], *doc["names"], *doc["absolute"], *doc["printers"]]:
         if item.get("action", "block") not in ACTIONS:
             found.append(f"{item['id']}: action must be block or ask")
         if item.get("relative", "never") not in RELATIVE:
@@ -115,7 +116,9 @@ def _lookup(match: re.Match[str], env: dict[str, str]) -> str:
 
 
 def expand(path: str, env: dict[str, str]) -> str:
-    """Substitute the variables the parser saw assigned (three rounds), then a leading home form with `/home/~`."""
+    """Substitute the variables the parser saw assigned (three rounds), then a leading home form with `/home/~`;
+    the Windows `$env:APPDATA`, `$env:LOCALAPPDATA` and `%..%` forms name their directories under home."""
+    path = _WINDIR.sub(lambda match: f"/home/~/{_DIRS[match.group(1).upper()]}", path)
     for _ in range(3):
         path = _VAR.sub(lambda match: _lookup(match, env), path)
     home = _HOME.match(path)
@@ -218,7 +221,8 @@ def _home(low: tuple[str, ...], table: Table, *, walk: bool, code: bool) -> Hit 
 def _named(last: str, table: Table) -> Hit | None:
     if last.endswith(table.templates):
         return None
-    return next(((e.label, e.action) for e in table.names if comp_match(last, e.path[0])), None)
+    found = (e for e in table.names if comp_match(last, e.path[0]) and not _public(last, e.allow))
+    return next(((e.label, e.action) for e in found), None)
 
 
 def _absolute(low: tuple[str, ...], table: Table) -> Hit | None:
@@ -257,6 +261,6 @@ def find_name(pattern: str, table: Table) -> Hit | None:
         return None
     for entry in table.names:
         probe = entry.path[0].replace("*", "x").replace("?", "x")
-        if fnmatchcase(probe, low) or fnmatchcase(low, entry.path[0]):
+        if (fnmatchcase(probe, low) or fnmatchcase(low, entry.path[0])) and not _public(low, entry.allow):
             return entry.label, entry.action
     return None
