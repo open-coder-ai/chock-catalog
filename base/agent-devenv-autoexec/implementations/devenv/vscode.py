@@ -106,27 +106,48 @@ _TRUST_OFF = {
     "security.workspace.trust.banner": ("never",),
     "task.allowautomatictasks": ("on", True),
 }
-#: Terminal auto-approve keys that match every command line.
-_REGEX_ALL = re.compile(r"^/(?:\^?\.[*+]\$?|\^?\[\\s\\S\][*+]\$?|\^|\$|\(\?:\)|)/[a-z]*$|^\*$")
 _APPROVAL = ("autoapprove", "autoaccept", "allowlist", "yolo", "dangerously")
-_REPEATED_GROUP = re.compile(r"\)[*+?{]")
-_RULE_MAX, _GROUPS_MAX = 200, 3
+_RULE_MAX = 200
+_REGEX_RULE = re.compile(r"/(.*)/[a-z]*", re.DOTALL)
+#: One plain character of a command name: a word character, a space or a punctuation that means itself.
+_PLAIN = r"(?:[\w /:=-]|\\[./-])"
+#: A rule that names its command first: two plain characters, or a group of plain words, neither made optional.
+_NAMES_COMMAND = re.compile(
+    rf"\^?(?:\\b)?(?:{_PLAIN}{{2}}(?![*?{{])|\((?:\?:)?[\w-]{{2,}}(?:\|[\w-]{{2,}})*\)(?![*?{{]))"
+)
+
+
+def _alternates(body: str) -> bool:
+    """Whether a `|` outside every group and class gives the rule a second way to match."""
+    depth, in_class, index = 0, False, 0
+    while index < len(body):
+        char = body[index]
+        if char == "\\":
+            index += 1
+        elif in_class:
+            in_class = char != "]"
+        elif char == "[":
+            in_class = True
+        elif char in "()":
+            depth += 1 if char == "(" else -1
+        elif char == "|" and depth == 0:
+            return True
+        index += 1
+    return False
 
 
 def _matches_anything(pattern: str) -> bool:
-    """A terminal rule that approves an arbitrary command: a catch-all `/regex/` (or one that will not compile)."""
-    if _REGEX_ALL.match(pattern):
+    """A terminal rule that may approve an arbitrary command, judged as text: the file's pattern is never run.
+
+    A `/regex/` is narrow only when it names its command first and has no second alternative.
+    """
+    if pattern == "*":
         return True
-    body = re.fullmatch(r"/(.*)/[a-z]*", pattern, re.DOTALL)
-    if body is None:
+    found = _REGEX_RULE.fullmatch(pattern)
+    if found is None:
         return False
-    # Nested repeated groups can take exponential time even on a few characters, so such a rule is not run.
-    if len(pattern) > _RULE_MAX or len(_REPEATED_GROUP.findall(pattern)) > _GROUPS_MAX:
-        return True
-    try:
-        return re.search(body.group(1), "zq~9 x") is not None
-    except re.error:
-        return True
+    body = found.group(1)
+    return len(pattern) > _RULE_MAX or not _NAMES_COMMAND.match(body) or _alternates(body)
 
 
 def _truthy(leaf: object) -> bool:

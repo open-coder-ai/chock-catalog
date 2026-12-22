@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from devenv.core import ASK, BLOCK, Collector, exact, norm
-from devenv.risk import TOO_LONG, inline_only, risky, shown
+from devenv.risk import INLINE, TOO_LONG, inline_only, risky, shown
 
 #: The entry scripts chock ships, one per client adapter; no other file beside them is its wiring.
 ENTRIES = (
@@ -74,7 +74,7 @@ def run(  # noqa: PLR0913 -- the finding's parts, named at every call
     if severity is None and not reason:
         return
     message = f"{label} at {where}" + (f", and it {reason}" if reason else "") + f": {shown(full)}"
-    soft = reason == TOO_LONG or (severity is None and inline_only(full))
+    soft = reason in (TOO_LONG, INLINE) or (severity is None and inline_only(full))
     level = ASK if soft else BLOCK if reason or severity is None else severity
     c.add(rule, f"{where}={exact(full)}", message, severity=level, line=line, value=full)
 

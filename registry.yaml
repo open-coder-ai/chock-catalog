@@ -1222,9 +1222,9 @@ policies:
     misses: null
   description: Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo
     does not declare), run encoded text or another agent folder's script; asks for other self-run commands
-    (hooks, status line, helpers, folder open, container init, MCP servers), showing each. Also blocks
-    auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky and input too long
-    to read. Additions only. Misses interpreted code, unlisted files (references/limits.md).
+    (hooks, status line, helpers, folder open, MCP servers), and for docker run, npx pkg@1, cargo install
+    and the like. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc,
+    husky and over-long input. Additions only. Misses interpreted code, unlisted files (references/limits.md).
 - id: ci-github-actions-security
   path: base/ci-github-actions-security
   version: 0.1.0

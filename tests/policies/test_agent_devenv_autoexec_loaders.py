@@ -123,6 +123,7 @@ def test_reading_a_script_line_is_linear(unit: str) -> None:
         "python3 -c \"print('done')\"",
         "node -p \"require('./package.json').version\"",
         "node -e \"console.log('ok')\"",
+        "python3 -c 'import os'",
     ],
 )
 def test_a_one_liner_that_only_prints_asks(command: str) -> None:
@@ -135,7 +136,6 @@ def test_a_one_liner_that_only_prints_asks(command: str) -> None:
         "python3 -c \"print(__import__('os').system('x'))\"",
         "node -p \"require('child_process').execSync('x')\"",
         "node -e \"console.log(fetch('//h'))\"",
-        "python3 -c 'import os'",
     ],
 )
 def test_a_one_liner_that_does_more_blocks(command: str) -> None:

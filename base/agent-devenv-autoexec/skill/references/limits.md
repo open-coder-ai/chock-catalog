@@ -4,7 +4,9 @@ A gate on what a change adds, not a security boundary. A person or a sandbox is 
 
 ## Asked about, not blocked
 
-- A program given inline that neither reaches the network nor carries anything encoded.
+- A program given inline whose text does not fetch, decode or start another program.
+- `docker run <image>`, `npx pkg@1`, `npm init` or `create`, `cargo install`, `nix run`, a download piped into `lua`, `Rscript` or a subshell, and a package-index name set in a VS Code task's `env` (a task that does not run on open may raise nothing).
+- A terminal auto-approve rule that names its command first and has no second alternative. Any other `/regex/` rule blocks; no rule is run.
 - A decode trick, a name built at run time, and clone-then-run.
 - A package the repository's root `package.json` or lock file declares, run by `npx`, `bunx` or `npm exec` without a version. A workspace's own `package.json` is not read.
 - An application's own endpoint or key name (`*_BASE_URL`, `*_ENDPOINT`, `*_API_KEY`) that is not one of the listed agent or tool names.

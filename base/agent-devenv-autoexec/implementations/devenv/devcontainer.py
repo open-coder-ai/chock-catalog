@@ -6,7 +6,8 @@ import re
 
 from devenv.agents import object_of, truthy
 from devenv.commands import run
-from devenv.core import ASK, Collector, norm, strings
+from devenv.core import ASK, Collector, digest, norm, strings
+from devenv.risk import LINE_MAX
 from devenv.vscode import extensions, settings
 
 RULE = "dev-devcontainer-init"
@@ -36,7 +37,7 @@ def host_source(spec: str) -> bool:
     if not sources and not any(eq for _, eq, _ in fields):
         drive = re.match(r"^[A-Za-z]:[\\/]", text)
         # The source ends at the first `:` outside a ${...} variable (`${localEnv:HOME}/.ssh:/root/.ssh`).
-        head = re.match(r"(?:\$\{[^}]*\}|[^:])*", text[2:] if drive else text).group(0)
+        head = re.match(r"(?:\$\{[^}$]*\}|[^:])*", text[2:] if drive else text).group(0)
         sources = [text[:2] + head if drive else head]
     return any(_HOST_SOURCE.search(source) for source in sources)
 
@@ -99,16 +100,27 @@ def devcontainer(c: Collector) -> None:
         extensions(c, {"recommendations": vscode.get("extensions")}, "customizations.vscode.extensions")
 
 
+def _unread(c: Collector, what: str, text: str) -> None:
+    message = f"{what} is too long to be read (over 4000 characters), so a person looks"
+    c.add(RULE, f"unread={digest(text)}", message, severity=ASK)
+
+
+def _host_args(c: Collector, raw: object) -> None:
+    for flag, value in _run_args(raw):
+        if len(value) > LINE_MAX:
+            _unread(c, "a run argument", value)
+        elif _risky_arg(flag, value):
+            spot = f"{flag}={value}" if value else flag
+            c.add(RULE, f"runArgs={norm(spot)}", f"runArgs grant host access: {norm(spot)[:60]}", line=c.line_of(flag))
+
+
 def _privileges(c: Collector, config: dict) -> None:
     if truthy(config.get("privileged")):
         c.add(RULE, "privileged=true", "container runs privileged", line=c.line_of('"privileged"'))
     for user_key in ("remoteUser", "containerUser"):
         if str(config.get(user_key, "")).lower() == "root":
             c.add(RULE, f"{user_key}=root", f"{user_key} is root", severity=ASK, line=c.line_of(user_key))
-    for flag, value in _run_args(config.get("runArgs")):
-        if _risky_arg(flag, value):
-            spot = f"{flag}={value}" if value else flag
-            c.add(RULE, f"runArgs={norm(spot)}", f"runArgs grant host access: {norm(spot)[:60]}", line=c.line_of(flag))
+    _host_args(c, config.get("runArgs"))
     caps = config.get("capAdd") if isinstance(config.get("capAdd"), list) else []
     for cap in caps:
         if str(cap).upper().removeprefix("CAP_") in _WIDE_CAPS:
@@ -132,7 +144,9 @@ def _mounts(c: Collector, config: dict) -> None:
             text = ",".join(f"{k}={v}" for k, v in mount.items())
         else:
             text = mount if isinstance(mount, str) else ""
-        if host_source(text):
+        if len(text) > LINE_MAX:
+            _unread(c, "a mount", text)
+        elif host_source(text):
             c.add(RULE, f"mounts={norm(text)}", f"host path mounted: {norm(text)[:80]}", line=c.line_of("ount"))
 
 

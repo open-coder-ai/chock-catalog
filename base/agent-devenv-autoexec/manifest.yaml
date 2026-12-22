@@ -4,16 +4,16 @@ version: "0.0.4"
 description: >
   Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo does not
   declare), run encoded text or another agent folder's script; asks for other self-run commands (hooks,
-  status line, helpers, folder open, container init, MCP servers), showing each. Also blocks
-  auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky and input too long to
-  read. Additions only. Misses interpreted code, unlisted files (references/limits.md).
+  status line, helpers, folder open, MCP servers), and for docker run, npx pkg@1, cargo install and the
+  like. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky and
+  over-long input. Additions only. Misses interpreted code, unlisted files (references/limits.md).
 artifact: rule
 enforcement: block
 mandatory: false
 rule:
   text: |
     devenv_autoexec: never(add): download-and-run|encoded command|script of another agent's folder|auto-approval|trust off|redirecting env|git exec key
-    ask_person(add): agent hook(any event)|statusLine|helper|folder open|container init|MCP server|off-machine http hook|.envrc|mise|git hook|over-long input; ordinary env: free
+    ask_person(add): agent hook(any event)|statusLine|helper|folder open|container init|MCP server|off-machine http hook|.envrc|mise|git hook|over-long input|docker run|npx pkg@1|npm init|cargo install|nix run|pipe to lua or subshell; ordinary env: free
 hook:
   gate:
     kind: script
@@ -67,6 +67,7 @@ changelog:
   - "chock's launcher is taken on trust only with an entry script chock ships, the line as the whole command, and nothing it names (the launcher, the entry script, the index, its members, a guard or gate target) written by the same change. Otherwise it asks, and blocks when a written one fetches and runs code, so a chock sync commit that rewrites them is asked about. An entry with its own args, cwd or env is never taken for it. The matcher is part of a hook's key and equal entries are counted one for one."
   - "Keys and waivers now hold a command exactly as written, newlines and repeated spaces included; a waiver or baseline entry for a command that had either must be re-keyed. In an agent's change a comment waiver counts only where the committed file holds the same line under the same table, enclosing lines and here-document, no more times."
   - "New: an MCP server entry asks, and blocks when its command is a loader or an unpinned runner. npm exec, pnpm and yarn dlx, bun x, uv tool run, a floating tag and a runner behind a wrapper block. A package the repository declares, run without a version by npx, bunx or npm exec, asks. An application's own endpoint or key name asks; the listed agent and tool names block. A line over 4,000 characters or a file over 1 MB is not read and is asked about."
+  - "An inline program blocks only when its text fetches, decodes or starts another program; otherwise it asks. A terminal auto-approve /regex/ is judged as text and never run: it asks only when it names its command first and has no second alternative. A dev container value over 4,000 characters is asked about."
   - "Not caught: a download unpacked and then run, a program run after a change of folder, and the forms references/limits.md lists."
 - version: 0.0.3
   date: '2026-10-27'
