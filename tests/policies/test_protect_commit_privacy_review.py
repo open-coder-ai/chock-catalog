@@ -85,6 +85,8 @@ LEAKS = (
 )
 
 CAUGHT_ON_MAIN = (
+    "Rename x\nuser asked for it",
+    "Rename x\n\nuser asked for it",
     "Requested in this session",
     "The user's ask was to rename it",
     "This is what the user asked for",

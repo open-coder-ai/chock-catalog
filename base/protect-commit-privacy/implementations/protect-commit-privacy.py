@@ -126,11 +126,12 @@ API_FLAGS = ("-f", "-F", "--field", "--raw-field")
 
 
 def unquoted(text: str) -> str:
-    """The text without Markdown emphasis or strings quoted mid-line, and with a wrapped sentence on one line."""
+    """The text without Markdown emphasis or strings quoted mid-line, and with a wrapped body sentence on one line."""
     text = text.replace("\u2019", "'")
     text = re.sub(r"(?<=[\w:=,(] )(?:\"[^\"\n]*\"|'[^'\n]*'(?!\w))", '""', text)
     text = re.sub(r"[*`]+|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])", "", text)
-    return re.sub(r"(?<=[^\n.:;!?])\n[ \t]*(?=[a-z])", " ", text)  # a bullet, heading or trailer is left alone
+    subject, newline, body = text.lstrip().partition("\n")  # a subject is never a wrapped sentence
+    return subject + newline + re.sub(r"(?<=[^\n.:;!?])\n[ \t]*(?=[a-z])", " ", body)  # bullets and trailers stay
 
 
 def find_marker(text: str, markers: tuple[str, ...] = MARKERS) -> str | None:
