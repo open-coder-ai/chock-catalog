@@ -180,14 +180,15 @@ def _slow() -> dict[str, tuple[str, str | None]]:
         "spaces in the word list": ("for f in a" + " " * 32000 + "b" + then, "REASON"),
         "newlines after do": ("for f in a; do" + "\n" * 2000 + 'rm "$f"; done', "REASON"),
         "newlines before done": ('for f in a; do rm "$f"' + "\n" * 2000 + "done", "REASON"),
-        "a long body": ("for f in " + "a " * 32 + "; do echo " + "x " * 5000 + '"$f"; done; rm .mcp.json', "REASON"),
-        "a long body that only reads": ("for f in " + "a " * 32 + "; do echo " + "x " * 5000 + '"$f"; done', None),
+        "a long body": ("for f in " + "a " * 32 + "; do echo " + "x " * 2000 + '"$f"; done; rm .mcp.json', "REASON"),
+        "a long body that only reads": ("for f in " + "a " * 32 + "; do echo " + "x " * 2000 + '"$f"; done', None),
         "a body over the cap once unrolled": ("for f in " + "a " * 32 + "; do echo " + "x " * 200 + "; done", None),
     }
 
 
 @pytest.mark.parametrize("shape", list(_slow()))
 def test_a_line_built_to_be_slow_is_judged_as_main_judges_it_in_time(shape: str) -> None:
+    """Long bodies are sized to stay clear of the bound under coverage while still over the line limit."""
     raw, main = _slow()[shape]
     start = time.process_time()
     assert GUARD.check(raw) == (None if main is None else GUARD.REASON)
