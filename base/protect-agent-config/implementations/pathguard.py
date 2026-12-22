@@ -9,10 +9,12 @@ import re
 from collections.abc import Callable
 
 from chock_shellparse import flags_of
-from chock_shellparse.parse import _SHELLS, _WINPATH, Cmd, _parse, _Scan, is_powershell
+from chock_shellparse.parse import _SHELLS, _WINPATH, Cmd, _crude, _parse, _resolve, _Scan, is_powershell
 from pathconf import route
 from pathgit import git
+from pathloop import Loops
 from pathmatch import DRIVE, DYNAMIC, FRESH, expand, values
+from pathpipe import PIPES, archive, clauses, fed
 from pathplugin import MANIFEST
 from pathreach import Reach
 from pathscript import Scripts
@@ -102,6 +104,7 @@ class _Walk(Reach, Scripts):
             **dict.fromkeys(("mkdir", "md"), self._mkdir),
             "dd": self._dd,
             "uniq": self._uniq,
+            **dict.fromkeys(("tar", "unzip"), self._extract),
         }
 
     @property
@@ -159,6 +162,14 @@ class _Walk(Reach, Scripts):
     def _uniq(self, cmd: Cmd) -> bool:
         return any(self.reaches(t, cmd.env) for t in values(cmd.args)[1:2])
 
+    def _extract(self, cmd: Cmd) -> bool:
+        return output(self, cmd.name, cmd.args, cmd.env) or archive(self, cmd.name, cmd.args, cmd.env)
+
+    def exists(self, token: str, env: dict[str, str]) -> bool:
+        """Whether a plain word names something on disk from the working directory."""
+        word = expand(token, env)
+        return os.path.exists(os.path.join(self.base, "" if self.cwd in (None, ".") else self.cwd, word))
+
     def command(self, cmd: Cmd) -> bool:
         """Whether one simple command may write, delete, move or link a protected path."""
         name, args, env = cmd.name, cmd.args, cmd.env
@@ -190,15 +201,22 @@ class _Walk(Reach, Scripts):
         unparsed, prev = _Scan(text).run() is None, None
         if any(self.loose(payload) for payload in env_scripts(text)):
             return True
-        cmds = _parse(text, {}, ps=ps, depth=0)[0]
-        for cmd in cmds:
-            self.prev = prev
-            self.unsure.update(bound(cmd))
-            if any(self.step(c, prev, unparsed=unparsed) for c in self.variants(cmd)):
+        line, env, stages = clauses(text, _crude), {}, []
+        loops = Loops(line)
+        for clause, op in line:
+            cmds, env = _resolve(clause, env, ps=ps, depth=0)
+            loops.enter(self, clause, cmds, stages)
+            for cmd in cmds:
+                self.prev = prev
+                self.unsure.update(bound(cmd))
+                if any(self.step(c, prev, unparsed=unparsed) for each in loops.each(cmd) for c in self.variants(each)):
+                    return True
+                self.wrote |= writes(cmd.name, cmd.writes)
+                self.history.append(self.cwd)
+                prev = cmd
+            if fed(self, clause, cmds, stages):
                 return True
-            self.wrote |= writes(cmd.name, cmd.writes)
-            self.history.append(self.cwd)
-            prev = cmd
+            stages = [*stages, *cmds] if op in PIPES else []
         return False
 
     def variants(self, cmd: Cmd) -> list[Cmd]:

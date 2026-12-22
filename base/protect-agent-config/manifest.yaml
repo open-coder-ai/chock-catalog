@@ -1,6 +1,6 @@
 id: protect-agent-config
 name: "Protect Agent Config"
-version: "0.7.8"
+version: "0.7.9"
 description: >
   Stops an agent editing its guardrails (MITRE ATLAS AML.T0081). Shell guard refuses writes to AGENTS.md, whole agent
   folders (.claude/, .cursor/, .codex/, .gemini/, .agents/, .chock/, ...), MCP/hook client configs (.mcp.json, ...),
@@ -68,6 +68,12 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.7.9
+  date: '2026-12-22'
+  changes:
+  - "Behaviour change, added coverage (eval cases tc-1624 to tc-1631; tests in test_protect_agent_config_pipes.py). Names fed through a pipe are judged: `xargs CMD` is judged once for each protected name its producer can print (`echo`, `printf`, here-strings, `find` with its `-name` and `-path` tests, `git ls-files`, `git diff --name-only`, and protected paths named by any other stage). Also judged: `git apply` with `--include`, `--directory`, a here-document patch or a piped patch (a piped `git diff` or `show` with no path limit is refused), `git stash [push] PATHS`, and `tar -x` or `unzip` of a protected member or inside a protected folder."
+  - "Behaviour change, false positives fixed (tc-1632 to tc-1635). A loop variable is read as the names the line shows: a literal `for` list, or `git ls-files` / `git diff --name-only -- DIRS` piped straight into `while read NAME`, where each folder exists and nothing on disk below it is, or links to, a protected path. Another binding of the name, a filter in between, a redirect on `done`, a function on the line or a computed list leaves it unknown, as before. `python3 -c CODE` without -I passes when CODE is in the read-only subset, imports nothing and opens a literal path to read."
+  - "Still missed: names from a producer the line does not show (`cat list | xargs rm`, `ls | xargs rm`, `grep -l x . | xargs sed -i`, a filter that rewrites names); a patch file or a stash applied by name (`git apply x.patch`, `git stash pop`); bare `git stash`; an archive extracted whole into the repository; `xargs` behind a `{ ...; }` group; a protected file that is tracked but deleted from a folder a loop lists."
 - version: 0.7.8
   date: '2026-11-07'
   changes:
