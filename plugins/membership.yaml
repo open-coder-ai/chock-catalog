@@ -1,0 +1,91 @@
+# Which plugin each policy ships in, or why it ships in none. Checked by tools/check_membership.py.
+# A policy's production or draft label stays in its own manifest.
+schema: 1
+
+chock:
+  # core
+  - {id: scan-secrets, recommended: true}
+  - {id: block-secret-store-reads, recommended: true}
+  - {id: protect-test-integrity, recommended: true}
+  - {id: block-no-verify, recommended: true}
+  - {id: protect-main-branch, recommended: false}
+  - {id: protect-ci-workflows, recommended: true}
+  - {id: pin-github-actions, recommended: true}
+  - {id: block-destructive-commands, recommended: true}
+  - {id: protect-agent-config, recommended: true}
+  - {id: agent-devenv-autoexec, recommended: true}
+  # optional
+  - {id: verify-dependency-exists, recommended: false}
+  - {id: lockfile-integrity, recommended: false}
+  - {id: compromised-package-ioc, recommended: false}
+  - {id: registry-config, recommended: false}
+  - {id: package-lifecycle-scripts, recommended: false}
+  - {id: block-unpinned-agent-components, recommended: false}
+  - {id: agent-permissions-scan, recommended: false}
+  - {id: block-invisible-unicode, recommended: false}
+  - {id: protect-commit-privacy, recommended: false}
+  - {id: block-persistence-shapes, recommended: false}
+  - {id: ask-credential-switching, recommended: false}
+  - {id: block-unguarded-agent-spawn, recommended: false}
+  - {id: block-unapproved-egress, recommended: false}
+  - {id: block-curl-pipe-sh, recommended: false}
+  - {id: task-scope, recommended: false}
+  - {id: limit-diff-size, recommended: false}
+  - {id: block-test-skips, recommended: false}
+  - {id: scan-suppression-markers, recommended: false}
+  - {id: guard-deletion, recommended: false}
+  - {id: scan-secrets-prompt, recommended: false}
+  # still shipped until the merge lands
+  - {id: scan-secret-files, recommended: false, until_merged_into: scan-secrets}
+  - {id: scan-secrets-entropy, recommended: false, until_merged_into: scan-secrets}
+  - {id: block-hook-bypass-in-files, recommended: false, until_merged_into: block-no-verify}
+  - {id: ask-uncommitted-deletes, recommended: false, until_merged_into: block-destructive-commands}
+  - {id: block-commit-trailers, recommended: false, until_merged_into: protect-commit-privacy}
+  - {id: block-wildcard-agent-permissions, recommended: false, until_merged_into: agent-permissions-scan}
+
+chock-guidance:
+  - {id: agent-discipline}
+  - {id: code-safety}
+  - {id: context-hygiene}
+  - {id: git-safety}
+  - {id: injection-defense}
+  - {id: memory-discipline}
+  - {id: review-like-a-red-team}
+  - {id: token-efficiency}
+  - {id: firecrawl-fallback-only}
+  - {id: chock-mise}
+  - {id: owasp-asi01-agent-goal-hijack}
+  - {id: owasp-asi02-tool-misuse}
+  - {id: owasp-asi03-identity-privilege-abuse}
+  - {id: owasp-asi04-agentic-supply-chain}
+  - {id: owasp-asi05-unexpected-code-execution}
+  - {id: owasp-asi06-memory-context-poisoning}
+  - {id: owasp-asi07-insecure-inter-agent-communication}
+  - {id: owasp-asi08-cascading-failures}
+  - {id: owasp-asi09-human-agent-trust}
+  - {id: owasp-asi10-rogue-agents}
+  - {id: eu-ai-act-high-risk-triage}
+  - {id: eu-ai-act-prohibited-practices}
+  - {id: eu-ai-act-transparency}
+
+chock-scanners:
+  - {id: java-security}
+  - {id: agentic-code-security}
+  - {id: dockerfile-compose-security}
+  - {id: iam-policy-scan}
+  - {id: block-wildcard-iam}
+  - {id: ci-github-actions-security}
+  - {id: hardening-flags}
+  - {id: block-unsafe-code-execution}
+  - {id: no-a11y-regression}
+
+none:
+  - {id: verify-mcp-allowlist, reason: client-setting}
+  - {id: scan-instruction-files, reason: parked}
+  - {id: scan-hidden-content, reason: parked}
+  - {id: guard-memory-writes, reason: parked}
+  - {id: opaque-blob-guard, reason: parked}
+  - {id: block-fetch-exec-in-files, reason: parked}
+  - {id: refname-filename-metachar, reason: parked}
+  - {id: block-pip-system-override, reason: parked}
+  - {id: rtk-dangerous-actions-blocker, reason: retired}
