@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from collections.abc import Iterator
+from urllib.parse import urlsplit
 
 from devenv.commands import env_overrides, run
 from devenv.core import ASK, Collector, digest, dotted, norm
@@ -44,40 +46,35 @@ def _nodes(value: object, path: tuple = ()) -> Iterator[tuple[tuple, dict]]:
             yield from _nodes(item, (*path, index))
 
 
-#: Hook events that fire with nobody pressing anything: the session, agent or workspace starting.
-START_EVENTS = frozenset({"sessionstart", "session_start", "setup", "agentspawn", "workspaceopen", "folderopen"})
-
-
-def at_start(path: tuple, table: object) -> bool:
-    """Whether the hook at `path` runs on start. Its event is a `when.type`, `event` or `trigger` at or above
-    it, else the first key above it; a shape naming none is read as running on start."""
-    node, named = table, ""
-    for part in (None, *path):
-        node = node if part is None else node[part]
-        if isinstance(node, dict):
-            when = node.get("when")
-            values = [when.get("type") if isinstance(when, dict) else None, node.get("event"), node.get("trigger")]
-            named = next((v for v in values if isinstance(v, str)), named)
-    event = named or next((p for p in path if isinstance(p, str) and p not in ("hooks", "then")), "")
-    return not event or event.lower() in START_EVENTS
+def loopback(url: str) -> bool:
+    """Whether an http(s) URL can only reach this machine. A backslash or `$` reads differently in another
+    parser or after expansion, so such a URL is not taken as loopback."""
+    if "\\" in url or "$" in url:
+        return False
+    try:
+        parts = urlsplit(url.strip())
+        host = parts.hostname or ""
+        if parts.scheme not in ("http", "https"):
+            return False
+        return host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 def hook_commands(c: Collector, where: str, hooks: object) -> None:
-    """Every command or URL a hook table runs, whatever the vendor's nesting; one that runs on start asks,
-    any other is reported only when it fetches and runs or is encoded. Its cwd/env/shell are in the key and
-    its env is judged like settings env."""
+    """Every command or off-machine URL a hook table runs, on any event and whatever the vendor's nesting;
+    each asks. Its cwd/env/shell are in the key and its env is judged like settings env."""
     for path, node in _nodes(hooks):
         spot = f"{where}.{dotted(path)}" if path else where
         context = {key: node[key] for key in CONTEXT_KEYS if key in node}
         suffix = f"#{digest(context)}" if context else ""
-        level = ASK if at_start(path, hooks) else None
         for key in sorted(COMMAND_KEYS & set(node)):
             if isinstance(node[key], str):
                 entry, line = f"{spot}.{key}{suffix}", c.line_of(node[key][:40])
-                run(c, HOOKS, entry, node[key], "hook command", severity=level, line=line)
-        if level and isinstance(node.get("url"), str):
-            url, message = norm(node["url"]), f"HTTP hook on start at {spot}"
-            c.add(HOOKS, f"{spot}.url{suffix}={url}", message, severity=level, line=c.line_of(node["url"]), value=url)
+                run(c, HOOKS, entry, node[key], "hook command", severity=ASK, line=line)
+        if isinstance(node.get("url"), str) and not loopback(node["url"]):
+            url, message = norm(node["url"]), f"HTTP hook sends session data off this machine at {spot}"
+            c.add(HOOKS, f"{spot}.url{suffix}={url}", message, severity=ASK, line=c.line_of(node["url"]), value=url)
         if any(isinstance(node.get(key), str) for key in (*COMMAND_KEYS, "url")):
             env_overrides(c, ENV, f"{spot}.env", node.get("env"))
 
@@ -90,13 +87,13 @@ def approve(c: Collector, where: str, what: str, *, value: object = True) -> Non
 def claude_settings(c: Collector) -> None:
     settings = object_of(c.text)
     hook_commands(c, "hooks", settings.get("hooks"))
-    for name in HELPERS:
-        if isinstance(settings.get(name), str):
-            run(c, HOOKS, name, settings[name], "credential or telemetry helper command", severity=ASK)
-    for name in HELPER_OBJECTS:
+    for name in (*HELPERS, *HELPER_OBJECTS):
         block = settings.get(name)
-        if isinstance(block, dict) and isinstance(block.get("command"), str):
-            run(c, HOOKS, f"{name}.command", block["command"], "status or suggestion command", severity=None)
+        nested = isinstance(block, dict)
+        command = block.get("command") if nested else block
+        if isinstance(command, str):
+            where = f"{name}.command" if nested else name
+            run(c, HOOKS, where, command, "status, suggestion or helper command", severity=ASK)
     env_overrides(c, ENV, "env", settings.get("env"))
     if truthy(settings.get("enableAllProjectMcpServers")):
         approve(c, "enableAllProjectMcpServers", "every project MCP server enabled without review")
@@ -129,10 +126,10 @@ def claude_markdown(c: Collector) -> None:
             elif key == "permissionMode" and value.strip() in ("bypassPermissions", "dontAsk"):
                 c.add(APPROVE, f"{key}={value}", f"permission prompts skipped at {spot}", line=line + offset)
             elif key == "hooks" and str(path[-1]) in COMMAND_KEYS:
-                run(c, HOOKS, spot, value, "hook command in front matter", severity=None, line=line + offset)
+                run(c, HOOKS, spot, value, "hook command in front matter", severity=ASK, line=line + offset)
     for match in _INLINE.finditer(c.text):
         line = c.text.count("\n", 0, match.start()) + 1
-        run(c, HOOKS, "inline-shell", match.group(1), "inline shell the command runs", severity=None, line=line)
+        run(c, HOOKS, "inline-shell", match.group(1), "inline shell the command runs", severity=ASK, line=line)
 
 
 def hooks_file(c: Collector) -> None:

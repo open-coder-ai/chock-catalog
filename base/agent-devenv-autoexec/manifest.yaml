@@ -3,17 +3,17 @@ name: "Flag Dev Tools That Run Code on Open"
 version: "0.0.4"
 description: >
   Blocks a write that makes a dev tool download and run, run encoded text or another agent folder's script;
-  asks for other commands on session start, folder open or container init; silent on other hooks, status
-  line, ordinary env. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc,
-  mise, husky, lefthook. Commit, agent write, turn's end; additions only. Misses interpreted code, unlisted
-  files, HTTP hooks after start.
+  asks for any other command a tool runs by itself (agent hooks, status line, helpers, folder open,
+  container init) and off-machine HTTP hooks. Also blocks auto-approve, trust off, redirecting env, git
+  exec keys; asks for .envrc, mise, husky, lefthook. Ordinary env is silent. Commit, agent write, turn's
+  end; additions only. Misses interpreted code and unlisted files.
 artifact: rule
 enforcement: block
 mandatory: false
 rule:
   text: |
     devenv_autoexec: never(add): download-and-run|encoded command|script of another agent's folder|auto-approval|trust off|redirecting env|git exec key
-    ask_person(add): command on session start|folder open|container init|.envrc|mise|git hook; other agent hooks, statusLine, ordinary env: free
+    ask_person(add): agent hook(any event)|statusLine|helper|folder open|container init|off-machine http hook|.envrc|mise|git hook; ordinary env: free
 hook:
   gate:
     kind: script
@@ -62,8 +62,8 @@ changelog:
 - version: 0.0.4
   date: '2026-12-22'
   changes:
-  - "Behaviour change: three levels, and the gate's action is now block (was warn). Block: a command that downloads and runs code (now also a saved file run later, and .NET DownloadFile followed by Start-Process) or is encoded or inline, and a script kept in another agent's folder. Ask: any other command on session start, folder open or container initialise, credential helpers, and a settings file added with its own hook script. Silent: every other agent hook, the status line, aider and notify commands, and ordinary env values. Relaxed from block: hooks after start, HTTP hooks after start (now silent), status line and suggestion commands, folder-open tasks, initializeCommand, and dev container, Gitpod and Replit commands that only reach the network. Redirecting environment names still block, except PYTHONPATH, which now asks. Path names are read without trailing dots, spaces or an alternate data stream. A JSON file can waive a finding with a top-level chock:allow key."
-  - "Not caught: a download unpacked and then run, a program run after a change of folder, a script that the same change adds is only asked about whatever it holds, and an HTTP hook on an event other than start."
+  - "Behaviour change: the gate's action is now block (was warn), with a block and an ask level. Block: a command that downloads and runs code (now also a saved file run later, and .NET DownloadFile followed by Start-Process) or is encoded or inline, and a script kept in another agent's folder. Ask: every other command a tool runs by itself, whatever the event (agent hooks, status line and helper commands as object or string, folder-open tasks, container lifecycle commands, notify and aider commands), an HTTP hook whose URL is not loopback, and a settings file added with its own hook script. Silent: ordinary env values and loopback HTTP hooks (localhost or a loopback address; a URL with a backslash or a variable is not taken as loopback). Relaxed from block to ask: those commands, and dev container, Gitpod and Replit commands that only reach the network. Redirecting environment names still block, except PYTHONPATH, which now asks. The launcher chock sync writes is recognised in its --multi form too. Path names are read without trailing dots, spaces or an alternate data stream. A JSON file can waive a finding with a top-level chock:allow key."
+  - "Not caught: a download unpacked and then run, a program run after a change of folder, and a script that the same change adds is only asked about whatever it holds."
 - version: 0.0.3
   date: '2026-10-27'
   changes:

@@ -17,8 +17,7 @@ def gemini_settings(c: Collector) -> None:
     for scope, block in (("", settings), ("tools.", tools)):
         for key in ("discoveryCommand", "callCommand", "toolDiscoveryCommand", "toolCallCommand"):
             if isinstance(block.get(key), str):
-                level = ASK if "iscovery" in key else None  # discovery runs at start, a call per tool use
-                run(c, HOOKS, f"{scope}{key}", block[key], "tool discovery or call command", severity=level)
+                run(c, HOOKS, f"{scope}{key}", block[key], "tool discovery or call command", severity=ASK)
         if truthy(block.get("autoAccept")):
             approve(c, f"{scope}autoAccept", "tool calls accepted without a prompt")
     for path, leaf in walk(settings):
@@ -62,7 +61,7 @@ def codex_config(c: Collector) -> None:
             c.add(ENV, f"{spot}={norm(leaf)}", f"environment override {key} at {spot}", line=c.line_of(key))
     for scope, block in [("", config), *((f"profiles.{n}.", p) for n, p in _profiles(config))]:
         for text in strings(block.get("notify")):
-            run(c, HOOKS, f"{scope}notify", text, "notify program", severity=None)
+            run(c, HOOKS, f"{scope}notify", text, "notify program", severity=ASK)
 
 
 def _profiles(config: dict) -> list[tuple[str, dict]]:
@@ -90,7 +89,7 @@ def aider_config(c: Collector) -> None:
         if key == "yes-always" and truthy(value):
             c.add(APPROVE, f"{key}={value}", "every aider prompt answered yes", line=line)
         elif key in ("test-cmd", "lint-cmd"):
-            run(c, HOOKS, dotted(path), value, "command aider runs after each edit", severity=None, line=line)
+            run(c, HOOKS, dotted(path), value, "command aider runs after each edit", severity=ASK, line=line)
         elif re.fullmatch(r"(?:[a-z]+-)?api-base", key):
             c.add(ENV, f"{key}={norm(value)}", f"model endpoint override at {key}", line=line)
 

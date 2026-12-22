@@ -18,7 +18,13 @@ _TARGET = (
     rf'|\.chock/compiled/[a-z0-9-]+/[a-z-]+/{_FILE}\.json)"'
 )
 _WINDOWS = r"; if \(\$null -eq \$LASTEXITCODE\) \{ exit 2 \}; exit \$LASTEXITCODE"
-CHOCK_WIRING = re.compile(rf"{_LAUNCH}(?:{_TARGET})?|& {_LAUNCH}(?:{_TARGET})?{_WINDOWS}")
+#: Several policies behind one entry: a pinned index in the same guarded folder, its sha256, and the stop check.
+_MULTI = (
+    r' --multi "\.chock/bin/index/[a-z_]+-[A-Za-z_]+-[0-9a-f]{8}\.json" --index-sha256 [0-9a-f]{64}'
+    r"(?: --stop-check)?"
+)
+_ARGS = rf"(?:{_TARGET}|{_MULTI})?"
+CHOCK_WIRING = re.compile(rf"{_LAUNCH}{_ARGS}|& {_LAUNCH}{_ARGS}{_WINDOWS}")
 
 
 def run(  # noqa: PLR0913 -- the finding's parts, named at every call
