@@ -34,9 +34,10 @@ WINDOWS = "; if ($null -eq $LASTEXITCODE) { exit 2 }; exit $LASTEXITCODE"
 
 @pytest.mark.parametrize("command", [MULTI, f"{MULTI} --stop-check", f"& {MULTI}{WINDOWS}"])
 def test_the_multi_launcher_chock_sync_writes_is_recognised(command: str) -> None:
+    assert found({SETTINGS: hook(command, "PreToolUse")}) == []
     index = as_json({"members": [{"argv": ["--gate", ".chock/compiled/x/g.json"]}]})
-    writes = {SETTINGS: hook(command, "PreToolUse"), INDEX: index, ".chock/bin/claude_code.py": "x"}
-    assert found(writes) == []
+    written = {SETTINGS: hook(command, "PreToolUse"), INDEX: index, ".chock/bin/claude_code.py": "x"}
+    assert [(f["rule"], f["severity"]) for f in found(written)] == [(HOOKS, A)]
 
 
 @pytest.mark.parametrize(
@@ -63,8 +64,10 @@ def test_a_look_alike_launcher_that_fetches_and_runs_blocks() -> None:
 
 
 def test_the_standalone_stop_check_launcher_is_recognised() -> None:
-    writes = {SETTINGS: hook(f"{LAUNCH} --stop-check", "Stop"), ".chock/bin/claude_code.py": "x"}
+    writes = {SETTINGS: hook(f"{LAUNCH} --stop-check", "Stop")}
     assert found(writes) == []
+    written = {**writes, ".chock/bin/claude_code.py": "x"}
+    assert [(f["rule"], f["severity"]) for f in found(written)] == [(HOOKS, A)]
     assert rules(".codex/hooks.json", hook(f"& {LAUNCH} --stop-check{WINDOWS}", "Stop")) == []
 
 

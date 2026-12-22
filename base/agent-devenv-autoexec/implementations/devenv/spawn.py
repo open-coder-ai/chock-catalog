@@ -14,7 +14,7 @@ import re
 
 from devenv.core import Collector, norm
 
-_PREFIX = r"(?<![\w.@/\\-])(?:[\w@.~-]*[/\\])*"
+_PREFIX = r"(?<![\w.@~/\\-])(?:[\w@.~-]*[/\\])*"
 _CLI = re.compile(
     rf"(?i){_PREFIX}(claude(?:-code)?|codex|gemini(?:-cli)?|cursor-agent|copilot|qwen(?:-code)?"
     r"|opencode|amp|aider|goose|crush|auggie|droid|kiro-cli)(?:\.exe|\.cmd)?(?![\w.-])"
@@ -118,7 +118,7 @@ def _whole_file(c: Collector, code: list[tuple[int, str]]) -> None:
     """Last pass, with no reading of quotes, continuations or comments at all (a line that looks like a comment
     may sit inside a quoted argument): an agent CLI anywhere in the file and a
     skip flag anywhere after it. It errs toward reporting, so no way of splitting the two across lines hides one."""
-    joined = " ".join(line for _, line in code)
+    joined = " ".join(line for _, line in code if line.strip())
     first = _CLI.search(joined)
     flag = _FLAGS.search(joined, first.end()) if first else None
     if first is None or flag is None:

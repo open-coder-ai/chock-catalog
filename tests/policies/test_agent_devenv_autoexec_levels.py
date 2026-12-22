@@ -12,7 +12,7 @@ import pytest
 from policies import scriptkit
 from policies.devenvkit import as_json, found, gate, rules
 
-core = gate.sys.modules["devenv.core"]
+risk = gate.sys.modules["devenv.risk"]
 paths = gate.sys.modules["devenv.paths"]
 B, A = "block", "ask"
 HOOKS, ENV, XREF = "dev-claude-hooks", "dev-claude-env-override", "dev-cross-reference"
@@ -56,14 +56,14 @@ FETCH_ONLY = [
 
 @pytest.mark.parametrize("command", DOWNLOAD_AND_RUN)
 def test_download_then_run_blocks_on_any_hook(command: str) -> None:
-    assert core.risky(command) == "fetches and runs code"
+    assert risk.risky(command) == "fetches and runs code"
     for event in ("SessionStart", "PostToolUse"):
         assert rules(SETTINGS, hook(command, event)) == [(HOOKS, B)]
 
 
 @pytest.mark.parametrize("command", FETCH_ONLY)
 def test_a_download_that_is_not_run_is_not_download_and_run(command: str) -> None:
-    assert core.risky(command) is None
+    assert risk.risky(command) is None
 
 
 @pytest.mark.parametrize(

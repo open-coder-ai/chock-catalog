@@ -39,7 +39,14 @@ def _saved(part: str) -> set[str]:
     return names - {"", "-", "null", "nul", "$null"}
 
 
+#: `eval "$(cat f)"` runs the text of f.
+_CAT = re.compile(r"(?i)(?:^|\s)(?:eval|source|\.|iex)\s+\$?\(\s*cat\s+([^\s()]+)")
+
+
 def _runs(part: str, saved: set[str]) -> bool:
+    read = _CAT.search(part)
+    if read and _name(read.group(1)) in saved:
+        return True
     found = _RUNNER.match(part)
     if found:
         rest = part[found.end() :].split()

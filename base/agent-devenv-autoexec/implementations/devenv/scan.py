@@ -8,9 +8,10 @@ import re
 import subprocess
 from pathlib import Path, PurePosixPath
 
-from devenv.core import ASK, BLOCK, MAX_COMMAND, Collector, Finding, digest, loader_text, norm, shown
+from devenv.core import ASK, BLOCK, MAX_COMMAND, Collector, Finding, digest, norm
 from devenv.parse import UnreadableError
 from devenv.paths import SPAWN_ONLY, handler_for, normalized
+from devenv.risk import FILE_MAX, LINE_MAX, loader_text, readable, shown
 from devenv.spawn import spawns
 
 #: Agent and editor config folders: a command in one that runs a script kept in another is the keyv-worm shape.
@@ -61,14 +62,26 @@ def judge_file(path: str, text: str) -> Collector | None:
     if handler is None and not spawn_only:
         return None
     c = Collector(text)
+    if len(text) > FILE_MAX:
+        whole = digest(text)
+        message = "this file is too long to be read (over 1 MB), so a person looks"
+        c.add("dev-unparseable", f"long-file#{whole}", message, severity=ASK)
+        return c
+    long_lines = [(number, line) for number, line in enumerate(c.lines, 1) if len(line) > LINE_MAX]
     if handler is not None:
         try:
             handler(c)
         except UnreadableError as exc:
-            digest = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
+            whole = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
             c.found = [
-                Finding("dev-unparseable", 1, f"unreadable#{digest}", f"cannot be read, so it is refused: {exc}", BLOCK)
+                Finding("dev-unparseable", 1, f"unreadable#{whole}", f"cannot be read, so it is refused: {exc}", BLOCK)
             ]
+    for number, line in long_lines:
+        message = "a line here is too long to be read (over 4000 characters), so a person looks"
+        c.add("dev-unparseable", f"long-line#{digest(line)}", message, line=number, severity=ASK)
+    if long_lines:  # the spawn reader takes the lines as text
+        c.text = readable(text)
+        c.lines = c.text.split("\n")
     spawns(c)
     return c
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 
-from devenv.core import norm
 from devenv.parse import UnreadableError, json_value
 
 KEY = "chock:allow"
@@ -25,7 +24,7 @@ def allowed(text: str) -> frozenset[tuple[str, str]]:
     if not isinstance(entry, dict):
         return frozenset()
     return frozenset(
-        (rule, norm(value))
+        (rule, value)  # compared as written: a waiver names one exact key
         for rule, values in entry.items()
         if isinstance(values, list)
         for value in values

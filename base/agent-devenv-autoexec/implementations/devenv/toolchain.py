@@ -5,9 +5,10 @@ from __future__ import annotations
 import html
 import re
 
-from devenv.commands import dangerous_env, run
-from devenv.core import ASK, BLOCK, Collector, dotted, key_of, network, norm, risky, strings, walk
+from devenv.commands import env_level, run
+from devenv.core import ASK, BLOCK, Collector, dotted, key_of, norm, strings, walk
 from devenv.parse import toml_value, under, yaml_leaves
+from devenv.risk import network, risky, too_long
 
 RULE = "dev-shell-toolchain"
 
@@ -59,7 +60,7 @@ def mise(c: Collector) -> None:
         spot = dotted(path)
         text = leaf if isinstance(leaf, str) else ""
         line = c.line_of(key)
-        if _TEMPLATE_EXEC.search(text):
+        if not too_long(text) and _TEMPLATE_EXEC.search(text):
             run(c, RULE, spot, text, "mise template that runs a command when the file loads", line=line)
         elif head in ("tasks", "hooks") and text and key not in ("description", "alias", "dir"):
             run(c, RULE, spot, text, f"mise {head[:-1]} command", severity=ASK)
@@ -71,8 +72,8 @@ def mise(c: Collector) -> None:
                 severity=ASK,
                 line=line,
             )
-        elif head == "env" and len(path) == len(("env", key)) and dangerous_env(key):
-            c.add(RULE, f"{spot}={norm(leaf)}", f"mise environment override {key}", line=line)
+        elif head == "env" and len(path) == len(("env", key)) and (level := env_level(key, str(leaf))):
+            c.add(RULE, f"{spot}={norm(leaf)}", f"mise environment override {key}", severity=level, line=line)
         elif head == "tools" and _VERSION_PATH.search(text):
             c.add(
                 RULE,

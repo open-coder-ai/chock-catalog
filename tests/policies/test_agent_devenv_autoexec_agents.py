@@ -53,7 +53,6 @@ def test_helper_objects_ask_and_block_when_they_fetch_and_run(name: str) -> None
         "LD_PRELOAD",
         "PATH",
         "node_tls_reject_unauthorized",
-        "MY_API_KEY",
     ],
 )
 def test_env_overrides_block(name: str) -> None:
@@ -212,8 +211,11 @@ def test_mcp_client_approvals() -> None:
             }
         }
     )
-    assert rules(".roo/mcp.json", text) == [(APPROVE, B)] * 5
-    assert rules(".mcp.json", as_json({"mcpServers": {"a": {"command": "a", "autoApprove": []}}})) == []
+    listed = rules(".roo/mcp.json", text)
+    assert [item for item in listed if item[0] == APPROVE] == [(APPROVE, B)] * 5
+    assert {item for item in listed if item[0] != APPROVE} == {("dev-mcp-server", "ask")}
+    unapproved = as_json({"mcpServers": {"a": {"command": "a", "autoApprove": []}}})
+    assert rules(".mcp.json", unapproved) == [("dev-mcp-server", "ask")]
     assert rules(".mcp.json", as_json([])) == [("dev-unparseable", B)]
 
 

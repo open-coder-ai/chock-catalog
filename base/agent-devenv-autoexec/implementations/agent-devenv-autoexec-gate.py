@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -14,8 +13,11 @@ from pathlib import Path
 # exit it did not ask for as a refusal, never as an allow.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from devenv.core import BLOCK, RULES, Collector, blank_strings
+from devenv.comments import waived_lines
+from devenv.core import BLOCK, RULES, Collector
+from devenv.declared import declared
 from devenv.jsonwaiver import allowed, is_json
+from devenv.loaders import declare
 from devenv.paths import normalized
 from devenv.scan import cross_references, judge_file, link_findings, raw_cr, symlinks, untracked
 from devenv.wiring import planted
@@ -26,8 +28,6 @@ ASK_TIER = "ask"
 HUMAN_EVENTS = frozenset({"commit", "push", "ci"})
 AGENT_ENV = ("CHOCK_AGENT_COMMIT", "CLAUDECODE", "AI_AGENT")
 FALSY = frozenset({"", "0", "false", "no", "off"})
-#: A waiver counts only inside a comment, never inside a value such as a hook's command string.
-_WAIVER = re.compile(r"(?:^\s*;|(?:^|\s)(?:#|//|<!--|/\*))\s*chock:\s*allow\s+(dev-[a-z-]+)", re.MULTILINE)
 
 
 def by_person(event: str) -> bool:
@@ -48,39 +48,29 @@ def committed(root: Path, path: str) -> str:
     return proc.stdout.decode("utf-8", "replace") if proc.returncode == 0 else ""
 
 
-def waived(c: Collector, blanked: list[str], rule: str, line: int, head: frozenset[str] | None) -> bool:
-    """`chock: allow <rule>` in a comment on the finding's own line, outside strings (`blanked` is the file with
-    them removed). In the agent (`head` given) that line must already be committed, so a waiver cannot be moved
-    onto a new value. A comment line above does not count: text there may belong to a string spanning lines."""
-    text = c.lines[line - 1] if line <= len(c.lines) else ""
-    committed = head is None or text in head
-    return committed and rule in _WAIVER.findall(blanked[line - 1] if line <= len(blanked) else "")
-
-
 def findings(payload: dict) -> list[dict]:
     """Every finding in the write, keyed by rule, place and normalized value, never by line number."""
     event = str(payload.get("event", ""))
     root = Path(str(payload.get("repo_root") or "."))
     writes = {p: t for p, t in (payload.get("writes") or {}).items() if isinstance(t, str)}
+    declare(declared(root))
     collectors = {path: c for path, text in sorted(writes.items()) if (c := judge_file(path, text)) is not None}
     added = {**(untracked(root) if event == "tool_use" else {}), **{normalized(p): t for p, t in writes.items()}}
     cross_references(collectors, added)
-    planted(collectors, added)
     baseline = bool(payload.get("baseline"))
-    if not baseline:
+    if not baseline:  # about this change alone, so the base text must not absolve it
+        planted(collectors, added, root)
         extras = [link_findings(symlinks(root, event, writes)), raw_cr(root, event, writes)]
         for path, extra in [item for found in extras for item in found.items()]:
             collectors.setdefault(path, Collector(writes.get(path, ""))).found.extend(extra.found)
     person = by_person(event)
     found = []
     for path, c in sorted(collectors.items()):
-        head, blanked, json_file = None, [], is_json(normalized(path))
-        if not json_file and _WAIVER.search(c.text):  # a JSON file waives by key, and only from its base
-            blanked = blank_strings(c.text).split("\n")
-            head = None if person else frozenset(committed(root, path).split("\n"))
+        json_file = is_json(normalized(path))  # a JSON file waives by key, and only from its base
+        waived = set() if json_file else waived_lines(c.text, None if person else committed(root, path))
         keys = set()
         for item in sorted(c.found, key=lambda f: (f.line, f.rule, f.detail)):
-            if blanked and waived(c, blanked, item.rule, item.line, head):
+            if (item.line, item.rule) in waived:
                 continue
             key = f"{item.rule}|{item.detail}"
             if json_file and item.severity == BLOCK:

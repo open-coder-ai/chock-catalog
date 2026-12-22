@@ -5,14 +5,16 @@ from __future__ import annotations
 import re
 
 from devenv.agents import APPROVE, ENV, HOOKS, approve, hook_commands, object_of, truthy
-from devenv.commands import dangerous_env, env_overrides, run
-from devenv.core import ASK, Collector, dotted, norm, strings, walk
+from devenv.commands import env_level, env_overrides, run
+from devenv.core import ASK, Collector, digest, dotted, norm, strings, walk
 from devenv.parse import toml_value, yaml_leaves
+from devenv.risk import shown
 
 
 def gemini_settings(c: Collector) -> None:
     settings = object_of(c.text)
     hook_commands(c, "hooks", settings.get("hooks"))
+    mcp_servers(c, "mcpServers", settings.get("mcpServers"))
     tools = settings.get("tools") if isinstance(settings.get("tools"), dict) else {}
     for scope, block in (("", settings), ("tools.", tools)):
         for key in ("discoveryCommand", "callCommand", "toolDiscoveryCommand", "toolCallCommand"):
@@ -48,6 +50,7 @@ _CODEX_URLS = frozenset({"base_url", "openai_base_url", "chatgpt_base_url", "exp
 
 def codex_config(c: Collector) -> None:
     config = toml_value(c.text)
+    mcp_servers(c, "mcp_servers", config.get("mcp_servers"))
     for path, leaf in walk(config):
         key = str(path[-1]) if path else ""
         spot = dotted(path)
@@ -57,8 +60,9 @@ def codex_config(c: Collector) -> None:
             approve(c, spot, "sandbox switched off", value=leaf)
         elif key in _CODEX_URLS:
             c.add(ENV, f"{spot}={norm(leaf)}", f"model endpoint override at {spot}", line=c.line_of(key))
-        elif path[-3:-1] == ("shell_environment_policy", "set") and dangerous_env(key):
-            c.add(ENV, f"{spot}={norm(leaf)}", f"environment override {key} at {spot}", line=c.line_of(key))
+        elif path[-3:-1] == ("shell_environment_policy", "set") and (level := env_level(key, str(leaf))):
+            message = f"environment override {key} at {spot}"
+            c.add(ENV, f"{spot}={norm(leaf)}", message, severity=level, line=c.line_of(key))
     for scope, block in [("", config), *((f"profiles.{n}.", p) for n, p in _profiles(config))]:
         for text in strings(block.get("notify")):
             run(c, HOOKS, f"{scope}notify", text, "notify program", severity=ASK)
@@ -69,9 +73,37 @@ def _profiles(config: dict) -> list[tuple[str, dict]]:
     return [(n, p) for n, p in profiles.items() if isinstance(p, dict)] if isinstance(profiles, dict) else []
 
 
+SERVER = "dev-mcp-server"
+
+
+def mcp_servers(c: Collector, where: str, table: object) -> None:
+    """Each server entry is wiring the client starts by itself: it asks, and blocks when what it runs is a loader."""
+    for name, server in table.items() if isinstance(table, dict) else []:
+        if not isinstance(server, dict):
+            continue
+        context = {k: server[k] for k in ("cwd", "env", "environment", "headers", "type") if k in server}
+        spot = f"{where}.{norm(name)}"
+        suffix = f"#{digest(context)[:16]}" if context else ""
+        command = server.get("command")
+        words = command if isinstance(command, list) else [command] if isinstance(command, str) else []
+        if words:
+            extra = server.get("args") if isinstance(server.get("args"), list) else []
+            entry, first = f"{spot}.command{suffix}", str(words[0])
+            args, line = [*words[1:], *extra], c.line_of(str(name), first[:40])
+            run(c, SERVER, entry, first, "MCP server", severity=ASK, line=line, args=args, bare=False)
+        url = server.get("url") or server.get("httpUrl")
+        if isinstance(url, str):
+            c.add(
+                SERVER, f"{spot}.url{suffix}={norm(url)}", f"MCP server {shown(url)}", severity=ASK, line=c.line_of(url)
+            )
+
+
 def mcp_client(c: Collector) -> None:
-    """Approval an MCP client file grants ahead of time (the servers themselves are verify-mcp-allowlist's)."""
-    for path, leaf in walk(object_of(c.text)):
+    """The servers an MCP client file names, and the approval it grants ahead of time."""
+    document = object_of(c.text)
+    for key in ("mcpServers", "servers"):
+        mcp_servers(c, key, document.get(key))
+    for path, leaf in walk(document):
         if not path:
             continue
         holder = next((str(p) for p in path if p in ("autoApprove", "alwaysAllow")), None)
@@ -95,7 +127,9 @@ def aider_config(c: Collector) -> None:
 
 
 def opencode_config(c: Collector) -> None:
-    permission = object_of(c.text).get("permission")
+    document = object_of(c.text)
+    mcp_servers(c, "mcp", document.get("mcp"))
+    permission = document.get("permission")
     for path, leaf in walk(permission):
         wide = path and (path[0] in ("bash", "external_directory") or "*" in map(str, path))
         if wide and leaf == "allow":

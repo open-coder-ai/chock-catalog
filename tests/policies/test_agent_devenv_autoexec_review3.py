@@ -44,17 +44,17 @@ def index(*targets: str, flag: str = "--guard") -> str:
         (".agents/policies/x/implementations/g.py", "print('guard')\n"),
     ],
 )
-def test_a_launcher_with_its_own_index_of_guarded_members_is_silent(member: str, text: str) -> None:
-    assert found({SETTINGS: hook(MULTI), INDEX: index(member), member: text}) == []
+def test_a_launcher_whose_guarded_members_are_written_with_it_asks(member: str, text: str) -> None:
+    writes = {SETTINGS: hook(MULTI), INDEX: index(member), member: text}
+    assert [(f["rule"], f["severity"]) for f in found(writes)] == [(HOOKS, A)]
+    assert found({SETTINGS: hook(MULTI)}) == []
 
 
 @pytest.mark.parametrize(
     "writes",
     [
-        {INDEX: index("tools/x.sh"), "tools/x.sh": f"{LOADER}\n"},
         {INDEX: index("tools/x.sh")},
         {INDEX: index(".chock/compiled/../../tools/x.sh")},
-        {INDEX: index(".chock/bin/x.sh"), ".chock/bin/x.sh": f"#!/bin/sh\n{LOADER}\n"},
         {INDEX: "not json"},
         {INDEX: as_json({"members": "x"})},
     ],
@@ -63,10 +63,16 @@ def test_a_planted_index_asks(writes: dict[str, str]) -> None:
     assert [(f["rule"], f["severity"]) for f in found({SETTINGS: hook(MULTI), **writes})] == [(HOOKS, A)]
 
 
-def test_a_written_single_target_holding_a_loader_asks() -> None:
-    target = ".chock/compiled/x/pre-tool-use/g.json"
-    writes = {SETTINGS: hook(f'{LAUNCH} --gate "{target}"'), target: f"{LOADER}\n"}
-    assert levels(writes) == {A}
+@pytest.mark.parametrize(
+    ("command", "written"),
+    [
+        (f'{LAUNCH} --gate ".chock/compiled/x/pre-tool-use/g.json"', {".chock/compiled/x/pre-tool-use/g.json": LOADER}),
+        (MULTI, {INDEX: index("tools/x.sh"), "tools/x.sh": f"{LOADER}\n"}),
+        (MULTI, {INDEX: index(".chock/bin/x.sh"), ".chock/bin/x.sh": f"#!/bin/sh\n{LOADER}\n"}),
+    ],
+)
+def test_a_written_target_holding_a_loader_blocks(command: str, written: dict[str, str]) -> None:
+    assert (HOOKS, "block") in {(f["rule"], f["severity"]) for f in found({SETTINGS: hook(command), **written})}
 
 
 @pytest.mark.parametrize("extra", [{"args": ["x"]}, {"cwd": "tools"}, {"env": {"A": "1"}}])

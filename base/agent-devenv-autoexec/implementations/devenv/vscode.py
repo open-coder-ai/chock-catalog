@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from devenv.agents import object_of
-from devenv.commands import dangerous_env, run
+from devenv.commands import env_level, run
 from devenv.core import ASK, BLOCK, Collector, digest, dotted, into_repo, norm, trim, walk
 
 FOLDER_OPEN, AUTO, TRUST, EXEC, EXT = (
@@ -109,6 +109,8 @@ _TRUST_OFF = {
 #: Terminal auto-approve keys that match every command line.
 _REGEX_ALL = re.compile(r"^/(?:\^?\.[*+]\$?|\^?\[\\s\\S\][*+]\$?|\^|\$|\(\?:\)|)/[a-z]*$|^\*$")
 _APPROVAL = ("autoapprove", "autoaccept", "allowlist", "yolo", "dangerously")
+_REPEATED_GROUP = re.compile(r"\)[*+?{]")
+_RULE_MAX, _GROUPS_MAX = 200, 3
 
 
 def _matches_anything(pattern: str) -> bool:
@@ -118,6 +120,9 @@ def _matches_anything(pattern: str) -> bool:
     body = re.fullmatch(r"/(.*)/[a-z]*", pattern, re.DOTALL)
     if body is None:
         return False
+    # Nested repeated groups can take exponential time even on a few characters, so such a rule is not run.
+    if len(pattern) > _RULE_MAX or len(_REPEATED_GROUP.findall(pattern)) > _GROUPS_MAX:
+        return True
     try:
         return re.search(body.group(1), "zq~9 x") is not None
     except re.error:
@@ -167,8 +172,9 @@ def settings(c: Collector, config: object, where: str = "settings") -> None:
             continue
         if low in _TRUST_OFF and (leaf in _TRUST_OFF[low] or str(leaf).lower() in _TRUST_OFF[low]):
             c.add(TRUST, f"{spot}={leaf}", f"workspace trust or automatic-task guard relaxed at {spot}", line=line)
-        elif _TERMINAL_ENV.match(".".join(map(str, path[:-1]))) and dangerous_env(str(path[-1])):
-            c.add(EXEC, f"{spot}={norm(leaf)}", f"terminal environment override at {spot}", line=line)
+        elif _TERMINAL_ENV.match(".".join(map(str, path[:-1]))) and (level := env_level(str(path[-1]), str(leaf))):
+            message = f"terminal environment override at {spot}"
+            c.add(EXEC, f"{spot}={norm(leaf)}", message, severity=level, line=line)
         elif isinstance(leaf, str) and _exec_setting(low, leaf):
             verdict = into_repo(leaf)
             if verdict:

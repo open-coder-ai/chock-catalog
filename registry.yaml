@@ -1211,8 +1211,8 @@ policies:
   mandatory: false
   mechanism: script
   enforces: enforced-at-commit
-  eval_cases: 62
-  eval_executed: 62
+  eval_cases: 64
+  eval_executed: 64
   label:
     claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
     cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
@@ -1220,11 +1220,11 @@ policies:
     copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
-  description: 'Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx), run
-    encoded text or another agent folder''s script; asks for other self-run commands (hooks, status
-    line, helpers, folder open, container init), showing each: decode tricks, built names, clone-then-run
-    are asked, not blocked. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks
-    for .envrc, husky. Additions only. Misses interpreted code, unlisted files.'
+  description: Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo
+    does not declare), run encoded text or another agent folder's script; asks for other self-run commands
+    (hooks, status line, helpers, folder open, container init, MCP servers), showing each. Also blocks
+    auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky and input too long
+    to read. Additions only. Misses interpreted code, unlisted files (references/limits.md).
 - id: ci-github-actions-security
   path: base/ci-github-actions-security
   version: 0.1.0

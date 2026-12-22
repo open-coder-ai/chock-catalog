@@ -8,8 +8,9 @@ from collections.abc import Iterator
 from urllib.parse import urlsplit
 
 from devenv.commands import env_overrides, run
-from devenv.core import ASK, Collector, digest, dotted, norm, shown
+from devenv.core import ASK, Collector, digest, dotted, norm
 from devenv.parse import UnreadableError, front_matter, json_value, yaml_leaves
+from devenv.risk import shown
 
 HOOKS, ENV, APPROVE = "dev-claude-hooks", "dev-claude-env-override", "dev-mcp-autoapprove"
 
@@ -33,7 +34,7 @@ def truthy(value: object) -> bool:
 
 
 #: Hook fields that change how its command runs, so they belong in its key.
-CONTEXT_KEYS = ("cwd", "env", "shell", "workingDirectory", "args")
+CONTEXT_KEYS = ("cwd", "env", "shell", "workingDirectory", "args", "timeout", "timeoutSec", "async", "if")
 
 
 def _nodes(value: object, path: tuple = ()) -> Iterator[tuple[tuple, dict]]:
@@ -77,7 +78,7 @@ def hook_commands(c: Collector, where: str, hooks: object) -> None:
     for path, node in _nodes(hooks):
         spot = f"{where}.{dotted(path)}" if path else where
         context = {key: node[key] for key in CONTEXT_KEYS if key in node}
-        suffix = f"#{digest(context)}" if context else ""
+        suffix = f"#{digest(context)[:16]}" if context else ""
         matcher = _matcher(hooks, path)
         args = node.get("args") if isinstance(node.get("args"), list) else None
         bare = not {"args", "cwd", "env", "workingDirectory"} & set(node)

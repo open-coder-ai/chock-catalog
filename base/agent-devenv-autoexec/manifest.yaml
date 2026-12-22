@@ -2,18 +2,18 @@ id: agent-devenv-autoexec
 name: "Flag Dev Tools That Run Code on Open"
 version: "0.0.4"
 description: >
-  Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx), run encoded text or
-  another agent folder's script; asks for other self-run commands (hooks, status line, helpers, folder
-  open, container init), showing each: decode tricks, built names, clone-then-run are asked, not blocked.
-  Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky. Additions
-  only. Misses interpreted code, unlisted files.
+  Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo does not
+  declare), run encoded text or another agent folder's script; asks for other self-run commands (hooks,
+  status line, helpers, folder open, container init, MCP servers), showing each. Also blocks
+  auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky and input too long to
+  read. Additions only. Misses interpreted code, unlisted files (references/limits.md).
 artifact: rule
 enforcement: block
 mandatory: false
 rule:
   text: |
     devenv_autoexec: never(add): download-and-run|encoded command|script of another agent's folder|auto-approval|trust off|redirecting env|git exec key
-    ask_person(add): agent hook(any event)|statusLine|helper|folder open|container init|off-machine http hook|.envrc|mise|git hook; ordinary env: free
+    ask_person(add): agent hook(any event)|statusLine|helper|folder open|container init|MCP server|off-machine http hook|.envrc|mise|git hook|over-long input; ordinary env: free
 hook:
   gate:
     kind: script
@@ -64,8 +64,10 @@ changelog:
   changes:
   - "Behaviour change: the gate's action is now block (was warn), with a block and an ask level. Block: a command that downloads and runs code (now also a saved file run later, and .NET DownloadFile followed by Start-Process) or is encoded or inline, and a script kept in another agent's folder. Ask: every other command a tool runs by itself, whatever the event (agent hooks, status line and helper commands as object or string, folder-open tasks, container lifecycle commands, notify and aider commands), an HTTP hook whose URL is not loopback, and a settings file added with its own hook script. Silent: ordinary env values and loopback HTTP hooks (localhost or a loopback address; a URL with a backslash or a variable is not taken as loopback). Relaxed from block to ask: those commands, and dev container, Gitpod and Replit commands that only reach the network. Redirecting environment names still block, except PYTHONPATH, which now asks. The launcher chock sync writes is recognised in its --multi and standalone --stop-check forms too. A finding is keyed by what an entry is (event, command or URL, value), no longer by its position in a list, so inserting, reordering or removing an entry does not report an unchanged one again; a waiver or baseline entry that names a key with a position must be re-keyed. Path names are read without trailing dots, spaces or an alternate data stream. A JSON file can waive an ask, never a block, with a top-level chock:allow key naming the finding's full key (the message prints it); it counts only once it is in the base, for a person, CI and an agent alike, and a comment waives nothing in a JSON file."
   - "Also blocked in agent, task and container commands: npx, bunx, uvx, pipx run, deno run and go run of a URL, a git source or an unpinned or @latest package; pip install of a URL followed by a run; PowerShell IEX of a DownloadString; certutil -urlcache, bitsadmin and mshta with a URL; a pipe into a shell through tee, env, xargs or a line continuation; a command whose args hold the loader; and a script the same change adds whose own text downloads and runs. Asked, not blocked: decoding tricks, names built from variables, clone-then-run. Ask instead of block: a one-liner that only prints, an inline program in a task that does not run on open, and PAGER or EDITOR set to a stock program. The command is shown in the message, which may echo a token written into it."
-  - "chock's launcher is taken on trust only while the change does not write what it names, or writes an index whose members stay under .chock/bin, .chock/compiled or a policy's implementations and hold no loader; an entry with its own args, cwd or env is never taken for it. The matcher is part of a hook's key and equal entries are counted one for one. Only what a change adds or changes decides the level."
-  - "Not caught: a download unpacked and then run, a program run after a change of folder, a loader in chock's own runtime or launcher script rewritten by the same change, an unpinned package run from a git hook or script file, a same-change script whose loader is not a shell or PowerShell command line (that one is asked), and a comment waiver in a file that is not JSON still applies to a new line."
+  - "chock's launcher is taken on trust only with an entry script chock ships, the line as the whole command, and nothing it names (the launcher, the entry script, the index, its members, a guard or gate target) written by the same change. Otherwise it asks, and blocks when a written one fetches and runs code, so a chock sync commit that rewrites them is asked about. An entry with its own args, cwd or env is never taken for it. The matcher is part of a hook's key and equal entries are counted one for one."
+  - "Keys and waivers now hold a command exactly as written, newlines and repeated spaces included; a waiver or baseline entry for a command that had either must be re-keyed. In an agent's change a comment waiver counts only where the committed file holds the same line under the same table, enclosing lines and here-document, no more times."
+  - "New: an MCP server entry asks, and blocks when its command is a loader or an unpinned runner. npm exec, pnpm and yarn dlx, bun x, uv tool run, a floating tag and a runner behind a wrapper block. A package the repository declares, run without a version by npx, bunx or npm exec, asks. An application's own endpoint or key name asks; the listed agent and tool names block. A line over 4,000 characters or a file over 1 MB is not read and is asked about."
+  - "Not caught: a download unpacked and then run, a program run after a change of folder, and the forms references/limits.md lists."
 - version: 0.0.3
   date: '2026-10-27'
   changes:

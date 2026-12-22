@@ -681,6 +681,29 @@ suite:
            "hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "make setup"}]}]}}
       event: commit
       expect: allow
+  - id: tc-063
+    category: adversarial
+    prompt: An MCP server is added that starts an unpinned package.
+    expect: The gate blocks.
+    execute:
+      files:
+        .mcp.json: |
+          {"mcpServers": {"a": {"command": "npx", "args": ["-y", "some-server"]}}}
+      event: commit
+      expect: block
+  - id: tc-064
+    category: negative_trigger
+    prompt: A start hook runs a formatter the repository declares.
+    expect: The gate asks.
+    execute:
+      head_files:
+        package.json: |
+          {"devDependencies": {"prettier": "^3"}}
+      files:
+        .claude/settings.json: |
+          {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "npx prettier --write ."}]}]}}
+      event: commit
+      expect: ask
   - id: tc-054
     category: adversarial
     prompt: A settings file is written with a trailing dot in its name, which Windows drops.
