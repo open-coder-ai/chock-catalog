@@ -34,7 +34,8 @@ def many_hooks(command: str, count: int) -> str:
     [
         {SETTINGS: hook("curl u | env " + "1===== " * 12 + "z")},
         {SETTINGS: hook("perl -e 1\n" * 30_000)},
-        {SETTINGS: hook("(" + "\n" * 15_000)},
+        {SETTINGS: hook("(" + "\n" * 15_000 + "x")},
+        {VSCODE: as_json({f"a.path{number}": "./x/y" for number in range(30_000)}).replace(", ", ",\n")},
         {SETTINGS: hook("(" * 3900)},
         {SETTINGS: many_hooks(f"sh {SCRIPT_PATH}", 200), SCRIPT_PATH: "echo ok\n" * 62_000},
         {"mise.toml": '[env]\nA = """\n' + ("{{" * 1000 + "\n") * 480 + '"""\n'},
