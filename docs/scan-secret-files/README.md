@@ -48,7 +48,7 @@ chock add scan-secret-files
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiI3ZDdlOTE3NWI3ZTQ4NWM5M2E3MGQ5MTQwMGE4ZGI5MGJmZDM4ZjE3In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoic2Nhbi1zZWNyZXQtZmlsZXMiLCJ2ZXJzaW9uIjoiMC4xLjQiLCJzaGEyNTYiOiI5YWQxYjA5YWM1MmJjYTAwNGVhNzk5NjBkMTJkZTJkZDZkNGJmZTI2NmI3MzJkZGY3MWMzMmM1OGU3NmNjZjkxIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiI0YzQ1MThiYTYxOTIxYWJkZTkxZTE3ODMyMjIxZDEyMDhjZDcwMzM5In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoic2Nhbi1zZWNyZXQtZmlsZXMiLCJ2ZXJzaW9uIjoiMC4xLjQiLCJzaGEyNTYiOiI5YWQxYjA5YWM1MmJjYTAwNGVhNzk5NjBkMTJkZTJkZDZkNGJmZTI2NmI3MzJkZGY3MWMzMmM1OGU3NmNjZjkxIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
