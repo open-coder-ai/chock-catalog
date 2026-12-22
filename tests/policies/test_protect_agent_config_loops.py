@@ -169,6 +169,46 @@ def test_a_glob_too_large_to_follow_ends_quickly(raw: str) -> None:
     assert time.monotonic() - start < 5
 
 
+# Each is built here, and each must be judged as main judges it, within a second: a hook that runs out of time lets
+# the command through. `main` is that verdict.
+def _slow() -> dict[str, tuple[str, str | None]]:
+    then = '; do rm "$f"; done'
+    group = "; (cd .claude && rm settings.json)"
+    return {
+        "spaces before the word": ("for f in" + " " * 3000 + "a" + then + group, "REASON"),
+        "spaces and no do": ("for f in" + " " * 3000 + "a" + group, "REASON"),
+        "spaces in the word list": ("for f in a" + " " * 32000 + "b" + then, "REASON"),
+        "newlines after do": ("for f in a; do" + "\n" * 2000 + 'rm "$f"; done', "REASON"),
+        "newlines before done": ('for f in a; do rm "$f"' + "\n" * 2000 + "done", "REASON"),
+        "a long body": ("for f in " + "a " * 32 + "; do echo " + "x " * 5000 + '"$f"; done; rm .mcp.json', "REASON"),
+        "a long body that only reads": ("for f in " + "a " * 32 + "; do echo " + "x " * 5000 + '"$f"; done', None),
+        "a body over the cap once unrolled": ("for f in " + "a " * 32 + "; do echo " + "x " * 200 + "; done", None),
+    }
+
+
+@pytest.mark.parametrize("shape", list(_slow()))
+def test_a_line_built_to_be_slow_is_judged_as_main_judges_it_in_time(shape: str) -> None:
+    raw, main = _slow()[shape]
+    start = time.process_time()
+    assert GUARD.check(raw) == (None if main is None else GUARD.REASON)
+    assert time.process_time() - start < 1
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        'for f in a.log;; do rm "$f"; done',
+        'for f in a.log; do; rm "$f"; done',
+        'for f in a.log\u00a0b; do rm "$f"; done',
+        '; for f in a.log; do rm "$f"; done',
+        'for f in a.log; do rm "$f"',
+        "for f in a.log; done",
+    ],
+)
+def test_a_line_that_is_not_exactly_the_loop_shape_is_not_read(raw: str) -> None:
+    assert GUARD.refuses.__globals__["unrolled"](raw) is None
+
+
 def test_a_fault_while_reading_a_loop_leaves_it_judged_as_written(monkeypatch: pytest.MonkeyPatch) -> None:
     def fault(_line: str) -> str:
         raise RecursionError
