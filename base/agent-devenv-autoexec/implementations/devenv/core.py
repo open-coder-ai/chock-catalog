@@ -220,15 +220,17 @@ def inline_only(command: str) -> bool:
 #: A script line runs a loader only when what it runs is a downloader or a runner; a line that quotes one in a
 #: message or a pattern (a guard script does) is not one.
 _STARTS = re.compile(
-    r"(?i)^\s*(?:(?:if\s+[^;]*;\s*)?(?:then|do|else)\s+|[({!]\s*|(?:sudo|nohup|exec|time|env|call)\s+|[A-Za-z_]\w*=\S*\s+)*"
+    r"(?i)^\s*(?:(?:then|do|else|sudo|nohup|exec|time|env|call)\s+|[({!]\s*|[A-Za-z_]\w*=\S*\s+)*"
     r"(?:curl|wget|iwr|irm|invoke-\w+|start-\w+|eval|iex|bash|sh|zsh|source|\.|powershell|pwsh|certutil|bitsadmin|mshta"
     r"|python[0-9.]*|node|chmod|\(new-object|new-object|\$\w+\.download\w+)(?![\w-])"
 )
+#: A one-line `if ...;` before the command it guards, taken off once so no part of the pattern above repeats it.
+_IF = re.compile(r"(?i)^\s*if\s[^;]*;")
 
 
 def loader_text(text: str) -> bool:
     """Whether a script's own command lines download and run something."""
-    lines = [line for line in unwrapped(text).split("\n") if _STARTS.match(line)]
+    lines = [line for line in unwrapped(text).split("\n") if _STARTS.match(_IF.sub("", line))]
     return saved_then_run("\n".join(lines)) or any(
         risky(line, packages=False) == "fetches and runs code" for line in lines
     )

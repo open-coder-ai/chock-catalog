@@ -5,6 +5,8 @@ Every command here is inert text with made-up hosts; nothing runs it.
 
 from __future__ import annotations
 
+import time
+
 import pytest
 from policies.devenvkit import as_json, found, rules
 
@@ -105,6 +107,14 @@ def test_a_guard_that_only_quotes_a_loader_is_asked_not_blocked() -> None:
 def test_a_script_line_that_runs_a_loader_blocks(line: str) -> None:
     writes = {SETTINGS: hook("sh tools/x.sh"), "tools/x.sh": f"#!/bin/sh\n{line}\n"}
     assert ("dev-cross-reference", B) in [(f["rule"], f["severity"]) for f in found(writes)]
+
+
+@pytest.mark.parametrize("unit", ["if   ;do ", "  ;do if ", "if x;then ", "( { ! ", "A=1 ", "sudo "])
+def test_reading_a_script_line_is_linear(unit: str) -> None:
+    writes = {SETTINGS: hook("sh tools/x.sh"), "tools/x.sh": "if x;do " + unit * 2000 + "x\n"}
+    started = time.monotonic()
+    found(writes)
+    assert time.monotonic() - started < 5
 
 
 @pytest.mark.parametrize(
