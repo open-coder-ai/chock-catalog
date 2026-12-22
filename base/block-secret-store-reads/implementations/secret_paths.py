@@ -12,13 +12,14 @@ from chock_scan import data_table
 
 TABLE = Path(__file__).resolve().parent / "data" / "secret_stores.json"
 KEYS = ("home", "names", "templates", "absolute", "interpreters", "recursive", "dotskip", "readers", "printers")
-MODES = frozenset(("operands", "pattern-first", "program-first", "sources", "archive", "dd"))
+MODES = frozenset(("operands", "pattern-first", "program-first", "sources", "ps-sources", "archive", "dd"))
 ACTIONS = frozenset(("block", "ask"))
 RELATIVE = frozenset(("always", "code", "never"))
 MIN_LITERAL = 2
 TEXT_LIMIT = 1 << 20
 _HOME = re.compile(r"(?:~[\w.-]*|\$\{?(?:HOME|USERPROFILE)\}?|%USERPROFILE%|\$env:(?:HOME|USERPROFILE))(?=/|$)", re.I)
 _VAR = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
+_WINDIR = re.compile(r"(?:\$env:|\$\{env:|%)((?:LOCAL)?APPDATA)[}%]?(?=/|$)", re.I)
 _DRIVE = re.compile(r"^[A-Za-z]:(?=/)")
 _ANCHOR = re.compile(
     r"^/(?:(?:mnt|cygdrive)/)?(?:[A-Za-z]/)?(?:(?:(?:usr|export)/)?(?:home|Users)/[^/]+|(?:private/)?(?:var/)?root)(?=/|$)"
@@ -47,6 +48,7 @@ class Entry(NamedTuple):
     files: tuple[str, ...]
     relative: str
     action: str
+    under: str = ""  # set: a glob means this file only inside that directory, or when its stem spells the name
 
 
 class Table(NamedTuple):
@@ -64,7 +66,7 @@ class Table(NamedTuple):
 def _problems(doc: dict) -> list[str]:
     found = [f"unknown reader mode {mode!r}" for mode in sorted(set(doc["readers"].values()) - MODES)]
     found += [] if doc["readers"] else ["readers must not be empty"]
-    for item in [*doc["home"], *doc["names"], *doc["absolute"]]:
+    for item in [*doc["home"], *doc["names"], *doc["absolute"], *doc["printers"]]:
         if item.get("action", "block") not in ACTIONS:
             found.append(f"{item['id']}: action must be block or ask")
         if item.get("relative", "never") not in RELATIVE:
@@ -85,6 +87,7 @@ def _entries(items: list[dict], key: str, *, split: bool = True) -> tuple[Entry,
             _fold(item.get("files", ())),
             item.get("relative", "never"),
             item.get("action", "block"),
+            item.get("glob_under", "").casefold(),
         )
         for item in items
         for path in item[key]
@@ -115,7 +118,9 @@ def _lookup(match: re.Match[str], env: dict[str, str]) -> str:
 
 
 def expand(path: str, env: dict[str, str]) -> str:
-    """Substitute the variables the parser saw assigned (three rounds), then a leading home form with `/home/~`."""
+    """Substitute the variables the parser saw assigned (three rounds), then a leading home form with `/home/~`;
+    the Windows `$env:APPDATA`, `$env:LOCALAPPDATA` and `%..%` forms name their directories under home."""
+    path = _WINDIR.sub(lambda match: f"/home/~/{_DIRS[match.group(1).upper()]}", path)
     for _ in range(3):
         path = _VAR.sub(lambda match: _lookup(match, env), path)
     home = _HOME.match(path)
@@ -215,10 +220,22 @@ def _home(low: tuple[str, ...], table: Table, *, walk: bool, code: bool) -> Hit 
     return None
 
 
-def _named(last: str, table: Table) -> Hit | None:
+def _meant(parts: tuple[str, ...], entry: Entry) -> bool:
+    """Whether a glob that could match the entry's file is aimed at it: `config/*.key` or `mast*`, not `*.key`."""
+    last = parts[-1]
+    if not entry.under or not _GLOB.search(last) or parts[-2:-1] == (entry.under,):
+        return True
+    stem, dot, _ = last.partition(".")
+    literals = len(_GLOB.sub("", stem))
+    return literals >= (1 if dot else 4) and fnmatchcase(entry.path[0].partition(".")[0], stem)
+
+
+def _named(parts: tuple[str, ...], table: Table) -> Hit | None:
+    last = parts[-1]
     if last.endswith(table.templates):
         return None
-    return next(((e.label, e.action) for e in table.names if comp_match(last, e.path[0])), None)
+    found = (e for e in table.names if comp_match(last, e.path[0]) and not _public(last, e.allow))
+    return next(((e.label, e.action) for e in found if _meant(parts, e)), None)
 
 
 def _absolute(low: tuple[str, ...], table: Table) -> Hit | None:
@@ -235,7 +252,7 @@ def find(parts: tuple[str, ...], table: Table, *, walk: bool = False, code: bool
         return None
     low = tuple(part.casefold() for part in parts)
     low = ("~",) if low in ANCESTORS else low
-    return _home(low, table, walk=walk, code=code) or _absolute(low, table) or _named(low[-1], table)
+    return _home(low, table, walk=walk, code=code) or _absolute(low, table) or _named(low, table)
 
 
 def scan_text(text: str, env: dict[str, str], table: Table, *, strict: bool) -> Hit | None:
@@ -257,6 +274,7 @@ def find_name(pattern: str, table: Table) -> Hit | None:
         return None
     for entry in table.names:
         probe = entry.path[0].replace("*", "x").replace("?", "x")
-        if fnmatchcase(probe, low) or fnmatchcase(low, entry.path[0]):
+        matched = fnmatchcase(probe, low) or fnmatchcase(low, entry.path[0])
+        if matched and not _public(low, entry.allow) and _meant((low,), entry):
             return entry.label, entry.action
     return None
