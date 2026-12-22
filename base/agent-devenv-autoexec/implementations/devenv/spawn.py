@@ -14,7 +14,7 @@ import re
 
 from devenv.core import Collector, norm
 
-_PREFIX = r"(?<![\w.@/\\-])(?:[\w@.~-]*[/\\])*"
+_PREFIX = r"(?<![\w.@~/\\-])(?:[\w@.~-]*[/\\])*"
 _CLI = re.compile(
     rf"(?i){_PREFIX}(claude(?:-code)?|codex|gemini(?:-cli)?|cursor-agent|copilot|qwen(?:-code)?"
     r"|opencode|amp|aider|goose|crush|auggie|droid|kiro-cli)(?:\.exe|\.cmd)?(?![\w.-])"
@@ -35,6 +35,11 @@ _SHORT = [
     ),
 ]
 _SEPARATORS = frozenset(";|&\n")
+#: Part of every name `_CLI` matches, and the characters a shell drops from within a word.
+_NAMES = tuple(
+    "claude codex gemini cursor-agent copilot qwen opencode amp aider goose crush auggie droid kiro-cli".split()  # noqa: SIM905
+)
+_DROPPED = str.maketrans("", "", "\\\"'\r")
 
 
 def statements(text: str) -> list[tuple[int, str]]:  # noqa: C901 -- one arm per shell character class
@@ -98,6 +103,9 @@ def spawns(c: Collector) -> None:
     """Report a statement the shell reader finds, and also any raw line (quotes and comments left as written,
     only a line that is wholly a comment skipped): a quote the reader counts that the file's language does not
     (a heredoc, `$'...'`, a YAML plain value) can then hide nothing."""
+    plain = c.text.casefold().translate(_DROPPED)
+    if not any(name in plain for name in _NAMES):
+        return  # no agent CLI is named however it is quoted, so nothing below could match
     seen: set[int] = set()
     for number, statement in statements(c.text):
         if unsafe(statement) or ("\\" in statement and unsafe(statement.replace("\\", ""))):
@@ -118,7 +126,7 @@ def _whole_file(c: Collector, code: list[tuple[int, str]]) -> None:
     """Last pass, with no reading of quotes, continuations or comments at all (a line that looks like a comment
     may sit inside a quoted argument): an agent CLI anywhere in the file and a
     skip flag anywhere after it. It errs toward reporting, so no way of splitting the two across lines hides one."""
-    joined = " ".join(line for _, line in code)
+    joined = " ".join(line for _, line in code if line.strip())
     first = _CLI.search(joined)
     flag = _FLAGS.search(joined, first.end()) if first else None
     if first is None or flag is None:

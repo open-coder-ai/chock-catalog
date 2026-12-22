@@ -34,7 +34,7 @@ policies:
     code. avoid: skipping verification, deleting assertions, leaving unused code.'
 - id: block-curl-pipe-sh
   path: base/block-curl-pipe-sh
-  version: 0.1.11
+  version: 0.1.12
   artifact: rule
   enforcement: advise
   status: production
@@ -49,13 +49,14 @@ policies:
     codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it refuses, because this client cannot prompt before a shell command. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it asks in VS Code and refuses in Copilot CLI, because it cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it refuses, because this client cannot prompt before a shell command. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
-    misses: "aliases, functions, outside variables, encoded text, renamed downloads, source <(echo '...') of a download, and << inside (( )) or let, which hides the lines after it."
+    misses: "aliases, functions, outside variables, encoded text, renamed downloads, source <(echo '...') of a download, and << inside (( )) or let, which hides the lines after it; a here-document's working-folder imports are not read."
   description: 'Best-effort guard: refuses a download (curl, wget, iwr; ssh host cmd, scp/rsync/aws
     s3 cp to stdout) wired into a shell or interpreter (sh..fish, python, perl, ruby, node, php, lua,
     pwsh, deno, bun, su, source, eval, iex) by pipe, substitution or here-string, also inside bash -c/ssh/docker
     exec bodies, or downloaded then run with no checksum or signature step. nc/socat/one-liner reads
     ask. Misses: aliases, functions, outside variables, encoded text, renamed downloads, source <(echo
-    ''...'') of a download, and << inside (( )) or let, which hides the lines after it. Friction only.'
+    ''...'') of a download, and << inside (( )) or let, which hides the lines after it; a here-document''s
+    working-folder imports are not read. Friction only.'
 - id: block-destructive-commands
   path: base/block-destructive-commands
   version: 0.3.2
@@ -129,7 +130,7 @@ policies:
     $VARs.'
 - id: block-unapproved-egress
   path: base/block-unapproved-egress
-  version: 0.2.7
+  version: 0.2.8
   artifact: rule
   enforcement: advise
   status: production
@@ -150,7 +151,7 @@ policies:
     scp/rsync/sftp, ssh commands, aws/gsutil/az uploads, git push|remote add URLs, $(..)/$VAR in a URL
     or host. Asks on interpreter HTTP one-liners, gh gist/--body-file/close|merge/release/api writes,
     curl --proxy/--resolve/Host:. Blocks ~/.curlrc writes. A floor, not a sandbox: other clients, runtimes,
-    obfuscation.'
+    obfuscation, imports from the working folder.'
 - id: block-unpinned-agent-components
   path: agentic-security/block-unpinned-agent-components
   version: 0.1.2
@@ -828,15 +829,15 @@ policies:
     drivers, `gh` routes, empty writes, a patch not readable by path; plugin installs ship no gate.'
 - id: protect-commit-privacy
   path: base/protect-commit-privacy
-  version: 0.2.7
+  version: 0.3.0
   artifact: rule
   enforcement: advise
   status: production
   mandatory: false
   mechanism: commit-time guard script
   enforces: enforced-at-commit
-  eval_cases: 35
-  eval_executed: 35
+  eval_cases: 40
+  eval_executed: 40
   label:
     claude-code: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (measured)"}
     cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs"}
@@ -844,12 +845,11 @@ policies:
     copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
-  description: 'Keeps the development conversation out of git history. Guard refuses `git commit` and
-    `gh pr create|edit` whose message or body (inline -m/-b, -F/--file/--body-file, heredoc on -F -)
-    holds a process-leak marker (session link, ''user asked'', ...); commands behind cd, sh -c, sudo,
-    env are read. A commit-msg hook applies the same markers to the recorded message. Narrow deny-list.
-    No waiver: a legitimate phrase needs a person to remove it from MARKERS in the guard; an agent asks
-    the person.'
+  description: 'Keeps the development conversation out of git history. Refuses commit, tag, PR, issue
+    or release text that reports the request or the chat (session link, ''the user asked'' opening a
+    clause), in git and gh commands and, for commits, at commit-msg. English phrasings only: a paraphrase
+    or another language passes, as does text the command does not show (editor, alias, script, -C).
+    Reword to describe the change; if the phrase is product text, a person changes MARKERS.'
 - id: protect-main-branch
   path: base/protect-main-branch
   version: 0.0.5
@@ -1204,27 +1204,27 @@ policies:
     justfile, .envrc, *.sh. Blocks. Misses: split lines, -n.'
 - id: agent-devenv-autoexec
   path: base/agent-devenv-autoexec
-  version: 0.0.3
+  version: 0.0.4
   artifact: rule
-  enforcement: advise
+  enforcement: block
   status: draft
   mandatory: false
-  mechanism: warn-only gate
-  enforces: advisory
-  eval_cases: 50
-  eval_executed: 50
+  mechanism: script
+  enforces: enforced-at-commit
+  eval_cases: 64
+  eval_executed: 64
   label:
-    claude-code: {"keyword": "warn", "says": "warns on an agent's file writes and at turn end. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "warn", "says": "warns on an agent's file writes and at turn end"}
-    codex: {"keyword": "warn", "says": "warns on an agent's file writes and at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "warn", "says": "warns at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "warn", "says": "warns at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
-  description: 'Warns only (observe): flags files that make a dev tool run code on open, clone or shell
-    entry -- agent hooks, helpers, env/BASE_URL overrides, auto-approve; VS Code folderOpen tasks, trust
-    off, repo executables; devcontainer initializeCommand; .envrc, mise, husky, lefthook, pre-commit;
-    gitconfig exec keys, gitattributes drivers, unsafe .gitmodules. Commit, agent write, turn''s end;
-    additions only; unreadable configs refused. Friction: misses interpreted code and unlisted files.'
+  description: Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo
+    does not declare), run encoded text or another agent folder's script; asks for other self-run commands
+    (hooks, status line, helpers, folder open, MCP servers), and for docker run, npx pkg@1, cargo install
+    and the like. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc,
+    husky and over-long input. Additions only. Misses interpreted code, unlisted files (references/limits.md).
 - id: ci-github-actions-security
   path: base/ci-github-actions-security
   version: 0.1.0
@@ -1421,28 +1421,27 @@ policies:
     add, git push to a URL. Misses: scripts, aliases, system units, shell rc files, ssh-run commands.'
 - id: block-secret-store-reads
   path: base/block-secret-store-reads
-  version: 0.0.8
+  version: 0.0.9
   artifact: rule
   enforcement: advise
   status: production
   mandatory: false
   mechanism: guard script
   enforces: best-effort (pre-tool-use, once hooks are installed; fails open if the hook crashes)
-  eval_cases: 127
-  eval_executed: 127
+  eval_cases: 135
+  eval_executed: 135
   label:
     claude-code: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it asks. If the hook errors, the action goes through (measured)"}
     cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it asks"}
     codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it refuses, because this client cannot prompt before a shell command. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it asks in VS Code and refuses in Copilot CLI, because it cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it refuses, because this client cannot prompt before a shell command. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
-    misses: "scripts, unresolved variables, xargs lists, $(...) results, metadata reached by DNS name, proxy or SDK."
-  description: 'Best-effort guard against an agent reading credentials from the shell: cat, cp, tar,
-    source or < on ~/.ssh (not .pub), ~/.aws, ~/.npmrc, agent CLI dirs, browser DBs, wallets, .env,
-    *.tfstate; interpreter one-liners naming them; token printers (gh auth token, aws sts); curl, wget
-    or iwr to cloud metadata credential paths (169.254.169.254, 169.254.170.2, GCE). Asks on env dumps.
-    Misses: scripts, unresolved variables, xargs lists, $(...) results, metadata reached by DNS name,
-    proxy or SDK.'
+    misses: "scripts, unresolved variables, xargs lists, $(...) results, pipeline copies, other secret tools, metadata reached by DNS name, proxy or SDK."
+  description: 'Best-effort guard against an agent reading credentials from the shell: cat, cp, Copy-Item
+    or tar on ~/.ssh, ~/.aws, agent CLI dirs, browser DBs, wallets, .env, key files; token and secret-manager
+    printers (gh, aws, gcloud, az, vault); cloud metadata credential paths. Asks on env dumps, compose
+    config, terraform output, heroku config. Misses: scripts, unresolved variables, xargs lists, $(...)
+    results, pipeline copies, other secret tools, metadata reached by DNS name, proxy or SDK.'
 - id: guard-deletion
   path: base/guard-deletion
   version: 0.0.4

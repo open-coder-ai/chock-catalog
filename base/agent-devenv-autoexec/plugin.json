@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agent-devenv-autoexec",
-  "version": "0.0.3",
-  "description": "Warns only (observe): flags files that make a dev tool run code on open, clone or shell entry -- agent hooks, helpers, env/BASE_URL overrides, auto-approve; VS Code folderOpen tasks, trust off, repo executables; devcontainer initializeCommand; .envrc, mise, husky, lefthook, pre-commit; gitconfig exec keys, gitattributes drivers, unsafe .gitmodules. Commit, agent write, turn's end; additions only; unreadable configs refused. Friction: misses interpreted code and unlisted files.",
+  "version": "0.0.4",
+  "description": "Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo does not declare), run encoded text or another agent folder's script; asks for other self-run commands (hooks, status line, helpers, folder open, MCP servers), and for docker run, npx pkg@1, cargo install and the like. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky and over-long input. Additions only. Misses interpreted code, unlisted files (references/limits.md).",
   "author": {
     "name": "chock-core"
   },
@@ -12,14 +12,14 @@
     "chock",
     "policy-as-code",
     "rule",
-    "advise",
+    "block",
     "asi05"
   ],
   "extensions": {
     "io.github.open-coder-ai": {
       "manifest": "manifest.yaml",
       "artifact": "rule",
-      "enforcement": "advise",
+      "enforcement": "block",
       "coverage_without_chock": "advisory"
     }
   }

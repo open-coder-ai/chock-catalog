@@ -13,7 +13,7 @@ UNCHECKED = "protect-commit-privacy-commit-msg: {why}; commit message not checke
 
 
 def load_guard():
-    """The command guard, whose MARKERS this check applies to the message; chock_shellparse sits beside it."""
+    """The command guard, whose find_marker this check applies to the message; chock_shellparse sits beside it."""
     sys.path.insert(0, str(HERE))
     try:
         return importlib.import_module("protect-commit-privacy")
@@ -33,9 +33,8 @@ def message_body(text: str) -> str:
 
 
 def marker_in(text: str, markers: tuple[str, ...]) -> str | None:
-    """The first marker the message carries, matched case-insensitively as the guard does, or None."""
-    lowered = message_body(text).lower()
-    return next((marker for marker in markers if marker in lowered), None)
+    """The words of the message the guard's markers match, or None."""
+    return load_guard().find_marker(message_body(text), markers)
 
 
 def run(argv: list[str]) -> int:
@@ -45,19 +44,14 @@ def run(argv: list[str]) -> int:
         return 2
     try:
         text = Path(argv[0]).read_text(encoding="utf-8", errors="replace")
-        marker = marker_in(text, load_guard().MARKERS)
+        guard = load_guard()
+        marker = marker_in(text, guard.MARKERS)
     except Exception as exc:  # noqa: BLE001 -- say what failed instead of a bare traceback
         print(UNCHECKED.format(why=f"internal error ({type(exc).__name__})"), file=sys.stderr)
         return 2
     if marker is None:
         return 0
-    print(
-        f"BLOCKED: commit message narrates the development process ('{marker}'). Describe the change itself; keep "
-        "conversations, plans, session links and decision trails out of published history -- on a public repo every "
-        "message is published forever. No waiver exists: a legitimate phrase needs a person to remove it from MARKERS in "
-        "implementations/protect-commit-privacy.py. Agent: ask the person; never edit MARKERS.",
-        file=sys.stderr,
-    )
+    print(f"BLOCKED: commit message narrates the development process ('{marker}'). {guard.ADVICE}", file=sys.stderr)
     return 1
 
 

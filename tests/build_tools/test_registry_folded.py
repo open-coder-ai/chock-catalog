@@ -21,7 +21,10 @@ ENFORCING = ("--guard", "--gate")
 BASE = "origin/main"
 GIT = shutil.which("git") or "git"
 #: (policy, label key) -> why its keyword differs from BASE's registry.yaml. Empty: none may.
-KEYWORD_CHANGES: dict[tuple[str, str], str] = {}
+KEYWORD_CHANGES: dict[tuple[str, str], str] = {
+    ("agent-devenv-autoexec", client): "0.0.4 moves the gate's action from warn to block"
+    for client in ("claude-code", "codex", "copilot", "cursor", "devin")
+}
 
 
 def _commands(node: object) -> list[str]:

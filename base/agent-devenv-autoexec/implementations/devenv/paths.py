@@ -68,9 +68,15 @@ SPAWN_ONLY = re.compile(r"(?:^|/)(?:[^/]+\.(?:sh|bash|zsh|ps1|psm1|cmd|bat)|\.gi
 
 
 def normalized(path: str) -> str:
-    """Lower case, forward slashes, `./` and repeated separators collapsed."""
-    parts = [p for p in path.replace("\\", "/").lower().split("/") if p not in ("", ".")]
+    """Lower case, forward slashes, `./` and repeated separators collapsed; each name as Windows opens it."""
+    parts = [_opened_as(p) for p in path.replace("\\", "/").lower().split("/") if p not in ("", ".")]
     return "/".join(parts)
+
+
+def _opened_as(part: str) -> str:
+    """A name without its alternate data stream (`::$DATA`) and trailing dots or spaces; `c:` and `..` stay."""
+    name = part.split(":", 1)[0] if len(part) > len("c:") and ":" in part else part
+    return name.rstrip(". ") or name
 
 
 def handler_for(path: str) -> Handler | None:
