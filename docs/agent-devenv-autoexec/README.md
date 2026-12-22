@@ -12,7 +12,7 @@
 | **Mechanism** | script gate |
 | **Reaches** | `enforced-at-commit` — the command exits non-zero and the commit does not happen |
 | **Compiles to** | `git-hook`, `ci-gate`, `ambient-rule` |
-| **Eval cases** | 58 total, 58 executable |
+| **Eval cases** | 59 total, 59 executable |
 | **Enabled by default** | yes |
 
 <!-- generated:end -->
@@ -48,7 +48,7 @@ chock add agent-devenv-autoexec
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIyNzQ2OTJjZGE3YjljMjEwZDdjMzMzMjJjNDRkMjQyOWY5NDUxZmM5In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYWdlbnQtZGV2ZW52LWF1dG9leGVjIiwidmVyc2lvbiI6IjAuMC40Iiwic2hhMjU2IjoiMTBhMGM2NzI3MmJjNWM4ZThmNzI5ZTVlNmJkYjMwZGJmNzVkZDlhNGZkNGYwNDM1ZjMyZGRhNjljNzg2ZDFmZiJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIyNWQzYzE2MjU3ZmI1NzU1ZTUwZDBmMTI3ODlmYzNhNTg0ZDcyNTMyIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYWdlbnQtZGV2ZW52LWF1dG9leGVjIiwidmVyc2lvbiI6IjAuMC40Iiwic2hhMjU2IjoiMjk0OTFjZDUwODRmOWJjZjJkYjhlMDU0ZjllM2YwNzhkN2I1YjQxZWExNGU4ZmU5OWNkNjQ4ZjNiNDU5YTRiNiJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
