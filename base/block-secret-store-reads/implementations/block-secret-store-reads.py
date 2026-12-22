@@ -97,6 +97,8 @@ class Guard:
             return "a path with a brace list too large to judge", "block"
         for word in words:
             found = store.find(store.resolve(word, cmd.env, self.cwd), self.table, walk=walk)
+            if found and any(char in word for char in "*?["):
+                return f"{found[0]}, matched by a pattern (name the file you need),", found[1]
             if found:
                 return found
         return None
@@ -196,6 +198,8 @@ def check(raw: str) -> Verdict:
     `$'..'` quoting decoded; each `$(...)` and backtick body is judged as a command line of its own."""
     table, endpoints = store.load(), metadata.load()
     texts = dict.fromkeys((raw, raw.replace("\\", "/"), ANSI_C.sub(decode, raw)))
+    if any(map(printers.too_deep, texts)):
+        raise RecursionError
     found = []
     for text in texts:
         guard = Guard(table, endpoints)
@@ -212,6 +216,8 @@ def run(argv: list[str]) -> int:
         return 2
     try:
         result = check(os.environ.get("CHOCK_RAW_COMMAND") or shlex.join(argv))
+    except RecursionError:  # nesting built to outlast the hook is refused, never passed over as a fault
+        result = refuse("a command nested too deeply to judge")
     except Exception as exc:  # noqa: BLE001 -- a guard fault must not look like a block
         print(f"block-secret-store-reads: internal error ({type(exc).__name__}); command not checked", file=sys.stderr)
         return 2

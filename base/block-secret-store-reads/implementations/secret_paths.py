@@ -48,6 +48,7 @@ class Entry(NamedTuple):
     files: tuple[str, ...]
     relative: str
     action: str
+    under: str = ""  # set: a glob means this file only inside that directory, or when its stem spells the name
 
 
 class Table(NamedTuple):
@@ -86,6 +87,7 @@ def _entries(items: list[dict], key: str, *, split: bool = True) -> tuple[Entry,
             _fold(item.get("files", ())),
             item.get("relative", "never"),
             item.get("action", "block"),
+            item.get("glob_under", "").casefold(),
         )
         for item in items
         for path in item[key]
@@ -218,11 +220,22 @@ def _home(low: tuple[str, ...], table: Table, *, walk: bool, code: bool) -> Hit 
     return None
 
 
-def _named(last: str, table: Table) -> Hit | None:
+def _meant(parts: tuple[str, ...], entry: Entry) -> bool:
+    """Whether a glob that could match the entry's file is aimed at it: `config/*.key` or `mast*`, not `*.key`."""
+    last = parts[-1]
+    if not entry.under or not _GLOB.search(last) or parts[-2:-1] == (entry.under,):
+        return True
+    stem, dot, _ = last.partition(".")
+    literals = len(_GLOB.sub("", stem))
+    return literals >= (1 if dot else 4) and fnmatchcase(entry.path[0].partition(".")[0], stem)
+
+
+def _named(parts: tuple[str, ...], table: Table) -> Hit | None:
+    last = parts[-1]
     if last.endswith(table.templates):
         return None
     found = (e for e in table.names if comp_match(last, e.path[0]) and not _public(last, e.allow))
-    return next(((e.label, e.action) for e in found), None)
+    return next(((e.label, e.action) for e in found if _meant(parts, e)), None)
 
 
 def _absolute(low: tuple[str, ...], table: Table) -> Hit | None:
@@ -239,7 +252,7 @@ def find(parts: tuple[str, ...], table: Table, *, walk: bool = False, code: bool
         return None
     low = tuple(part.casefold() for part in parts)
     low = ("~",) if low in ANCESTORS else low
-    return _home(low, table, walk=walk, code=code) or _absolute(low, table) or _named(low[-1], table)
+    return _home(low, table, walk=walk, code=code) or _absolute(low, table) or _named(low, table)
 
 
 def scan_text(text: str, env: dict[str, str], table: Table, *, strict: bool) -> Hit | None:
@@ -261,6 +274,7 @@ def find_name(pattern: str, table: Table) -> Hit | None:
         return None
     for entry in table.names:
         probe = entry.path[0].replace("*", "x").replace("?", "x")
-        if (fnmatchcase(probe, low) or fnmatchcase(low, entry.path[0])) and not _public(low, entry.allow):
+        matched = fnmatchcase(probe, low) or fnmatchcase(low, entry.path[0])
+        if matched and not _public(low, entry.allow) and _meant((low,), entry):
             return entry.label, entry.action
     return None

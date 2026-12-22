@@ -34,6 +34,7 @@ PS_SHELLS = frozenset(("powershell", "pwsh"))
 ENV_LISTERS = frozenset(("get-childitem", "gci", "dir", "ls", "get-item", "gi", "get-content", "gc", "cat", "type"))
 ENV_DRIVE = re.compile(r"(?:-(?:literal)?path:)?env:[\\/]?([^\\/]*)$", re.I)
 DOTNET_ENV = "environment]::getenvironmentvariables"
+MAX_NESTING, MAX_SUBSTITUTIONS = 16, 200
 
 
 def _asked_for(args: list[str], rule: dict[str, Any]) -> bool:
@@ -209,12 +210,35 @@ def _nested(name: str, rest: list[str]) -> list[str]:
     return [line for line in found if line]
 
 
-def dump(raw: str) -> bool:
-    """Whether any command in the line prints the environment, looking inside wrappers and substitutions."""
-    if any(dump(body) for body in substitutions(raw)):
+def too_deep(text: str) -> bool:
+    """Whether a line holds more substitutions, or nests them further, than is worth judging."""
+    masked = _mask(text) or text
+    if masked.count("$(") + masked.count("`") // 2 > MAX_SUBSTITUTIONS:
+        return True
+    opened: list[bool] = []
+    for i, char in enumerate(masked):
+        if char == "(":
+            opened.append(masked[i - 1 : i] == "$")
+            if sum(opened) > MAX_NESTING:
+                return True
+        elif char == ")" and opened:
+            opened.pop()
+    return False
+
+
+def dump(raw: str, seen: set[str] | None = None, depth: int = 0) -> bool:
+    """Whether any command in the line prints the environment, looking inside wrappers and substitutions.
+    Each text is read once; wrappers nested past MAX_NESTING raise RecursionError."""
+    seen = set() if seen is None else seen
+    if raw in seen:
+        return False
+    if depth > MAX_NESTING:
+        raise RecursionError
+    seen.add(raw)
+    if any(dump(body, seen, depth + 1) for body in substitutions(raw)):
         return True
     for words in map(strip, segments(raw)):
         name, rest = (words[0].rsplit("/", 1)[-1], words[1:]) if words else ("", [])
-        if _dumps(name, rest) or any(dump(line) for line in _nested(name, rest)):
+        if _dumps(name, rest) or any(dump(line, seen, depth + 1) for line in _nested(name, rest)):
             return True
     return False

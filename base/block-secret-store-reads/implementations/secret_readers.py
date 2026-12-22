@@ -99,9 +99,31 @@ def _sources(cmd: Cmd) -> list[str]:
     return [op for op in sources if not REMOTE.match(op)] if cmd.name in TRANSPORT_VALUES else sources
 
 
-def _ps_param(flag: str, *names: str) -> bool:
+PS_PATHS = ("-path", "-literalpath")
+PS_DESTINATIONS = ("-destination", "-destinationpath")
+# Parameters of Copy-Item and Compress-Archive, and the common ones, that take a value; then those that take none.
+PS_VALUES = ("-filter", "-include", "-exclude", "-compressionlevel", "-credential", "-tosession", "-fromsession")
+PS_VALUES += ("-erroraction", "-warningaction", "-informationaction", "-progressaction", "-errorvariable")
+PS_VALUES += ("-warningvariable", "-informationvariable", "-outvariable", "-outbuffer", "-pipelinevariable")
+PS_ALIASES = frozenset(("-ea", "-wa", "-infa", "-proga", "-ev", "-wv", "-iv", "-ov", "-ob", "-pv"))
+PS_SWITCHES = ("-force", "-recurse", "-container", "-passthru", "-whatif", "-confirm", "-verbose", "-debug", "-update")
+PS_SWITCH_ALIASES = frozenset(("-r", "-vb", "-db", "-wi", "-cf"))
+
+
+def _ps_param(flag: str, names: tuple[str, ...]) -> bool:
     """Whether a PowerShell parameter, possibly shortened to three characters or more, is one of `names`."""
     return len(flag) >= len("-pa") and any(name.startswith(flag) for name in names)
+
+
+def _ps_words(args: list[str]) -> list[str]:
+    """The arguments with a comma-separated list written with spaces joined back into one word."""
+    words: list[str] = []
+    for arg in args:
+        if words and not arg.startswith("-") and (words[-1].endswith(",") or arg.startswith(",")):
+            words[-1] += arg
+        else:
+            words.append(arg)
+    return words
 
 
 def ps_walks(cmd: Cmd) -> bool:
@@ -110,23 +132,26 @@ def ps_walks(cmd: Cmd) -> bool:
 
 
 def _ps_sources(cmd: Cmd) -> list[str]:
-    """What Copy-Item and Compress-Archive read: -Path and -LiteralPath values and the positionals before the destination."""
-    given, loose, named_dest = [], [], False
-    args = iter(cmd.args)
+    """What Copy-Item and Compress-Archive read: -Path and -LiteralPath values and the positionals before the
+    destination. A parameter not listed here leaves the destination unsure, so every path is then a source."""
+    given, loose, sure = [], [], True
+    args = iter(_ps_words(cmd.args))
     for arg in args:
         if not arg.startswith("-"):
             loose.append(arg)
             continue
         flag, _, attached = arg.partition(":")
         flag = flag.lower()
-        if flag == "-lp" or _ps_param(flag, "-path", "-literalpath"):
+        if flag == "-lp" or _ps_param(flag, PS_PATHS):
             given.append(attached or next(args, ""))
-        elif _ps_param(flag, "-destination", "-destinationpath"):
-            named_dest = True
+        elif _ps_param(flag, PS_DESTINATIONS):
+            sure = False  # the destination is named, so no positional is it
             _ = attached or next(args, "")
-        elif _ps_param(flag, "-filter", "-include", "-exclude", "-compressionlevel", "-erroraction"):
+        elif flag in PS_ALIASES or _ps_param(flag, PS_VALUES):
             _ = attached or next(args, "")
-    if not named_dest and (given or len(loose) > 1):
+        elif not (flag in PS_SWITCH_ALIASES or _ps_param(flag, PS_SWITCHES)):
+            sure = False
+    if sure and (given or len(loose) > 1):
         loose = loose[:-1]
     return [path for word in (*given, *loose) for path in word.split(",") if path]
 
