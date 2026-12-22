@@ -898,7 +898,7 @@ policies:
     Skips file rows in container exec.'
 - id: scan-secrets
   path: base/scan-secrets
-  version: 0.1.7
+  version: 0.1.8
   artifact: hook
   enforcement: block
   status: production
@@ -913,16 +913,16 @@ policies:
     codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
-    misses: "split or encoded values, a value split across lines, a password flag of a tool not listed, a quote escaped twice, quoted values with spaces, unlisted names, a .pem file with no header line, reference-, placeholder- or expression-like values (a call, a subscript, a member chain, a lower-case dotted passphrase)."
-  description: 'Blocks credentials: vendor tokens (AWS, GitHub, GitLab, Slack, OpenAI, HF, ...), JWTs,
-    private-key and PGP blocks, named key/token/secret/password values (JSON, YAML, env, HCL, code),
-    URI creds, Authorization literals, Azure storage keys and SAS signatures, CLI password flags; files
-    by path (.env*, .key, .p12, .pfx, .jks, .keystore). Allows AWS''s documented example keys and a
-    command password beside a loopback host. Misses: split or encoded values, a value split across lines,
-    a password flag of a tool not listed, a quote escaped twice, quoted values with spaces, unlisted
-    names, a .pem file with no header line, reference-, placeholder- or expression-like values (a call,
-    a subscript, a member chain, a lower-case dotted passphrase). Runs: commit, agent write, turn end.
-    Pragma same line; agent: only if in HEAD; MCP gateway: never.'
+    misses: "any harmless-.env exception (all are refused), entropy, checksums, cards, JSON and kubeconfig structure, Stripe test keys, split or encoded values, unlisted names and tools, quoted values with spaces, a .pem with no header, reference-, placeholder- or expression-like values."
+  description: 'Blocks credentials: vendor tokens (AWS, GitHub, Slack, OpenAI, Groq, ...), JWTs, private-key
+    and PGP blocks, named key/token/secret/password values (JSON, YAML, env, HCL, XML, code), URI creds,
+    Authorization literals, Azure keys and SAS, CLI password flags, npm/netrc/docker/kube/WordPress
+    lines; files by name (.env*, .key, key stores, SSH keys, tfstate, browser stores). Allows AWS''s
+    example keys, a command password beside a loopback host, sort.key. Misses: any harmless-.env exception
+    (all are refused), entropy, checksums, cards, JSON and kubeconfig structure, Stripe test keys, split
+    or encoded values, unlisted names and tools, quoted values with spaces, a .pem with no header, reference-,
+    placeholder- or expression-like values. Runs: commit, agent write, turn end. Pragma same line; agent:
+    only if in HEAD; MCP gateway: never.'
 - id: token-efficiency
   path: base/token-efficiency
   version: 0.1.3
@@ -1017,7 +1017,7 @@ policies:
     computed names evade it. Waiver: ''chock: allow test-skip'' same line; agent: only if in HEAD.'
 - id: guard-memory-writes
   path: base/guard-memory-writes
-  version: 0.0.14
+  version: 0.0.15
   artifact: hook
   enforcement: block
   status: draft
