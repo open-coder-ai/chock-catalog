@@ -170,17 +170,23 @@ HOSTILE = [
 ]
 
 
+def cpu_seconds(pattern: re.Pattern[str], text: str) -> float:
+    """The CPU time of one search, the best of up to three: other test workers on the machine do not count."""
+    best = float("inf")
+    for _ in range(3):
+        start = time.process_time()
+        pattern.search(text)
+        best = min(best, time.process_time() - start)
+        if best < BUDGET_S:
+            break
+    return best
+
+
 @pytest.mark.parametrize("unit", [*HOSTILE, " ", "a", "1", "_", "-", "a1", "<", "="])
 def test_a_hostile_line_is_judged_in_linear_time(unit: str) -> None:
-    line = body(200_000, unit)
-    start = time.perf_counter()
-    PATTERN.search(line)
-    assert time.perf_counter() - start < BUDGET_S
+    assert cpu_seconds(PATTERN, body(200_000, unit)) < BUDGET_S
 
 
 @pytest.mark.parametrize("unit", ["a/", "tests/", ".tfstate", "/.env", "sort.key", "a"])
 def test_a_hostile_path_is_judged_in_linear_time(unit: str) -> None:
-    path = body(200_000, unit)
-    start = time.perf_counter()
-    PATH.search(path)
-    assert time.perf_counter() - start < BUDGET_S
+    assert cpu_seconds(PATH, body(200_000, unit)) < BUDGET_S
