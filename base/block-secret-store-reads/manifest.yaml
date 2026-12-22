@@ -1,18 +1,18 @@
 id: block-secret-store-reads
 name: "Block Reading Stored Credentials"
-version: "0.0.8"
+version: "0.0.9"
 description: >
-  Best-effort guard against an agent reading credentials from the shell: cat, cp, tar, source or
-  < on ~/.ssh (not .pub), ~/.aws, ~/.npmrc, agent CLI dirs, browser DBs, wallets, .env, *.tfstate;
-  interpreter one-liners naming them; token printers (gh auth token, aws sts); curl, wget or iwr to cloud
-  metadata credential paths (169.254.169.254, 169.254.170.2, GCE). Asks on env dumps. Misses: scripts,
-  unresolved variables, xargs lists, $(...) results, metadata reached by DNS name, proxy or SDK.
+  Best-effort guard against an agent reading credentials from the shell: cat, cp, Copy-Item or tar on
+  ~/.ssh, ~/.aws, agent CLI dirs, browser DBs, wallets, .env, key files; token and secret-manager
+  printers (gh, aws, gcloud, az, vault); cloud metadata credential paths. Asks on env dumps, compose
+  config, terraform output, heroku config. Misses: scripts, unresolved variables, xargs lists, $(...)
+  results, pipeline copies, other secret tools, metadata reached by DNS name, proxy or SDK.
 artifact: rule
 enforcement: advise
 rule:
   text: |
-    never(read|print): credential_stores(~/.ssh(not_*.pub)|~/.aws|~/.npmrc|~/.netrc|~/.kube|~/.gnupg|agent_cli_dirs|browser_dbs|wallets|.env(not_.env.example)|*.tfstate)|tokens(gh_auth_token|aws_sts|git_credential_fill)|metadata_creds(169.254.169.254|169.254.170.2|fd00:ec2::254|metadata.google.internal), via(cat|grep|sed|cp|tar|base64|source|<|interpreter|curl|wget)
-    ask: env|printenv|set|export_-p  # dumps every secret; if(value_needed): ask_person_for_that_value
+    never(read|print): stores(~/.ssh(not_*.pub)|~/.aws|~/.npmrc|~/.netrc|~/.kube|~/.gnupg|agent_cli_dirs|browser_dbs|wallets|.env(not_.env.example)|.dev.vars|master.key|*.tfstate)|tokens(gh_auth|aws_sts|git_credential)|secret_manager_values|metadata_creds(169.254.*|fd00:ec2::254|metadata.google.internal), via(reader|copy|archive|<|interpreter|curl)
+    ask: env|printenv|set|export_-p|Env:|compose_config|tf_output|heroku_config  # if(value_needed): ask_person_for_that_value
 effects:
 - read_only
 approval:
@@ -31,7 +31,7 @@ compliance:
 provenance:
   author: "chock-core"
   created_at: "2026-10-02T00:00:00Z"
-  updated_at: "2026-10-27T00:00:00Z"
+  updated_at: "2026-12-22T00:00:00Z"
   source_repo: "https://github.com/open-coder-ai/chock-catalog"
   license: "Apache-2.0"
   trust_tier: "community"
@@ -45,6 +45,20 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.0.9
+  date: '2026-12-22'
+  changes:
+  - "Behaviour change, added coverage. Refused, because the command exists to put a secret value on screen or into a file and ordinary development rarely needs it: aws secretsmanager get-secret-value and batch-get-secret-value, aws ssm get-parameter(s), -by-path and -history with --with-decryption, vault kv get, gcloud secrets versions access, az keyvault secret show, terraform or tofu state pull, doppler secrets download --no-file, and reading or copying config/master.key (any master.key) or .dev.vars."
+  - "Also refused, for the same reason: pass show, op read, op item get --reveal, bw get password, secret-tool lookup, keyring get, gcloud auth application-default print-access-token, Get-Secret -AsPlainText, and iconv of a store. This includes their use inside $(...) to fill a variable."
+  - "docker compose config stays asked because it prints every variable filled in, and terraform output -json because it prints sensitive outputs in clear without naming one. vault read of a path under sys/ is not asked."
+  - "A command with more than 200 substitutions, or with substitutions or eval wrappers nested more than 16 deep, is refused; before, the time to judge it grew exponentially and could outlast the hook timeout."
+  - "Asked, because developers run these often for harmless reasons and they print secrets only when the project keeps some there: docker, docker-compose or podman compose config (validating a compose file; --services, --volumes, --profiles, --images, --networks, --hash, --no-interpolate and -q stay allowed), terraform or tofu output with -raw or -json (URLs and ids), heroku config and config:get (checking what is set), vault read (also reads non-secret paths), and the PowerShell environment listings (Get-ChildItem, gci, dir, ls, Get-Item or Get-Content on Env:, a pattern or a secret-named variable, and [Environment]::GetEnvironmentVariables()), which ask as env already did."
+  - "Refuses Copy-Item, cpi and Compress-Archive of a browser cookie or login store and of a folder above it, with $env:APPDATA, $env:LOCALAPPDATA and %LOCALAPPDATA% read as directories under home. Their -Destination is no longer read as a source."
+  - "False block removed: a documentation file named like an environment file (.env.md, .mdx, .rst, .adoc) is allowed."
+  - "A glob means master.key only inside a config directory or when its own stem could spell master (master*.key, mast*); cat *.key stays allowed. A refusal of a pattern says to name the file."
+  - "Known false positives added: a help flag on an asked or refused command does not exempt it, and a Copy-Item or Compress-Archive with a parameter the guard does not list treats every path as a source."
+  - "Known misses added: a glob over key files outside config/ (also find config -name '*.key'), pass without show, ssh-keygen -y, sqlite3 on a browser cookie file, perl -pe1 of a store, [IO.File]::ReadAllText, and a find of a store folder piped into xargs."
+  - "Known misses added: per-environment Rails keys (config/credentials/production.key), doppler secrets and secrets get, terraform show, terragrunt, docker compose convert, az keyvault secret download, other platform tools (vercel env pull, netlify env:list, heroku run env), a bare $env:NAME line, an environment listing assigned to a variable, a store path built with Join-Path, a listing piped into Copy-Item, and robocopy or xcopy."
 - version: 0.0.8
   date: '2026-10-27'
   changes:

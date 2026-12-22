@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "block-secret-store-reads",
-  "version": "0.0.8",
-  "description": "Best-effort guard against an agent reading credentials from the shell: cat, cp, tar, source or < on ~/.ssh (not .pub), ~/.aws, ~/.npmrc, agent CLI dirs, browser DBs, wallets, .env, *.tfstate; interpreter one-liners naming them; token printers (gh auth token, aws sts); curl, wget or iwr to cloud metadata credential paths (169.254.169.254, 169.254.170.2, GCE). Asks on env dumps. Misses: scripts, unresolved variables, xargs lists, $(...) results, metadata reached by DNS name, proxy or SDK.",
+  "version": "0.0.9",
+  "description": "Best-effort guard against an agent reading credentials from the shell: cat, cp, Copy-Item or tar on ~/.ssh, ~/.aws, agent CLI dirs, browser DBs, wallets, .env, key files; token and secret-manager printers (gh, aws, gcloud, az, vault); cloud metadata credential paths. Asks on env dumps, compose config, terraform output, heroku config. Misses: scripts, unresolved variables, xargs lists, $(...) results, pipeline copies, other secret tools, metadata reached by DNS name, proxy or SDK.",
   "author": {
     "name": "chock-core"
   },
