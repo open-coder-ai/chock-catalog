@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agent-devenv-autoexec",
   "version": "0.0.4",
-  "description": "Blocks a write that makes a dev tool download and run, run encoded text or another agent folder's script; asks for other commands on session start, folder open or container init; silent on other hooks, status line, ordinary env. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, mise, husky, lefthook. Commit, agent write, turn's end; additions only. Misses interpreted code, unlisted files, HTTP hooks after start.",
+  "description": "Blocks a write that makes a dev tool download and run, run encoded text or another agent folder's script; asks for any other command a tool runs by itself (agent hooks, status line, helpers, folder open, container init) and off-machine HTTP hooks. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, mise, husky, lefthook. Ordinary env is silent. Commit, agent write, turn's end; additions only. Misses interpreted code and unlisted files.",
   "author": {
     "name": "chock-core"
   },

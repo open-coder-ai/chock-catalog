@@ -1211,8 +1211,8 @@ policies:
   mandatory: false
   mechanism: script
   enforces: enforced-at-commit
-  eval_cases: 55
-  eval_executed: 55
+  eval_cases: 58
+  eval_executed: 58
   label:
     claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
     cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
@@ -1221,10 +1221,10 @@ policies:
     devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: Blocks a write that makes a dev tool download and run, run encoded text or another agent
-    folder's script; asks for other commands on session start, folder open or container init; silent
-    on other hooks, status line, ordinary env. Also blocks auto-approve, trust off, redirecting env,
-    git exec keys; asks for .envrc, mise, husky, lefthook. Commit, agent write, turn's end; additions
-    only. Misses interpreted code, unlisted files, HTTP hooks after start.
+    folder's script; asks for any other command a tool runs by itself (agent hooks, status line, helpers,
+    folder open, container init) and off-machine HTTP hooks. Also blocks auto-approve, trust off, redirecting
+    env, git exec keys; asks for .envrc, mise, husky, lefthook. Ordinary env is silent. Commit, agent
+    write, turn's end; additions only. Misses interpreted code and unlisted files.
 - id: ci-github-actions-security
   path: base/ci-github-actions-security
   version: 0.1.0
