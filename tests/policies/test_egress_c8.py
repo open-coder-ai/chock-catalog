@@ -20,15 +20,20 @@ PASSES = {
     "string literal": doc("p = '~/.curlrc'\nprint(p)"),
     "comment": doc("# never touch ~/.wgetrc here\nprint(1)"),
     "allowlist name": doc("name = 'egress-allowlist.txt'\nprint(len(name))"),
-    "dash, flags, cd first": doc("print('.curlrc')", lead="cd /tmp && python3 -I -", tag='"EOF"'),
+    "dash and flags": doc("print('.curlrc')", lead="python3 -I -", tag='"EOF"'),
     "safe imports": doc("import json\nprint(json.dumps(['.curlrc', '.wgetrc']))"),
-    "reads it": doc("from pathlib import Path\nprint(Path('~/.curlrc').expanduser().read_text())"),
+    "reads it": doc("print(open('.curlrc').read())"),
     "open to read": doc("print(open('.curlrc').read(), open('.wgetrc', 'rb'), open('.curlrc', mode='r'))"),
     "str.replace, list.copy": doc("print('.curlrc'.replace('a', 'b'), ['.wgetrc'].copy())"),
     "main guard": doc("if __name__ == '__main__':\n    print('.curlrc')"),
+    "a variable named _": doc("for _ in range(2):\n    print('.curlrc')"),
+    "datetime replace": doc("from datetime import datetime\nprint(datetime.now().replace(microsecond=0), '.curlrc')"),
+    "urllib.parse members": doc("from urllib.parse import quote\nprint(quote('.curlrc'))"),
 }
 
 HOME = "from pathlib import Path\np = Path('~/.curlrc').expanduser()\n"
+NAMED = "\nprint('.curlrc')"
+APPEND = "j.loads(b'x')  # the loaded module decides what this does to ~/.curlrc"
 
 KEEPS = {
     "open for writing": doc("open('/root/.curlrc', 'w').write('proxy=evil')"),
@@ -44,7 +49,22 @@ KEEPS = {
     "source encoding hides code": doc("# coding: utf-7\np = '.curlrc'"),
     "unlisted from-import": doc("from shutil import copy\ncopy('n', '.curlrc')"),
     "unlisted import": doc("import io\nio.FileIO('.curlrc', 'w')"),
-    "module member": doc("import pathlib\np = pathlib\n'.curlrc'"),
+    "module member": doc("import json\np = json\n'.curlrc'"),
+    "alias rebound by a later import": doc(f"import pickle as j\nif 0:\n    import json as j\n{APPEND}"),
+    "alias rebound, timing module": doc(f"import timeit as j\nif 0:\n    import json as j\n{APPEND}"),
+    "alias of a listed module": doc("import json as j" + NAMED),
+    "relative import": doc("from .json import loads" + NAMED),
+    "dotted import": doc("import urllib.parse\nurllib.parse.sys.modules['io'].open('/root/.curlrc', 'w')"),
+    "module name assigned": doc("import json\njson = 1" + NAMED),
+    "module name as parameter": doc("import json\ndef f(json):\n    pass" + NAMED),
+    "member name assigned": doc("from json import loads\nloads = print" + NAMED),
+    "moved by the class": doc("from pathlib import Path\nPath.replace(Path('n'), '/root/.curlrc')"),
+    "moved with splats": doc("from pathlib import Path\nPath('n').replace(*(), *(), target='/root/.curlrc')"),
+    "copied by keyword": doc("from pathlib import Path\nPath('n').copy(target='/root/.curlrc')"),
+    "copied by the class": doc("from pathlib import Path\nPath.copy(self=Path('n'), target='/root/.curlrc')"),
+    "interpreter in this folder": doc("print('.curlrc')", lead="./python"),
+    "interpreter by path": doc("print('.curlrc')", lead="/opt/x/python3"),
+    "folder changed first": doc("print('.curlrc')", lead="cd /tmp && python3"),
     "open with splatted mode": doc("a = ('.curlrc', 'w')\nopen(*a)"),
     "open with an opener": doc("open('.curlrc', opener=print)"),
     "match statement": doc("match '.curlrc':\n    case str(upper=u):\n        u()"),
@@ -84,11 +104,12 @@ def run(command: str, monkeypatch: pytest.MonkeyPatch) -> int:
 
 @pytest.mark.parametrize("name", PASSES)
 def test_naming_the_file_is_not_writing_it(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert guard.inert(PASSES[name])
     assert run(PASSES[name], monkeypatch) == OK
 
 
 def test_both_policies_ship_the_same_reader() -> None:
-    """Only the first line pair of comments differs: each names the other copy."""
+    """Only the comment lines differ: each names the other copy."""
 
     def body(policy: str, name: str) -> list[str]:
         text = (guardkit.impl_dir(policy) / name).read_text(encoding="utf-8")
@@ -99,4 +120,5 @@ def test_both_policies_ship_the_same_reader() -> None:
 
 @pytest.mark.parametrize("name", KEEPS)
 def test_a_write_is_still_refused(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert not guard.inert(KEEPS[name])
     assert run(KEEPS[name], monkeypatch) == BLOCK
