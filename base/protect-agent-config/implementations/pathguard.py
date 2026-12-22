@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import os
 import posixpath
@@ -288,9 +289,15 @@ def refuses(raw: str, protected: tuple[str, ...], hit: Callable[[str], bool], no
         if ps
         else list(dict.fromkeys([raw, _WINPATH.sub("/", raw), _closed(raw)]))
     )
-    for view in views:
+    def judged(text: str) -> bool:
         walk = _Walk(protected, hit, normalise, start, ps=ps)
-        walk.text = line = (None if ps else unrolled(walk, view)) or view
-        if walk.script(line, 0) or (walk.blind and walk.wrote):
-            return True
-    return False
+        walk.text = text
+        return walk.script(text, 0) or (walk.blind and walk.wrote)
+
+    def as_loops(view: str) -> bool | None:
+        with contextlib.suppress(Exception):  # a loop that cannot be read is judged as it is written, never a fault
+            if not ps and (line := unrolled(view)) is not None:
+                return judged(line)
+        return None
+
+    return any(judged(view) if (found := as_loops(view)) is None else found for view in views)

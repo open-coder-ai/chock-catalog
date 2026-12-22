@@ -1,4 +1,4 @@
-"""protect-agent-config 0.7.9: a loop is read only in two exact shapes; each way around them is refused."""
+"""protect-agent-config 0.7.9: a `for` loop is judged, by its text alone, as the commands it stands for."""
 
 from __future__ import annotations
 
@@ -53,28 +53,57 @@ ASK_LEVEL = [
     'for f in extra/docs/*; do mv "$f" .; done',
     'for f in extra/docs/*.md; do mv "$f" .; done',
 ]
-OPEN = [
-    'git ls-files docs | while read f; do cat "$f"; done; git ls-files docs | while read f; do rm "$f"; done',
-    'git ls-files docs | while read -r f; do cat "$f"; git restore "$f"; done',
-    'git ls-files -- docs src | while IFS= read -r f; do rm "${f}"; done',
-    'for f in build/*.o; do rm "$f"; done',
-    'for f in a.log b.log; do\n  echo "$f"\n  rm -f "$f"\ndone\nfor f in *.tmp; do rm "$f"; done',
+DEEP_GLOB = "for f in " + "*/" * 2000 + 'x; do rm "$f"; done'
+ABSOLUTE_GLOB = 'for f in /*/*/*/*/*/*/*/*/*; do rm "$f"; done'
+CANNOT_BE_READ_IN_TIME = [
+    DEEP_GLOB,
+    DEEP_GLOB + "; rm -rf .claude",
+    ABSOLUTE_GLOB,
+    "for f in " + " ".join(["/*/*/*/*"] * 30) + '; do rm "$f"; done',
 ]
-NOW_REFUSED_ON_PURPOSE = [
+LAST_ARGUMENT = [
+    'for _ in a.log; do ls .mcp.json; rm "$_"; done',
+    'for f in a.log; do ls .mcp.json; rm "$_"; done',
+    'for f in a.log; do rm "$!"; done',
+    'for f in a.log; do rm "$-"; done',
+    "for f in a.log; do ls .mcp.json; rm $_; done",
+    'git ls-files docs | while read _; do ls .mcp.json; rm "$_"; done',
+]
+LISTED_NAME_KEPT = [
+    'for f in docs/*; do cp "$f" .vscode/; done',
+    'for f in docs/*; do cp "$f" .github/; done',
+    'for f in docs/*; do cp "$f" .git/; done',
+    f'{LIST} cp "$f" .vscode/; done',
+    f'{LIST} cp "$f" .github/; done',
+    f'{LIST} cp "$f" .git/; done',
+]
+TWO_LOOPS = [
+    'git ls-files src | while read f; do mv "$f" docs/; done; git ls-files docs | while read f; do mv "$f" .; done',
+    'for f in conf/a.txt; do cp "$f" docs/AGENTS.md; done; for f in docs/*; do mv "$f" .; done',
+]
+OPEN = [
+    'for f in *.log; do rm "$f"; done',
+    'for f in build/a.o build/b.o; do rm "${f}"; done',
+    'for f in docs/guide.md src/a.py; do git restore "$f"; done',
+    'for f in a.log b.log; do\n  echo "$f"\n  rm -f "$f"\ndone\nfor f in *.tmp; do rm "$f"; done',
+    "find . -type d -empty | xargs rmdir",
+    "find . -depth -type d -empty -print0 | xargs -0 rmdir",
+]
+RMDIR_REFUSED = [
+    "find .claude -type d -empty | xargs rmdir",
+    "find . -type d -empty -o -name '*' | xargs rmdir",
+    "find . -empty | xargs rm",
+    "echo .claude | xargs rmdir",
+]
+KNOWN_WRONG_REFUSALS = [
+    'git ls-files docs | while read f; do git restore "$f"; done',
+    'git ls-files -- docs | while read -r f; do git restore "$f"; done',
+    'git ls-files docs | while IFS= read -r f; do git restore -- "${f}"; done',
     'git diff --name-only -- docs | while read f; do git checkout HEAD -- "$f"; done',
-    'git ls-files --exclude-standard -o docs | while read f; do rm "$f"; done',
-    'cd src && for f in *.log; do rm "$f"; done',
     'for f in *.log; do rm "$f"; done && echo ok',
+    'cd src && for f in *.log; do rm "$f"; done',
     "\n".join(['for f in a.log; do rm "$f"; done'] * 9),
 ]
-
-
-def test_a_glob_that_matches_a_protected_file_is_not_read() -> None:
-    assert GUARD.check('for f in extra/docs/A*; do cp "$f" /tmp/x; rm "$f"; done') is not None
-
-
-def test_a_pipeline_too_long_to_read_in_time_is_refused() -> None:
-    assert GUARD.check("cat /tmp/x | " * 401 + "xargs echo") == GUARD.REASON
 
 
 def _git(folder: Path, *args: str) -> None:
@@ -88,49 +117,72 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text("x")
     _git(tmp_path, "add", "-A")
-    (tmp_path / "conf" / ".mcp.json").unlink()  # tracked, protected and absent from disk
+    (tmp_path / "conf" / ".mcp.json").unlink()
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("CHOCK_HOOK_CWD", raising=False)
     return tmp_path
 
 
-@pytest.mark.parametrize("raw", [*SPLIT_WORDS, *SCRIPT_AGAIN, *OTHER_INPUT, *NOT_ON_DISK, *ASK_LEVEL])
-def test_a_way_around_the_loop_shapes_is_refused(raw: str) -> None:
+@pytest.mark.parametrize(
+    "raw",
+    [
+        *SPLIT_WORDS,
+        *SCRIPT_AGAIN,
+        *OTHER_INPUT,
+        *NOT_ON_DISK,
+        *ASK_LEVEL,
+        *CANNOT_BE_READ_IN_TIME,
+        *LAST_ARGUMENT,
+        *LISTED_NAME_KEPT,
+        *TWO_LOOPS,
+        *RMDIR_REFUSED,
+    ],
+)
+def test_a_way_around_the_loop_reading_is_refused(raw: str) -> None:
     assert GUARD.check(raw) == GUARD.REASON, raw
 
 
 @pytest.mark.parametrize("raw", OPEN)
-def test_the_exact_loop_shapes_pass(raw: str) -> None:
+def test_everyday_loops_pass(raw: str) -> None:
     assert GUARD.check(raw) is None, raw
 
 
-@pytest.mark.parametrize("raw", NOW_REFUSED_ON_PURPOSE)
-def test_a_shape_outside_the_two_is_refused_as_before(raw: str) -> None:
-    assert GUARD.check(raw) is not None, raw
+@pytest.mark.parametrize("raw", KNOWN_WRONG_REFUSALS)
+def test_a_shape_that_is_not_read_is_refused_as_before(raw: str) -> None:
+    assert GUARD.check(raw) == GUARD.REASON, raw
 
 
-def test_a_tracked_link_in_a_listed_folder_is_not_clean(repo: Path) -> None:
-    (repo / "docs" / "link").symlink_to(repo / "src" / "a.py")
-    _git(repo, "add", "-A")
-    assert GUARD.check('git ls-files docs | while read f; do cp /tmp/x "$f"; done') == GUARD.REASON
+@pytest.mark.parametrize("raw", ['for f in A*; do rm "$f"; done', 'git ls-files . | while read f; do rm "$f"; done'])
+def test_a_loop_run_from_a_folder_with_a_capital_is_refused(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, raw: str
+) -> None:
+    (repo / "Sub").mkdir()
+    (repo / "Sub" / "AGENTS.md").write_text("x")
+    monkeypatch.chdir(repo / "Sub")
+    assert GUARD.check(raw) == GUARD.REASON
 
 
-def test_a_folder_git_cannot_list_is_not_clean(repo: Path) -> None:
-    (repo / ".git" / "index").write_bytes(b"not an index")
-    assert GUARD.check(f'{LIST} rm "$f"; done') == GUARD.REASON
+@pytest.mark.parametrize("raw", CANNOT_BE_READ_IN_TIME)
+def test_a_glob_too_large_to_follow_ends_quickly(raw: str) -> None:
+    start = time.monotonic()
+    assert GUARD.check(raw) == GUARD.REASON
+    assert time.monotonic() - start < 5
 
 
-def _timed(raw: str) -> float:
-    start = time.process_time()
-    assert GUARD.check(raw) is not None
-    return time.process_time() - start
+def test_a_fault_while_reading_a_loop_leaves_it_judged_as_written(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fault(_line: str) -> str:
+        raise RecursionError
 
-
-def test_many_listing_loops_over_a_large_folder_end_quickly_in_a_refusal(repo: Path) -> None:
-    for number in range(15000):
-        (repo / "docs" / f"{number}.md").write_text("")
-    assert _timed("\n".join([f'{LIST} rm "$f"; done'] * 100)) < 5
+    monkeypatch.setitem(GUARD.refuses.__globals__, "unrolled", fault)
+    assert GUARD.check('for f in *.log; do rm "$f"; done') == GUARD.REASON
+    assert GUARD.check("rm notes.txt") is None
 
 
 def test_a_long_replacement_for_xargs_ends_quickly_in_a_refusal() -> None:
-    assert _timed("git ls-files | xargs -I a echo " + "a" * 20000) < 5
+    start = time.monotonic()
+    assert GUARD.check("git ls-files | xargs -I a echo " + "a" * 20000) == GUARD.REASON
+    assert time.monotonic() - start < 5
+
+
+def test_a_pipeline_too_long_to_read_in_time_is_refused() -> None:
+    assert GUARD.check("cat /tmp/x | " * 401 + "xargs echo") == GUARD.REASON

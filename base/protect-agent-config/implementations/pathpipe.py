@@ -14,7 +14,7 @@ from chock_shellparse.parse import _ASSIGN, Cmd, _base, _Clause, _inner, _Scan
 from chock_shellparse.wrappers import WRAPPERS, unwrap
 from pathfeed import shown
 from pathmatch import DYNAMIC, values
-from pathwriters import _filter
+from pathwriters import _NO_FILTER, _filter
 
 PIPES = ("|", "|&")
 _PATCHED = re.compile(r"^(?:\+\+\+ |--- |rename (?:to|from) |copy to |diff --git a/\S+ )(?:[ab]/)?(\S+)", re.MULTILINE)
@@ -122,6 +122,16 @@ def _printed(w: Any, cmd: Cmd) -> list[str]:
     return [t for t in words if not DYNAMIC.search(t) and w.reaches(t, cmd.env, parents=True)]
 
 
+def _only_empty(w: Any, cmd: Cmd) -> bool:
+    """A `find … -empty` that names no protected path and has no `-o`, `!` or `-not` to widen it."""
+    return (
+        cmd.name == "find"
+        and "-empty" in cmd.args
+        and not _NO_FILTER & set(cmd.args)
+        and not any(w.reaches(a, cmd.env) for a in values(cmd.args))
+    )
+
+
 def _here(w: Any, reads: list[str]) -> list[str]:
     return [w.docs[r] for r in reads if r in w.docs]
 
@@ -132,6 +142,8 @@ def _xargs(w: Any, clause: _Clause, before: list[Cmd]) -> bool:
     if found is None or not found[0]:
         return False
     inner, mark = found
+    if inner == ["rmdir"] and before and all(_only_empty(w, cmd) for cmd in before):
+        return False  # `rmdir` removes an empty folder alone, and `find -empty` lists no other
     w.budget -= 100 * len(before)  # reading an earlier stage costs too
     if w.budget < 0:
         return True

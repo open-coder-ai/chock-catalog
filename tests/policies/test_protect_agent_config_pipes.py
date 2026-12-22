@@ -52,9 +52,6 @@ APPLY_STASH_ARCHIVE = [
     "cd .claude && unzip -o /tmp/x.zip",
 ]
 LOOPS_OPEN = [
-    'git ls-files docs | while read f; do git restore "$f"; done',
-    'git ls-files -- docs | while read -r f; do git restore "$f"; done',
-    'git ls-files docs | while IFS= read -r f; do git restore -- "${f}"; done',
     'for f in *.log; do rm "$f"; done',
     'for f in build/a.o build/b.o; do rm "$f"; done',
     'for f in *.log *.tmp; do\n  rm -f "$f"\ndone',
@@ -197,12 +194,6 @@ def test_each_spelling_of_an_option_on_unprotected_work_passes(raw: str) -> None
     assert GUARD.check(raw) is None, raw
 
 
-def test_a_folder_with_more_entries_than_are_looked_through_is_not_bound(monkeypatch: pytest.MonkeyPatch) -> None:
-    budget = GUARD.refuses.__globals__["unrolled"].__globals__["_Budget"]
-    monkeypatch.setattr(budget, "left", 0)
-    assert GUARD.check('git ls-files docs | while read f; do rm "$f"; done') == GUARD.REASON
-
-
-def test_a_folder_that_links_to_a_protected_path_is_not_bound(repo: Path) -> None:
+def test_a_loop_word_that_links_to_a_protected_path_is_followed(repo: Path) -> None:
     (repo / "docs" / "link").symlink_to(repo / ".claude")
-    assert GUARD.check('git ls-files docs | while read f; do rm "$f"; done') == GUARD.REASON
+    assert GUARD.check('for f in docs/link; do cp /tmp/x "$f"; done') == GUARD.REASON
