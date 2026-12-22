@@ -61,15 +61,17 @@ def _fed_command(words: list[str]) -> tuple[list[str], str] | None:
         rest = rest[1:] if _ASSIGN.match(rest[0]) else unwrap(_base(rest[0]), rest[1:])[0]
     if not rest or _base(rest[0]) != "xargs":
         return None
-    inner = unwrap("xargs", rest[1:])[0]
-    options = rest[1 : len(rest) - len(inner)]
+    # `--replace` takes its text only after `=`, and BSD's `-J` is read as `-I`: the shared reader knows neither.
+    given = [{"--replace": "--replace={}", "-J": "-I"}.get(word, word) for word in rest[1:]]
+    inner = unwrap("xargs", given)[0]
+    options = given[: len(given) - len(inner)]
     mark = ""
     for at, word in enumerate(options):
-        if word in ("-I", "-J"):
+        if word == "-I":
             mark = (options[at + 1 : at + 2] or ["{}"])[0]
         elif word.startswith(("-I", "-J")):
             mark = word[2:]
-        elif word in ("-i", "--replace"):
+        elif word == "-i":
             mark = "{}"
         elif word.startswith(("-i", "--replace=")):
             mark = word.split("=", 1)[1] if "=" in word else word[2:]

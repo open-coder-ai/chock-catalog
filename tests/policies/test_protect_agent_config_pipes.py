@@ -161,6 +161,49 @@ def test_a_loop_or_one_liner_the_line_does_not_show_to_be_safe_is_refused(raw: s
     assert GUARD.check(raw) is not None, raw
 
 
+OPTION_SPELLINGS_REFUSED = [
+    "echo .mcp.json | xargs -i rm {}",
+    "echo .mcp.json | xargs --replace rm {}",
+    "echo .mcp.json | xargs -i@ rm @",
+    "echo .mcp.json | xargs --replace=@ rm @",
+    "echo .mcp.json | xargs -J % rm %",
+    "cat .claude/list | git apply",
+    "tar --extract --file=/tmp/x.tar --directory=.claude",
+    "tar --extract --file /tmp/x.tar --verbose AGENTS.md",
+    "unzip -o /tmp/x.zip -d.claude",
+    "unzip -o /tmp/x.zip .mcp.json -x notes.txt",
+    'git ls-files nowhere | while read f; do rm "$f"; done',
+    'git ls-files --full-name docs | while read f; do rm "$f"; done',
+    'git diff --name-only docs | while read f; do rm "$f"; done',
+]
+OPTION_SPELLINGS_OPEN = [
+    "git status --porcelain | xargs echo",
+    "cat /tmp/p.patch | git apply",
+    "git cat-file blob abc | git apply",
+    "tar --extract --file=/tmp/x.tar --directory=build",
+    "unzip -o /tmp/x.zip -x .claude/settings.json",
+    "unzip -o /tmp/x.zip -dbuild",
+    "unzip -Psecret -o /tmp/x.zip",
+    'git ls-files --exclude-standard -o docs | while read f; do rm "$f"; done',
+]
+
+
+@pytest.mark.parametrize("raw", OPTION_SPELLINGS_REFUSED)
+def test_each_spelling_of_an_option_is_read_and_refused(raw: str) -> None:
+    assert GUARD.check(raw) is not None, raw
+
+
+@pytest.mark.parametrize("raw", OPTION_SPELLINGS_OPEN)
+def test_each_spelling_of_an_option_on_unprotected_work_passes(raw: str) -> None:
+    assert GUARD.check(raw) is None, raw
+
+
+def test_a_folder_with_more_entries_than_are_looked_through_is_not_bound(monkeypatch: pytest.MonkeyPatch) -> None:
+    loops = GUARD.refuses.__globals__["Loops"].enter.__globals__
+    monkeypatch.setitem(loops, "_ENTRIES", 0)
+    assert GUARD.check('git ls-files docs | while read f; do rm "$f"; done') == GUARD.REASON
+
+
 def test_a_folder_that_links_to_a_protected_path_is_not_bound(repo: Path) -> None:
     (repo / "docs" / "link").symlink_to(repo / ".claude")
     assert GUARD.check('git ls-files docs | while read f; do rm "$f"; done') == GUARD.REASON
