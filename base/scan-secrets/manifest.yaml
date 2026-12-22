@@ -2,15 +2,16 @@ id: scan-secrets
 name: "Scan Secrets"
 version: "0.1.8"
 description: >
-  Blocks credentials: vendor tokens (AWS, GitHub, Slack, OpenAI, Groq, ...), JWTs, private-key
-  and PGP blocks, named key/token/secret/password values (JSON, YAML, env, HCL, code), URI creds,
-  Authorization literals, Azure keys and SAS, CLI password flags, npm/netrc/docker/kube/WordPress
-  lines; files by name (.env*, .key, key stores, SSH keys, tfstate, browser stores). Allows AWS's
-  example keys, a command password beside a loopback host, sort.key. Misses: passwords under 12
-  characters outside commands and credential files, XML elements, entropy, checksums, cards, JSON and
-  kubeconfig structure, Stripe test keys, a harmless .env (refused), ALL_CAPS or stock-word
-  credential-file values, fc/xai keys in a path, split or encoded values, unlisted names, spaces in
-  quotes, headerless .pem, references, placeholders, expressions. Runs: commit, agent write, turn
+  Asks a person about credentials: vendor tokens (AWS, GitHub, Slack, OpenAI, Groq, ...), JWTs,
+  private-key blocks, named key/token/secret/password values, URI and Authorization literals, Azure
+  keys, CLI password flags, npm/netrc/docker/kube/WordPress lines; files by name (.env*, .key, key
+  stores, SSH keys, tfstate, browser stores). Allows AWS's example keys, a command password beside a
+  loopback host, sort.key. Misses: passwords under 12 characters outside commands and credential
+  files, XML elements, entropy, checksums, cards, JSON and kubeconfig structure, Stripe test keys,
+  a harmless .env (asked), ALL_CAPS or stock-word credential-file values, fc/xai keys in a path,
+  split or encoded values, unlisted names, spaces in quotes, headerless .pem, references,
+  placeholders, expressions. Nobody to answer: a client without ask denies, a person's commit is
+  refused until they run the command named, CI and turn end warn. Runs: commit, agent write, turn
   end. Pragma same line; agent: only if in HEAD; MCP gateway: never.
 artifact: hook
 enforcement: block
@@ -24,9 +25,10 @@ hook:
   gate:
     kind: content_regex
     "on": [commit, tool_use]
-    action: block
+    action: ask
     message: >
-      Potential secret detected in this change. Remove credentials and rotate any exposed keys.
+      The files listed hold a value shaped like a credential, or are files that usually hold one. It may be made up:
+      if it is not a real secret, say yes. If it is real, remove it and change (rotate) it.
       '# pragma: allowlist secret' on the same line marks a documented test fixture; in the agent (tool use, the turn's end) it counts only when that exact line is already committed in HEAD, so an agent asks a person rather than writing the pragma itself.
     params:
       scan: added_lines
@@ -217,6 +219,7 @@ changelog:
 - version: 0.1.8
   date: '2026-12-22'
   changes:
+  - "The gate asks a person instead of blocking (owner decision, 2026-12-22): hook.gate.action block -> ask, for patterns and file names alike; the patterns do not change. Where nobody can answer, a client without an ask denies, a person's commit is refused until they run the command the message names, and CI and the turn's end warn."
   - "Adds vendor token shapes (Groq, xAI, Tavily, Replicate, Resend, Supabase, Stripe webhook, LangSmith, Tailscale, NVIDIA, Firecrawl, Bedrock, Telegram, Discord webhook, Slack xoxc and xoxo, AWS ABIA and ACCA); npm, netrc, docker, kubeconfig, WordPress, PuTTY and OpenVPN lines; and names of key stores, SSH keys, Terraform state and browser stores (spared under test, mock, sample, demo and doc folders). A file named exactly sort.key is allowed. Stand-in values and bodies of one repeated character are not secrets. These are the certain parts of scan-secret-files and scan-secrets-entropy a pattern or a path can express; both stay installed and unchanged. Not taken in: judging a .env by its content, asking instead of refusing, short passwords, XML elements, checksums and card numbers, entropy, JSON and kubeconfig structure. Tests: test_scan_secrets_fix3.py, test_scan_secrets_precision.py."
 - version: 0.1.7
   date: '2026-11-26'
