@@ -49,7 +49,12 @@ def versions(c: Collector) -> None:
             )
 
 
-_TEMPLATE_EXEC = re.compile(r"\{\{[^}]*\bexec\s*\(")
+_EXEC_CALL = re.compile(r"\bexec\s{0,100}\(")
+
+
+def _template_exec(text: str) -> bool:
+    """Whether a `{{` template calls exec before it closes; each piece between `}` is searched once."""
+    return any((at := part.find("{{")) >= 0 and bool(_EXEC_CALL.search(part, at)) for part in text.split("}"))
 
 
 def mise(c: Collector) -> None:
@@ -59,8 +64,8 @@ def mise(c: Collector) -> None:
         key = key_of(path)
         spot = dotted(path)
         text = leaf if isinstance(leaf, str) else ""
-        line = c.line_of(key)
-        if not too_long(text) and _TEMPLATE_EXEC.search(text):
+        line = c.line_of(key) if text or head == "env" else 1
+        if not too_long(text) and _template_exec(text):
             run(c, RULE, spot, text, "mise template that runs a command when the file loads", line=line)
         elif head in ("tasks", "hooks") and text and key not in ("description", "alias", "dir"):
             run(c, RULE, spot, text, f"mise {head[:-1]} command", severity=ASK)

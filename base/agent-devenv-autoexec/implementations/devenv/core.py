@@ -2,13 +2,35 @@
 
 from __future__ import annotations
 
+import bisect
 import hashlib
 import json
+import math
 import re
+import time
 from collections.abc import Iterator
 from typing import NamedTuple
 
 BLOCK, ASK = "block", "ask"
+
+#: Seconds the gate spends reading one change, and entries it reads in one value; what is left is asked about.
+BUDGET, ENTRY_MAX = 8.0, 5000
+UNREAD = "too much to read in time, so a person looks at the rest"
+_deadline = [math.inf]
+
+
+class OutOfTime(Exception):  # noqa: N818 -- a stop, not a fault
+    """The budget is spent, or a value holds more entries than are read."""
+
+
+def start_budget() -> None:
+    _deadline[0] = time.monotonic() + BUDGET
+
+
+def tick() -> None:
+    if time.monotonic() > _deadline[0]:
+        raise OutOfTime
+
 
 #: rule id -> (pack, CWE). The roadmap's ids (NP03, agent-devenv-autoexec bundle), plus those this
 #: build adds: extension recommendations, agent spawn flags, MCP servers, symlinks and unparseable configs.
@@ -61,6 +83,7 @@ class Collector:
         self.commands: list[tuple[str, str, int]] = []
         #: Each entry taken for chock's own wiring: (rule, where, command, line), checked against the change.
         self.wired: list[tuple[str, str, str, int]] = []
+        self._breaks: list[int] | None = None
 
     def add(  # noqa: PLR0913 -- the finding's parts, named at every call
         self, rule: str, detail: str, message: str, *, severity: str = BLOCK, line: int | None = None, value: str = ""
@@ -69,6 +92,9 @@ class Collector:
 
     def line_of(self, *needles: str) -> int:
         """The first line holding the last needle after the earlier ones, 1-based; 1 when absent."""
+        tick()
+        if self._breaks is None:
+            self._breaks = [found.start() for found in re.finditer("\n", self.text)]
         at = 0
         for needle in needles:
             found = self.text.find(needle, at)
@@ -77,7 +103,7 @@ class Collector:
             if found < 0:
                 break
             at = found
-        return self.text.count("\n", 0, at) + 1
+        return bisect.bisect_left(self._breaks, at) + 1
 
 
 def _bounded(text: str) -> str:
@@ -131,14 +157,25 @@ def digest(value: object) -> str:
     return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
 
 
-def walk(value: object, path: tuple = ()) -> Iterator[tuple[tuple, object]]:
-    """Every leaf of a parsed JSON/TOML value with its key path; an empty container is a leaf."""
+def walk(value: object) -> Iterator[tuple[tuple, object]]:
+    """Every leaf of a parsed JSON/TOML value with its key path; an empty container is a leaf.
+
+    Stops the file when the time is spent or the value holds more leaves than are read.
+    """
+    for number, found in enumerate(_leaves(value, ())):
+        if number >= ENTRY_MAX:
+            raise OutOfTime
+        tick()
+        yield found
+
+
+def _leaves(value: object, path: tuple) -> Iterator[tuple[tuple, object]]:
     if isinstance(value, dict) and value:
         for key, item in value.items():
-            yield from walk(item, (*path, key))
+            yield from _leaves(item, (*path, key))
     elif isinstance(value, list) and value:
         for index, item in enumerate(value):
-            yield from walk(item, (*path, index))
+            yield from _leaves(item, (*path, index))
     else:
         yield path, value
 

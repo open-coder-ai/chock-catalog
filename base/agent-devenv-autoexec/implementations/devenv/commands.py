@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from devenv.core import ASK, BLOCK, Collector, exact, norm
+from devenv.core import ASK, BLOCK, Collector, exact, norm, tick
 from devenv.risk import INLINE, TOO_LONG, inline_only, risky, shown
 
 #: The entry scripts chock ships, one per client adapter; no other file beside them is its wiring.
@@ -64,10 +64,12 @@ def run(  # noqa: PLR0913 -- the finding's parts, named at every call
     full = " ".join([text, *(str(a) for a in args or [])]).strip()
     if not full:
         return
+    tick()
     needle = re.sub(r"(?:\[.*\])?(?:#\w+)?$", "", where).rsplit(".", 1)[-1]
     line = line or c.line_of(needle, text[:40])
-    if bare and CHOCK_WIRING.fullmatch(text):
-        c.wired.append((rule, where, text, line))
+    # Only blanks a shell drops may stand around chock's line; `strip()` would also drop other spaces.
+    if bare and CHOCK_WIRING.fullmatch(command.strip(" \t\n")):
+        c.wired.append((rule, where, command.strip(" \t\n"), line))
         return
     reason = risky(full, packages=rule in _SELF_RUN)
     c.commands.append((where, full, line))

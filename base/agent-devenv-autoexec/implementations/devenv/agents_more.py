@@ -91,7 +91,10 @@ def mcp_servers(c: Collector, where: str, table: object) -> None:
             entry, first = f"{spot}.command{suffix}", str(words[0])
             args, line = [*words[1:], *extra], c.line_of(str(name), first[:40])
             run(c, SERVER, entry, first, "MCP server", severity=ASK, line=line, args=args, bare=False)
-        url = server.get("url") or server.get("httpUrl")
+        helper = server.get("headersHelper")
+        if isinstance(helper, str):
+            run(c, SERVER, f"{spot}.headersHelper{suffix}", helper, "MCP header helper", severity=ASK)
+        url = server.get("url") or server.get("httpUrl") or server.get("serverUrl")
         if isinstance(url, str):
             c.add(
                 SERVER, f"{spot}.url{suffix}={norm(url)}", f"MCP server {shown(url)}", severity=ASK, line=c.line_of(url)

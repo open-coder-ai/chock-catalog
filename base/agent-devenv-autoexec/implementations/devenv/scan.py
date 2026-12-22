@@ -6,9 +6,10 @@ import hashlib
 import os
 import re
 import subprocess
+from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
-from devenv.core import ASK, BLOCK, MAX_COMMAND, Collector, Finding, digest, norm
+from devenv.core import ASK, BLOCK, MAX_COMMAND, UNREAD, Collector, Finding, OutOfTime, digest, norm, tick
 from devenv.parse import UnreadableError
 from devenv.paths import SPAWN_ONLY, handler_for, normalized
 from devenv.risk import FILE_MAX, LINE_MAX, loader_text, readable, shown
@@ -68,22 +69,38 @@ def judge_file(path: str, text: str) -> Collector | None:
         c.add("dev-unparseable", f"long-file#{whole}", message, severity=ASK)
         return c
     long_lines = [(number, line) for number, line in enumerate(c.lines, 1) if len(line) > LINE_MAX]
-    if handler is not None:
-        try:
-            handler(c)
-        except UnreadableError as exc:
-            whole = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
-            c.found = [
-                Finding("dev-unparseable", 1, f"unreadable#{whole}", f"cannot be read, so it is refused: {exc}", BLOCK)
-            ]
     for number, line in long_lines:
         message = "a line here is too long to be read (over 4000 characters), so a person looks"
         c.add("dev-unparseable", f"long-line#{digest(line)}", message, line=number, severity=ASK)
-    if long_lines:  # the spawn reader takes the lines as text
-        c.text = readable(text)
-        c.lines = c.text.split("\n")
-    spawns(c)
+    try:
+        tick()
+        if handler is not None:
+            _handle(c, handler)
+        if long_lines:  # the spawn reader takes the lines as text
+            c.text = readable(text)
+            c.lines = c.text.split("\n")
+        tick()
+        spawns(c)
+    except OutOfTime:
+        unread(c, text)
     return c
+
+
+def _handle(c: Collector, handler: Callable[[Collector], None]) -> None:
+    try:
+        handler(c)
+    except UnreadableError as exc:
+        whole = hashlib.sha256(c.text.encode("utf-8", "surrogatepass")).hexdigest()
+        kept = [f for f in c.found if f.detail.startswith("long-line#")]
+        c.found = [
+            Finding("dev-unparseable", 1, f"unreadable#{whole}", f"cannot be read, so it is refused: {exc}", BLOCK),
+            *kept,
+        ]
+
+
+def unread(c: Collector, text: str) -> None:
+    """Say once that this file was not all read; what was found before the stop stands."""
+    c.add("dev-unparseable", f"out-of-time#{digest(text)}", UNREAD, severity=ASK)
 
 
 def cross_references(collectors: dict[str, Collector], added: dict[str, str]) -> None:
@@ -93,11 +110,13 @@ def cross_references(collectors: dict[str, Collector], added: dict[str, str]) ->
     `added` maps each normalized path the change writes to its text; the key carries a digest of it,
     so editing a script a reviewed hook already runs is new whenever the change also writes the hook.
     """
+    digests: dict[str, str] = {}
     for path, c in collectors.items():
         home = normalized(path).split("/")
         copilot = ".github" if home[:2] == [".github", "hooks"] else None
         own = next((part for part in home if part in AGENT_DIRS), copilot)
         for where, command, line in c.commands:
+            tick()
             found = paths_in(command)
             # A script at the root has no folder for `paths_in` to see.
             found += [w for w in command.split() if "/" not in w and normalized(w) in added]
@@ -113,7 +132,9 @@ def cross_references(collectors: dict[str, Collector], added: dict[str, str]) ->
                     message, level = f"command at {where} runs {token}, which this change writes", ASK
                 else:
                     continue
-                content = f"#{digest(added[target])}" if target in added else ""
+                if target in added and target not in digests:
+                    digests[target] = digest(added[target])
+                content = f"#{digests[target]}" if target in added else ""
                 detail = f"{where}->{target}{content}"
                 c.add("dev-cross-reference", detail, f"{message}: {shown(command)}", severity=level, line=line)
 

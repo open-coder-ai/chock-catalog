@@ -14,12 +14,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from devenv.comments import waived_lines
-from devenv.core import BLOCK, RULES, Collector
+from devenv.core import BLOCK, RULES, Collector, OutOfTime, digest, start_budget
 from devenv.declared import declared
 from devenv.jsonwaiver import allowed, is_json
 from devenv.loaders import declare
 from devenv.paths import normalized
-from devenv.scan import cross_references, judge_file, link_findings, raw_cr, symlinks, untracked
+from devenv.scan import cross_references, judge_file, link_findings, raw_cr, symlinks, unread, untracked
 from devenv.wiring import planted
 
 ALLOW, REFUSE, UNDECIDED, ASK = 0, 1, 2, 3
@@ -54,12 +54,12 @@ def findings(payload: dict) -> list[dict]:
     root = Path(str(payload.get("repo_root") or "."))
     writes = {p: t for p, t in (payload.get("writes") or {}).items() if isinstance(t, str)}
     declare(declared(root))
+    start_budget()
     collectors = {path: c for path, text in sorted(writes.items()) if (c := judge_file(path, text)) is not None}
     added = {**(untracked(root) if event == "tool_use" else {}), **{normalized(p): t for p, t in writes.items()}}
-    cross_references(collectors, added)
     baseline = bool(payload.get("baseline"))
-    if not baseline:  # about this change alone, so the base text must not absolve it
-        planted(collectors, added, root)
+    across(collectors, added, writes, None if baseline else root)
+    if not baseline:
         extras = [link_findings(symlinks(root, event, writes)), raw_cr(root, event, writes)]
         for path, extra in [item for found in extras for item in found.items()]:
             collectors.setdefault(path, Collector(writes.get(path, ""))).found.extend(extra.found)
@@ -83,6 +83,32 @@ def findings(payload: dict) -> list[dict]:
         if json_file and baseline:
             found += waivers(path, c.text, keys, None if person else committed(root, path))
     return found
+
+
+def across(collectors: dict[str, Collector], added: dict, writes: dict, root: Path | None) -> None:
+    """The checks between files, then the one ask for whatever was not all read. `root` is None in the
+    baseline run: planted wiring is about this change alone, so the base text must not absolve it."""
+    try:
+        cross_references(collectors, added)
+        if root is not None:
+            planted(collectors, added, root)
+    except OutOfTime:
+        for path, c in collectors.items():
+            unread(c, writes.get(path, ""))
+    once(collectors)
+
+
+def once(collectors: dict[str, Collector]) -> None:
+    """Every file that was not all read becomes one ask, keyed by all of them."""
+    stopped = []
+    for path, c in sorted(collectors.items()):
+        marks = [f for f in c.found if f.detail.startswith("out-of-time#")]
+        if marks:
+            c.found = [f for f in c.found if f not in marks]
+            stopped.append((path, marks[0]))
+    if stopped:
+        whole = digest([(path, mark.detail) for path, mark in stopped])
+        collectors[stopped[0][0]].found.append(stopped[0][1]._replace(detail=f"out-of-time#{whole}"))
 
 
 def entry(path: str, key: str, *, rule: str, line: int, message: str, severity: str) -> dict:  # noqa: PLR0913 -- one finding

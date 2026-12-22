@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import functools
+import itertools
 import re
 
 from devenv.download import saved_then_run
@@ -26,10 +28,12 @@ _INTERP = (
     r"(?:(?:ba|z|da|k|fi|c|tc|a)?sh|python[0-9.]*|node|deno|bun|perl|ruby|php|pwsh|powershell|iex|invoke-expression"
     r"|source|\$SHELL|\$\{SHELL\}|\.)"
 )
+#: Every run of blanks or of a path is bounded, so no input makes a pattern try it again from each place.
 _PIPE_TO_INTERP = re.compile(
-    rf"(?i)\b{_FETCH}\b[^|\n]{{0,1000}}\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+(?:\S+=\S*\s+)*)?(?:\S*[/\\])?{_INTERP}(?![\w.-])"
+    rf"(?i)\b{_FETCH}\b[^|\n]{{0,1000}}\|\s{{0,100}}(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+(?:[^\s=]+=\S*\s+)*)?"
+    rf"(?:\S{{0,200}}[/\\])?{_INTERP}(?![\w.-])"
 )
-_SUBST_FETCH = re.compile(rf"(?i)(?:\$\(|`|<\(|\(\s*)\s*(?:\S*[/\\])?{_FETCH}\b")
+_SUBST_FETCH = re.compile(rf"(?i)(?:\$\(|`|<\(|\()\s{{0,100}}(?:[^\s(`]{{0,200}}[/\\])?{_FETCH}\b")
 _EVAL_FETCH = re.compile(rf"(?i)\b(?:eval|iex|invoke-expression)\b[^\n]{{0,1000}}?\b{_FETCH}\b")
 #: Encoded payloads. A long run counts only padded: a path is letters, digits and `/` too. `base64 -d` of a
 #: file that is piped nowhere only reads it.
@@ -40,7 +44,7 @@ _ENCODED = re.compile(
     r"|(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{80,}={1,2})"
 )
 _INLINE = re.compile(
-    r"(?i)\b(?:(?:node|deno|bun)\s+(?:-e|--eval|-p|--print)|python[0-9.]*\s+-[A-Za-z]{0,3}c|(?:perl|ruby)\s+-e)\b"
+    r"(?i)\b(?:(?:node|deno|bun)\s+(?:-e|--eval|-p|--print)|python[0-9.]*\s+(?:-[A-Za-z]{1,8}\s+)*-[A-Za-z]{0,3}c|(?:perl|ruby)\s+-e)\b"
 )
 #: What makes an inline program one that blocks: it reaches the network, decodes, or runs something else.
 _ACTS = re.compile(
@@ -49,8 +53,9 @@ _ACTS = re.compile(
     r"|compile|subprocess|popen\w*|spawn\w*|pty|child_process|__import__|importlib|runpy|getattr|globals"
     r"|__builtins__)\b|(?-i:Function|Buffer\.from)\s*\(|os\.system|(?<![\w.])system\b|\$\(|\\x[0-9a-f]{2}"
 )
-#: In Perl and Ruby a backtick or `%x` starts another program.
-_BACKTICK = re.compile(r"(?i)\b(?:perl|ruby)\s+-e\b.*(?:`|%x)", re.DOTALL)
+#: In Perl and Ruby a backtick or `%x` starts another program: looked for once, after the first such program.
+_PERL_RUBY = re.compile(r"(?i)\b(?:perl|ruby)\s+-e\b")
+_BACKTICK = re.compile(r"(?i)`|%x")
 INLINE = "runs an inline program"
 _PHP = re.compile(r"(?i)\bphp\s+-r\b")
 _NETWORK = re.compile(
@@ -77,7 +82,8 @@ def risky(command: str, *, packages: bool = True) -> str | None:
     inline = _INLINE.search(plain)
     if inline and only_prints(command):
         inline = None
-    acts = inline and (_ACTS.search(plain, inline.end()) or _BACKTICK.search(plain))
+    shells = _PERL_RUBY.search(plain) if inline else None
+    acts = inline and (_ACTS.search(plain, inline.end()) or (shells and _BACKTICK.search(plain, shells.end())))
     if acts or _ENCODED.search(plain):
         return "runs an encoded or inline program"
     return INLINE if inline else None
@@ -107,6 +113,8 @@ _CODE_SHELL = re.compile(r"(?:os\.system|execSync|(?<![\w.])exec|check_output|ch
 
 def _commands(line: str) -> list[str]:
     """A line cut at `;`, `&&` and `||` outside quotes."""
+    if ";" not in line and "&&" not in line and "||" not in line:
+        return [line]
     parts, start, quote, index = [], 0, "", 0
     while index < len(line):
         char = line[index]
@@ -122,11 +130,13 @@ def _commands(line: str) -> list[str]:
     return [*parts, line[start:]]
 
 
+@functools.lru_cache(maxsize=64)  # one script named by many hooks is read once
 def loader_text(text: str) -> bool:
     """Whether a script, shell, Python or JavaScript, downloads and runs something."""
     if len(text) > FILE_MAX:
         return False
-    code = [line for line in readable(text).split("\n") if not line.lstrip().startswith(("#", "//"))]
+    lines = [line for line in readable(text).split("\n") if not line.lstrip().startswith(("#", "//"))]
+    code = [line for line, _ in itertools.groupby(lines)]  # a line repeated in a row says nothing new
     shell = [
         part
         for line in unwrapped("\n".join(code)).split("\n")

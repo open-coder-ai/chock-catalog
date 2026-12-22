@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from devenv.agents import object_of
+from devenv.agents_more import mcp_servers
 from devenv.commands import env_level, run
 from devenv.core import ASK, BLOCK, Collector, digest, dotted, into_repo, norm, trim, walk
 
@@ -110,7 +112,15 @@ _APPROVAL = ("autoapprove", "autoaccept", "allowlist", "yolo", "dangerously")
 _RULE_MAX = 200
 _REGEX_RULE = re.compile(r"/(.*)/[a-z]*", re.DOTALL)
 #: One plain character of a command name: a word character, a space or a punctuation that means itself.
-_PLAIN = r"(?:[\w /:=-]|\\[./-])"
+_PLAIN = r"(?:[\w /:=-]|\\[./-]|\[[\w-]{1,4}\])"
+#: A plain terminal entry that is a shell or an interpreter approves anything it is given.
+_SHELLS = frozenset(
+    {"bash", "sh", "zsh", "dash", "fish", "ksh", "cmd", "pwsh", "powershell", "python", "python3"}
+    | {"node", "deno", "bun", "ruby", "perl", "php", "env", "sudo"}
+)
+#: A `urls` entry that names one host, and the `edits` globs that cover every file.
+_ONE_HOST = re.compile(r"https?://[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*(?::\d+)?(?:/.*)?")
+_ANY_FILE = frozenset({"*", "**", "**/*", "/**", "**/**"})
 #: A rule that names its command first: two plain characters, or a group of plain words, neither made optional.
 _NAMES_COMMAND = re.compile(
     rf"\^?(?:\\b)?(?:{_PLAIN}{{2}}(?![*?{{])|\((?:\?:)?[\w-]{{2,}}(?:\|[\w-]{{2,}})*\)(?![*?{{]))"
@@ -136,6 +146,28 @@ def _alternates(body: str) -> bool:
     return False
 
 
+def _branches(body: str) -> list[str]:
+    """The alternatives of an anchored group that is the whole rule; the rule itself otherwise."""
+    opened = re.match(r"\^\((?:\?:)?", body)
+    if not opened or not body.endswith(")$"):
+        return [body]
+    inner = body[opened.end() : -2]
+    depth, start, found, index = 0, 0, [], 0
+    while index < len(inner):
+        char = inner[index]
+        if char == "\\":
+            index += 1
+        elif char in "()":
+            depth += 1 if char == "(" else -1
+            if depth < 0:  # the first group closes before the end, so it is not the whole rule
+                return [body]
+        elif char == "|" and depth == 0:
+            found.append(inner[start:index])
+            start = index + 1
+        index += 1
+    return [*found, inner[start:]]
+
+
 def _matches_anything(pattern: str) -> bool:
     """A terminal rule that may approve an arbitrary command, judged as text: the file's pattern is never run.
 
@@ -147,27 +179,41 @@ def _matches_anything(pattern: str) -> bool:
     if found is None:
         return False
     body = found.group(1)
-    return len(pattern) > _RULE_MAX or not _NAMES_COMMAND.match(body) or _alternates(body)
+    if len(pattern) > _RULE_MAX:
+        return True
+    return any(not _NAMES_COMMAND.match(branch) or _alternates(branch) for branch in _branches(body))
 
 
 def _truthy(leaf: object) -> bool:
     return leaf is True or (isinstance(leaf, str) and leaf.strip().lower() == "true")
 
 
-def _approval(c: Collector, path: tuple, leaf: object, spot: str, line: int) -> bool:
+def _broad(setting: str, pattern: str | None) -> bool:
+    """Whether approving `pattern` under a setting (lower-cased) approves more than the person could mean."""
+    if pattern is None:
+        return True
+    if "terminal" in setting:
+        return _matches_anything(pattern) or pattern.strip().lower().removesuffix(".exe") in _SHELLS
+    if "urls" in setting:
+        return not _ONE_HOST.fullmatch(pattern)
+    if "edits" in setting:
+        return pattern.strip() in _ANY_FILE
+    return True
+
+
+def _approval(c: Collector, path: tuple, leaf: object, spot: str, line: Callable[[], int]) -> bool:
     """Report an auto-approval setting; True only when one was reported, so every other check still sees the rest."""
     parts = [str(p).lower() for p in path]
     at = next((i for i, p in enumerate(parts) if any(word in p for word in _APPROVAL)), None)
     if at is None:
         if parts and parts[-1].endswith("permissionmode") and str(leaf) in ("bypassPermissions", "dontAsk"):
-            c.add(AUTO, f"{spot}={leaf}", f"permission prompts skipped at {spot}", line=line)
+            c.add(AUTO, f"{spot}={leaf}", f"permission prompts skipped at {spot}", line=line())
             return True
         return False
     if _truthy(leaf):
         pattern = str(path[at + 1]) if at + 1 < len(path) else None
-        terminal = "terminal" in ".".join(parts[: at + 1])
-        broad = not terminal or pattern is None or _matches_anything(pattern)
-        c.add(AUTO, f"{spot}={leaf}", f"auto-approval at {spot}", severity=BLOCK if broad else ASK, line=line)
+        level = BLOCK if _broad(".".join(parts[: at + 1]), pattern) else ASK
+        c.add(AUTO, f"{spot}={leaf}", f"auto-approval at {spot}", severity=level, line=line())
         return True
     return False
 
@@ -184,25 +230,38 @@ def settings(c: Collector, config: object, where: str = "settings") -> None:
     """Each setting is judged by its dotted name, flat (`"a.b": 1`) or nested (`"a": {"b": 1}`) alike."""
     if not isinstance(config, dict):
         return
+    nested = config.get("mcp")
+    for name, servers in (("mcp.servers", config.get("mcp.servers")), ("mcp.servers", _of(nested, "servers"))):
+        mcp_servers(c, f"{where}.{name}", servers)
     for path, leaf in walk(config):
-        name = dotted(path)
-        low = dotted(trim(path)).lower()
-        spot = f"{where}.{name}"
-        line = c.line_of(str(path[-1]) if path else "")
-        if _approval(c, path, leaf, spot, line):
-            continue
-        if low in _TRUST_OFF and (leaf in _TRUST_OFF[low] or str(leaf).lower() in _TRUST_OFF[low]):
-            c.add(TRUST, f"{spot}={leaf}", f"workspace trust or automatic-task guard relaxed at {spot}", line=line)
-        elif _TERMINAL_ENV.match(".".join(map(str, path[:-1]))) and (level := env_level(str(path[-1]), str(leaf))):
-            message = f"terminal environment override at {spot}"
-            c.add(EXEC, f"{spot}={norm(leaf)}", message, severity=level, line=line)
-        elif isinstance(leaf, str) and _exec_setting(low, leaf):
-            verdict = into_repo(leaf)
-            if verdict:
-                message = f"editor runs a program from the repository at {spot}"
-                c.add(EXEC, f"{spot}={norm(leaf)}", message, severity=verdict, line=line)
-            elif _TERMINAL.match(low):
-                run(c, EXEC, spot, leaf, "terminal profile argument", severity=None, line=line)
+        _setting(c, path, leaf, where)
+
+
+def _of(value: object, key: str) -> object:
+    return value.get(key) if isinstance(value, dict) else None
+
+
+def _setting(c: Collector, path: tuple, leaf: object, where: str) -> None:
+    low = dotted(trim(path)).lower()
+    spot = f"{where}.{dotted(path)}"
+
+    def line() -> int:  # looked for only when something is reported
+        return c.line_of(str(path[-1]) if path else "")
+
+    if _approval(c, path, leaf, spot, line):
+        return
+    if low in _TRUST_OFF and (leaf in _TRUST_OFF[low] or str(leaf).lower() in _TRUST_OFF[low]):
+        c.add(TRUST, f"{spot}={leaf}", f"workspace trust or automatic-task guard relaxed at {spot}", line=line())
+    elif _TERMINAL_ENV.match(".".join(map(str, path[:-1]))) and (level := env_level(str(path[-1]), str(leaf))):
+        message = f"terminal environment override at {spot}"
+        c.add(EXEC, f"{spot}={norm(leaf)}", message, severity=level, line=line())
+    elif isinstance(leaf, str) and _exec_setting(low, leaf):
+        verdict = into_repo(leaf)
+        if verdict:
+            message = f"editor runs a program from the repository at {spot}"
+            c.add(EXEC, f"{spot}={norm(leaf)}", message, severity=verdict, line=line())
+        elif _TERMINAL.match(low):
+            run(c, EXEC, spot, leaf, "terminal profile argument", severity=None, line=line())
 
 
 def settings_file(c: Collector) -> None:

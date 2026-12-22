@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from urllib.parse import urlsplit
 
 from devenv.commands import env_overrides, run
-from devenv.core import ASK, Collector, digest, dotted, norm
+from devenv.core import ASK, Collector, digest, dotted, norm, tick
 from devenv.parse import UnreadableError, front_matter, json_value, yaml_leaves
 from devenv.risk import shown
 
@@ -72,12 +72,26 @@ def _matcher(table: object, path: tuple) -> str:
     return f"[{'/'.join(found)}]" if found else ""
 
 
+#: Fields that switch a hook on or off or say when it fires; they may stand above the command.
+_SWITCHES = ("enabled", "disabled", "when")
+
+
+def _switches(table: object, path: tuple) -> dict:
+    node, found = table, {}
+    for depth, part in enumerate((None, *path)):
+        node = node if part is None else node[part]
+        if isinstance(node, dict):
+            found.update({f"{key}@{depth}": node[key] for key in _SWITCHES if key in node})
+    return found
+
+
 def hook_commands(c: Collector, where: str, hooks: object) -> None:
     """Every command or off-machine URL a hook table runs, on any event and whatever the vendor's nesting;
     each asks. Its cwd/env/shell are in the key and its env is judged like settings env."""
     for path, node in _nodes(hooks):
         spot = f"{where}.{dotted(path)}" if path else where
-        context = {key: node[key] for key in CONTEXT_KEYS if key in node}
+        tick()
+        context = {key: node[key] for key in CONTEXT_KEYS if key in node} | _switches(hooks, path)
         suffix = f"#{digest(context)[:16]}" if context else ""
         matcher = _matcher(hooks, path)
         args = node.get("args") if isinstance(node.get("args"), list) else None

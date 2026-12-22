@@ -12,6 +12,7 @@ A gate on what a change adds, not a security boundary. A person or a sandbox is 
 - An application's own endpoint or key name (`*_BASE_URL`, `*_ENDPOINT`, `*_API_KEY`) that is not one of the listed agent or tool names.
 - An MCP server entry, unless its command and arguments are a loader or an unpinned runner.
 - A line over 4,000 characters or a file over 1 MB: it is not read, so nothing in it is judged further.
+- More than 5,000 entries in one value, or more than 8 seconds of reading for one change: the rest is one ask, "too much to read in time".
 - chock's launcher line when the same change also writes a file the line names. A `chock sync` commit can raise this.
 
 ## Not judged
