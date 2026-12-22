@@ -47,7 +47,7 @@ chock add protect-commit-privacy
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJjYTA2YzU3NzY0NzJjYTVhYjRhZDFjN2JhMmVkODJhYTk3ZDdiNWFjIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicHJvdGVjdC1jb21taXQtcHJpdmFjeSIsInZlcnNpb24iOiIwLjMuMCIsInNoYTI1NiI6IjNkNzY4ZmM4NTIzNWZlMjhhNTY1NjY3ZDc2MGM0MTQ0OTIyNzY2MGZmNTAzYjZmMzg3NmRmOThmODM2MmVlM2QifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiI5NmRkMWYyNDcxMzFiOWUwYzk1YzU5M2JhMTE2MWIyY2MzODhiZWVhIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicHJvdGVjdC1jb21taXQtcHJpdmFjeSIsInZlcnNpb24iOiIwLjMuMCIsInNoYTI1NiI6IjBhYWE2Mzg0YzNiYzNlM2M1YmRjNTE1YTFjYzlhZTg5YjU0YTY1OWY5OWVkYTc4OWJkODg2MWYzNmYwNmZkODAifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
