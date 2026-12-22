@@ -17,6 +17,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import memory_instructions  # noqa: E402 -- after the path setup
+from memory_structure import duplicates, fenced_blocks, normalize, row  # noqa: E402
 
 MEMORY_PATH = re.compile(r"(^|/)MEMORY\.md$|^CLAUDE\.local\.md$|^\.claude/memory/|^memory/.+\.md$")
 # Absolute paths only: the gate's `outside_repo` globs (the manifest) are what lets one reach this script.
@@ -184,8 +185,6 @@ SECRET = re.compile(
 |(?<![^\n])PuTTY-User-Key-File-[0-9]:[ \t]*(?:ssh-|ecdsa-)
 |-----BEGIN[ ]OpenVPN[ ]Static[ ]key[ ]V1-----"""
 )
-FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
-BULLET = re.compile(r"^([-*+]|\d+[.)])\s+")
 MAX_BLOCK_LINES = 20
 ALLOW_EXIT, BLOCK_EXIT, UNREADABLE_EXIT, ASK_EXIT, WARN_EXIT = 0, 1, 2, 3, 4
 # Observe rollout (plan D15): an instruction-shaped finding warns. D15-M's measurement promotes it by setting ASK_EXIT.
@@ -195,52 +194,6 @@ FROM_HEAD = frozenset({"commit", "agent-commit", "stop", "push"})
 GIT = shutil.which("git") or "git"
 
 
-def fenced_blocks(lines: list[str]) -> tuple[set[int], list[tuple[int, int]]]:
-    """(line numbers inside any fence, [(opening line, body length)] for each block)."""
-    inside: set[int] = set()
-    blocks: list[tuple[int, int]] = []
-    opener: tuple[int, str] | None = None
-    for number, line in enumerate(lines, 1):
-        match = FENCE.match(line)
-        if opener is None:
-            if match:
-                opener = (number, match.group(1))
-                inside.add(number)
-        elif match and match.group(1)[0] == opener[1][0] and len(match.group(1)) >= len(opener[1]):
-            blocks.append((opener[0], number - opener[0] - 1))
-            inside.add(number)
-            opener = None
-        else:
-            inside.add(number)
-    if opener:
-        blocks.append((opener[0], len(lines) - opener[0]))
-    return inside, blocks
-
-
-def normalize(line: str) -> str:
-    return BULLET.sub("", " ".join(line.split()))
-
-
-def duplicates(lines: list[str], skip: set[int]) -> list[tuple[int, int]]:
-    """(later line, first line) for each repeated entry; headings, blanks and fenced code ignored."""
-    first: dict[str, int] = {}
-    repeats = []
-    for number, line in enumerate(lines, 1):
-        key = normalize(line)
-        if number in skip or key.startswith("#") or not any(c.isalnum() for c in key):
-            continue
-        if key in first:
-            repeats.append((number, first[key]))
-        else:
-            first[key] = number
-    return repeats
-
-
-def _row(reason: str, path: str, number: int, fingerprint: str, message: str) -> dict:
-    """One finding; its key is the reason and a fingerprint of what was flagged, never a line number."""
-    return {"key": f"{reason}|{fingerprint}", "path": path, "line": number, "message": message}
-
-
 def judge(path: str, text: str) -> list[dict]:
     """Every finding in one memory file, in line order; the engine keeps the ones a change adds."""
     lines = text.splitlines()
@@ -248,22 +201,22 @@ def judge(path: str, text: str) -> list[dict]:
     found: dict[int, dict] = {}
     for number, line in enumerate(lines, 1):
         if HISTORY.search(line):
-            found[number] = _row("history", path, number, normalize(line), "pasted git history")
+            found[number] = row("history", path, number, normalize(line), "pasted git history")
         elif SECRET.search(line):
             # Hashed: a key is printed and logged, and it must never carry the flagged text itself.
             digest = hashlib.sha256(normalize(line).encode("utf-8")).hexdigest()[:16]
-            found[number] = _row("secret", path, number, digest, "secret")
+            found[number] = row("secret", path, number, digest, "secret")
     for start, length in blocks:
         if length > MAX_BLOCK_LINES:
             message = f"fenced code block of {length} lines (limit {MAX_BLOCK_LINES})"
             body = "\n".join(normalize(line) for line in lines[start : start + length])
             digest = hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
             fingerprint = f"{normalize(lines[start - 1])}|{digest}"
-            found.setdefault(start, _row("long-block", path, start, fingerprint, message))
+            found.setdefault(start, row("long-block", path, start, fingerprint, message))
     for number, original in duplicates(lines, inside):
-        repeat = _row("duplicate", path, number, normalize(lines[number - 1]), f"duplicates line {original}")
+        repeat = row("duplicate", path, number, normalize(lines[number - 1]), f"duplicates line {original}")
         found.setdefault(number, repeat)
-    return [row for _, row in sorted(found.items())]
+    return [finding for _, finding in sorted(found.items())]
 
 
 def memory_files(payload: dict) -> dict[str, str]:
