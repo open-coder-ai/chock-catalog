@@ -6,11 +6,13 @@ import hashlib
 import os
 import re
 import subprocess
+from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
-from devenv.core import BLOCK, MAX_COMMAND, Collector, Finding, digest, norm
+from devenv.core import ASK, BLOCK, MAX_COMMAND, UNREAD, Collector, Finding, OutOfTime, digest, norm, tick
 from devenv.parse import UnreadableError
 from devenv.paths import SPAWN_ONLY, handler_for, normalized
+from devenv.risk import FILE_MAX, LINE_MAX, loader_text, readable, shown
 from devenv.spawn import spawns
 
 #: Agent and editor config folders: a command in one that runs a script kept in another is the keyv-worm shape.
@@ -61,39 +63,80 @@ def judge_file(path: str, text: str) -> Collector | None:
     if handler is None and not spawn_only:
         return None
     c = Collector(text)
-    if handler is not None:
-        try:
-            handler(c)
-        except UnreadableError as exc:
-            digest = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
-            c.found = [
-                Finding("dev-unparseable", 1, f"unreadable#{digest}", f"cannot be read, so it is refused: {exc}", BLOCK)
-            ]
-    spawns(c)
+    if len(text) > FILE_MAX:
+        whole = digest(text)
+        message = "this file is too long to be read (over 1 MB), so a person looks"
+        c.add("dev-unparseable", f"long-file#{whole}", message, severity=ASK)
+        return c
+    long_lines = [(number, line) for number, line in enumerate(c.lines, 1) if len(line) > LINE_MAX]
+    for number, line in long_lines:
+        message = "a line here is too long to be read (over 4000 characters), so a person looks"
+        c.add("dev-unparseable", f"long-line#{digest(line)}", message, line=number, severity=ASK)
+    try:
+        tick()
+        if handler is not None:
+            _handle(c, handler)
+        if long_lines:  # the spawn reader takes the lines as text
+            c.text = readable(text)
+            c.lines = c.text.split("\n")
+        tick()
+        spawns(c)
+    except OutOfTime:
+        unread(c, text)
     return c
 
 
+def _handle(c: Collector, handler: Callable[[Collector], None]) -> None:
+    try:
+        handler(c)
+    except UnreadableError as exc:
+        whole = hashlib.sha256(c.text.encode("utf-8", "surrogatepass")).hexdigest()
+        kept = [f for f in c.found if f.detail.startswith("long-line#")]
+        c.found = [
+            Finding("dev-unparseable", 1, f"unreadable#{whole}", f"cannot be read, so it is refused: {exc}", BLOCK),
+            *kept,
+        ]
+
+
+def unread(c: Collector, text: str) -> None:
+    """Say once that this file was not all read; what was found before the stop stands."""
+    c.add("dev-unparseable", f"out-of-time#{digest(text)}", UNREAD, severity=ASK)
+
+
 def cross_references(collectors: dict[str, Collector], added: dict[str, str]) -> None:
-    """A command that runs a file this change writes, or a script kept in another agent's folder.
+    """A command that runs a file this change writes asks; one that runs a script kept in another agent's
+    folder blocks.
 
     `added` maps each normalized path the change writes to its text; the key carries a digest of it,
     so editing a script a reviewed hook already runs is new whenever the change also writes the hook.
     """
+    digests: dict[str, str] = {}
     for path, c in collectors.items():
         home = normalized(path).split("/")
-        own = next((part for part in home if part in AGENT_DIRS), None)
+        copilot = ".github" if home[:2] == [".github", "hooks"] else None
+        own = next((part for part in home if part in AGENT_DIRS), copilot)
         for where, command, line in c.commands:
-            for token in paths_in(command):
+            tick()
+            found = paths_in(command)
+            # A script at the root has no folder for `paths_in` to see.
+            found += [w for w in dict.fromkeys(command.split()) if "/" not in w and normalized(w) in added]
+            for token in found:
                 target = normalized(token)
                 first = target.split("/", 1)[0]
-                if target in added and target != normalized(path):
-                    message = f"command at {where} runs {token}, which this change writes"
-                elif first in AGENT_DIRS and own is not None and first != own:
-                    message = f"command at {where} in {own} runs a script kept in {first}"
+                ours = target in added and target != normalized(path)
+                if first in AGENT_DIRS and own is not None and first != own:
+                    message, level = f"command at {where} in {own} runs a script kept in {first}", BLOCK
+                elif ours and loader_text(added[target]):
+                    message, level = f"command at {where} runs {token}, which this change fills with a loader", BLOCK
+                elif ours:
+                    message, level = f"command at {where} runs {token}, which this change writes", ASK
                 else:
                     continue
-                content = f"#{digest(added[target])}" if target in added else ""
-                c.add("dev-cross-reference", f"{where}->{target}{content}", message, line=line)
+                if target in added and target not in digests:
+                    digests[target] = digest(added[target])
+                content = f"#{digests[target]}" if target in added else ""
+                detail = f"{where}->{target}{content}"
+                c.add("dev-cross-reference", detail, f"{message}: {shown(command)}", severity=level, line=line)
 
 
 _GIT_CONFIGS = re.compile(r"(?:^|/)(?:\.gitmodules|[^/]*\.gitconfig)$")

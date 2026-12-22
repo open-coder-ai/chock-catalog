@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shlex
 from typing import Any
 
@@ -80,15 +81,34 @@ def git(w: Any, args: list[str], env: dict[str, str]) -> bool:
         or _writes_output(w, sub, rest, env)
     ):
         return True
-    if sub == "config":
-        return config(w, rest, env)
-    if sub == "clean":
-        return clean(w, rest, env)
+    if judge := {"config": config, "clean": clean, "apply": _apply, "stash": _stash}.get(sub):
+        return judge(w, rest, env)
     if sub not in ("checkout", "restore", "rm", "mv") or (sub == "restore" and _index_only(rest)):
         return False
     paths = rest[rest.index("--") + 1 :] if "--" in rest else []
     static = [t for t in values(rest) if sub != "checkout" or t in paths or not DYNAMIC.search(t)]
     return any(w.reaches(t, env, parents=True, whole=sub in ("rm", "mv")) for t in static)
+
+
+def _apply(w: Any, args: list[str], env: dict[str, str]) -> bool:
+    """`git apply --include=PATH` and `--directory=DIR` say where the patch lands; its content is not read here."""
+    named = _values(args, "", ("--include", "--directory"))
+    return any(w.reaches(t, env, parents=True) for t in named)
+
+
+def _stash(w: Any, args: list[str], env: dict[str, str]) -> bool:
+    """`git stash [push] [--] PATHS` puts those paths back as the last commit has them."""
+    if args[:1] and not args[0].startswith("-") and args[0] != "push":
+        return False  # pop, apply, show, list, drop ... name no path; `save` takes a message
+    paths, skip = [], False
+    for at, arg in enumerate(args[args[:1] == ["push"] :]):
+        if arg == "--":
+            paths += args[at + 1 + (args[:1] == ["push"]) :]
+            break
+        if not (skip or arg.startswith("-")):
+            paths.append(arg)
+        skip = arg == "--message" or bool(re.fullmatch(r"-[A-Za-z]*m", arg))
+    return any(w.reaches(t, env, parents=True, whole=True) for t in paths)
 
 
 def _values(args: list[str], short: str, longs: tuple[str, ...]) -> list[str]:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import os
 import posixpath
@@ -9,10 +10,12 @@ import re
 from collections.abc import Callable
 
 from chock_shellparse import flags_of
-from chock_shellparse.parse import _SHELLS, _WINPATH, Cmd, _parse, _Scan, is_powershell
+from chock_shellparse.parse import _SHELLS, _WINPATH, Cmd, _crude, _parse, _resolve, _Scan, is_powershell
 from pathconf import route
 from pathgit import git
+from pathloop import unrolled
 from pathmatch import DRIVE, DYNAMIC, FRESH, expand, values
+from pathpipe import PIPES, archive, clauses, fed
 from pathplugin import MANIFEST
 from pathreach import Reach
 from pathscript import Scripts
@@ -71,6 +74,7 @@ class _Walk(Reach, Scripts):
         self.depth, self.blind, self.wrote = 0, False, False
         self.outputs: list[str] = []  # what each substitution of the line prints, when the line shows it
         self.unseen = False  # a substitution whose output the line does not show
+        self.budget = 40_000  # how much text `xargs` commands may be expanded to before the line is refused
         entries = [self.normal(entry).strip("/") for entry in (*protected, ".agents/policies/\0/implementations")]
         self.entries = entries
         self.files = [
@@ -102,6 +106,7 @@ class _Walk(Reach, Scripts):
             **dict.fromkeys(("mkdir", "md"), self._mkdir),
             "dd": self._dd,
             "uniq": self._uniq,
+            **dict.fromkeys(("tar", "unzip"), lambda c: archive(self, c.name, c.args, c.env)),
         }
 
     @property
@@ -159,6 +164,11 @@ class _Walk(Reach, Scripts):
     def _uniq(self, cmd: Cmd) -> bool:
         return any(self.reaches(t, cmd.env) for t in values(cmd.args)[1:2])
 
+    def exists(self, token: str, env: dict[str, str]) -> bool:
+        """Whether a plain word names something on disk from the working directory."""
+        word = expand(token, env)
+        return os.path.exists(os.path.join(self.base, "" if self.cwd in (None, ".") else self.cwd, word))
+
     def command(self, cmd: Cmd) -> bool:
         """Whether one simple command may write, delete, move or link a protected path."""
         name, args, env = cmd.name, cmd.args, cmd.env
@@ -190,15 +200,20 @@ class _Walk(Reach, Scripts):
         unparsed, prev = _Scan(text).run() is None, None
         if any(self.loose(payload) for payload in env_scripts(text)):
             return True
-        cmds = _parse(text, {}, ps=ps, depth=0)[0]
-        for cmd in cmds:
-            self.prev = prev
-            self.unsure.update(bound(cmd))
-            if any(self.step(c, prev, unparsed=unparsed) for c in self.variants(cmd)):
+        env, stages = {}, []
+        for clause, op in clauses(text, _crude):
+            cmds, env = _resolve(clause, env, ps=ps, depth=0)
+            for cmd in cmds:
+                self.prev = prev
+                self.unsure.update(bound(cmd))
+                if any(self.step(c, prev, unparsed=unparsed) for c in self.variants(cmd)):
+                    return True
+                self.wrote |= writes(cmd.name, cmd.writes)
+                self.history.append(self.cwd)
+                prev = cmd
+            if fed(self, clause, cmds, stages):
                 return True
-            self.wrote |= writes(cmd.name, cmd.writes)
-            self.history.append(self.cwd)
-            prev = cmd
+            stages = [*stages, *cmds] if op in PIPES else []
         return False
 
     def variants(self, cmd: Cmd) -> list[Cmd]:
@@ -271,9 +286,15 @@ def refuses(raw: str, protected: tuple[str, ...], hit: Callable[[str], bool], no
         if ps
         else list(dict.fromkeys([raw, _WINPATH.sub("/", raw), _closed(raw)]))
     )
-    for view in views:
+    def judged(text: str) -> bool:
         walk = _Walk(protected, hit, normalise, start, ps=ps)
-        walk.text = view
-        if walk.script(view, 0) or (walk.blind and walk.wrote):
-            return True
-    return False
+        walk.text = text
+        return walk.script(text, 0) or (walk.blind and walk.wrote)
+
+    def as_loops(view: str) -> bool | None:
+        with contextlib.suppress(Exception):  # a loop that cannot be read is judged as it is written, never a fault
+            if not ps and (line := unrolled(view)) is not None:
+                return judged(line)
+        return None
+
+    return any(judged(view) if (found := as_loops(view)) is None else found for view in views)

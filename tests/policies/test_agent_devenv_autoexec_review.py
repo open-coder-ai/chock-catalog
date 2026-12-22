@@ -43,7 +43,7 @@ def test_b1_a_task_a_folder_open_task_depends_on_runs_on_open_too() -> None:
             ]
         }
     )
-    assert rules(".vscode/tasks.json", text) == [("dev-vscode-folderopen", B)] * 3
+    assert rules(".vscode/tasks.json", text) == [("dev-vscode-folderopen", A)] * 3
 
 
 def test_b2_editing_a_script_a_hook_runs_is_a_new_key() -> None:
@@ -149,7 +149,7 @@ def test_b9_agent_shell_and_env_file_names() -> None:
 def test_b10_hook_env_and_cwd() -> None:
     hook = {"type": "command", "bash": "./s.sh", "cwd": "t", "env": {"LD_PRELOAD": "./e.so", "X": "1"}}
     text = as_json({"hooks": {"sessionStart": [hook]}})
-    assert sorted(rules(".github/hooks/h.json", text)) == [("dev-claude-env-override", B), ("dev-claude-hooks", B)]
+    assert sorted(rules(".github/hooks/h.json", text)) == [("dev-claude-env-override", B), ("dev-claude-hooks", A)]
     moved = as_json({"hooks": {"sessionStart": [{**hook, "cwd": "elsewhere"}]}})
     assert set(keys(".github/hooks/h.json", moved)) - set(keys(".github/hooks/h.json", text))
 

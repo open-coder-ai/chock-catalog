@@ -52,7 +52,7 @@ chock add ask-uncommitted-deletes
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmNGYyYTcxYWIzZDBiYWJkYzBlYjUwZWNjMDQzYjE3MmI3NDk3MjVjIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYXNrLXVuY29tbWl0dGVkLWRlbGV0ZXMiLCJ2ZXJzaW9uIjoiMC4xLjAiLCJzaGEyNTYiOiJlMWJiODdkMmRiM2YzYmVlMjEyYWZkMjU2NDgyYzE1MjI0ODg4YTIyYTJiZjk1NzllZjhmNTlhNGFhNjFlYWJlIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIxNzkxNDY4YWYyMGUwZDExOTc5ZDgxNzNmNDc4Yjk3NjAxOThhYzdkIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYXNrLXVuY29tbWl0dGVkLWRlbGV0ZXMiLCJ2ZXJzaW9uIjoiMC4xLjAiLCJzaGEyNTYiOiJlMWJiODdkMmRiM2YzYmVlMjEyYWZkMjU2NDgyYzE1MjI0ODg4YTIyYTJiZjk1NzllZjhmNTlhNGFhNjFlYWJlIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
