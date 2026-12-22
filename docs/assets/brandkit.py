@@ -133,9 +133,9 @@ def card(
         badge(64, 58, 38, badge_art),
         text(90, 64, 19, ACCENT, name, weight=700, tracking=-0.4),
         text(int(90 + len(name) * 12.2), 64, 12, QUIET, repo),
-        f'<rect x="1024" y="44" width="208" height="27" rx="13" fill="{PANEL}" stroke="{LINE}"/>',
-        f'<circle cx="1044" cy="57.5" r="3.2" fill="{ACCENT}"/>',
-        text(1056, 62, 11, ACCENT, pill, tracking=0.2),
+        f'<rect x="1014" y="44" width="218" height="27" rx="13" fill="{PANEL}" stroke="{LINE}"/>',
+        f'<circle cx="1034" cy="57.5" r="3.2" fill="{ACCENT}"/>',
+        text(1046, 62, 11, ACCENT, pill, tracking=0.2),
         f'<line x1="48" y1="92" x2="1232" y2="92" stroke="{LINE}" stroke-width="1"/>',
         text(48, 140, 10.5, ACCENT, eyebrow, tracking=3.4),
         text(48, 190, 33, WHITE, head1, weight=700, tracking=-1.2),
@@ -154,11 +154,11 @@ def card(
         body.append(text(66, yy, 12.5, ACCENT if i == len(api_lines) - 1 else SOFT, line))
         yy += 24
     if extras:
-        body.append(f'<line x1="48" y1="472" x2="458" y2="472" stroke="{LINE}" stroke-width="1"/>')
+        body.append(f'<line x1="48" y1="468" x2="458" y2="468" stroke="{LINE}" stroke-width="1"/>')
     for i, (label, value) in enumerate(extras or []):
-        body.append(text(48, 484 + i * 22, 11, ACCENT, label, tracking=1.9))
-        body.append(text(458, 484 + i * 22, 11.5, SOFT, value, anchor="end"))
-    motto_y = 498 if not extras else 484 + len(extras) * 22
+        body.append(text(48, 490 + i * 20, 11, ACCENT, label, tracking=1.9))
+        body.append(text(458, 490 + i * 20, 11.5, SOFT, value, anchor="end"))
+    motto_y = 498 if not extras else 490 + len(extras) * 20
     assert motto_y <= 550, f"the left column overflows the footer rule (motto at y={motto_y})"
     body.append(text(48, motto_y, 10.5, ACCENT, motto, tracking=1.55))
     for i, group in enumerate(columns):
