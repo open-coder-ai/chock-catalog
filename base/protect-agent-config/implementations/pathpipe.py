@@ -14,7 +14,7 @@ from chock_shellparse.parse import _ASSIGN, Cmd, _base, _Clause, _inner, _Scan
 from chock_shellparse.wrappers import WRAPPERS, unwrap
 from pathfeed import shown
 from pathmatch import DYNAMIC, values
-from pathwriters import _NO_FILTER, _filter
+from pathwriters import _NO_FILTER, _filter, output
 
 PIPES = ("|", "|&")
 _PATCHED = re.compile(r"^(?:\+\+\+ |--- |rename (?:to|from) |copy to |diff --git a/\S+ )(?:[ab]/)?(\S+)", re.MULTILINE)
@@ -244,6 +244,8 @@ def _outside(w: Any, dest: str, env: dict[str, str]) -> bool:
 
 def archive(w: Any, name: str, args: list[str], env: dict[str, str]) -> bool:
     """`tar -x` and `unzip` into a protected folder, or of a member that names a protected path."""
+    if output(w, name, args, env):  # `-C DIR`, `-d DIR`
+        return True
     found = _tar(args) if name == "tar" else _unzip(args)
     if found is None:
         return False

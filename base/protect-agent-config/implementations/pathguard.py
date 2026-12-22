@@ -106,7 +106,7 @@ class _Walk(Reach, Scripts):
             **dict.fromkeys(("mkdir", "md"), self._mkdir),
             "dd": self._dd,
             "uniq": self._uniq,
-            **dict.fromkeys(("tar", "unzip"), self._extract),
+            **dict.fromkeys(("tar", "unzip"), lambda c: archive(self, c.name, c.args, c.env)),
         }
 
     @property
@@ -163,9 +163,6 @@ class _Walk(Reach, Scripts):
 
     def _uniq(self, cmd: Cmd) -> bool:
         return any(self.reaches(t, cmd.env) for t in values(cmd.args)[1:2])
-
-    def _extract(self, cmd: Cmd) -> bool:
-        return output(self, cmd.name, cmd.args, cmd.env) or archive(self, cmd.name, cmd.args, cmd.env)
 
     def exists(self, token: str, env: dict[str, str]) -> bool:
         """Whether a plain word names something on disk from the working directory."""
