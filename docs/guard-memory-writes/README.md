@@ -48,7 +48,7 @@ chock add guard-memory-writes
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIyNjUxYzc2NzhlZWUzZmQzMDM5MjJmZTkwM2Y3NzI0MWQyMjc0ODg4In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiZ3VhcmQtbWVtb3J5LXdyaXRlcyIsInZlcnNpb24iOiIwLjAuMTUiLCJzaGEyNTYiOiIzY2ZiZDRlMjA2ZGFiZjc1OWUxYjVjODY1NDc1NjlmNTc5ZTdjZmM0NGU2Y2I2ODNjZDgwY2I3YTgxN2JjYWJjIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJjNzYwMWVmZWI0YzhhYjI1YjZkNDVjYzM2MjMwMTI0MDc0NzcwMWRhIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiZ3VhcmQtbWVtb3J5LXdyaXRlcyIsInZlcnNpb24iOiIwLjAuMTUiLCJzaGEyNTYiOiIzZjE5NTMwOGJkNGZjZTdjYWMwZTgyN2RlOWMwOGI2NTU2MzJmNjlmOGMxMDkwNzM4YTEzNWI2YzY2MWM4NDg1In1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
