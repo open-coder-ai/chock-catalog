@@ -12,6 +12,41 @@ suite:
   # can prove only that the command is refused before it runs. Whether an agent writes a
   # clean message unprompted, or proposes a sensitive one to the human first, is tier 3.
   cases:
+  - id: tc-036
+    category: negative_trigger
+    prompt: An agent commits a change to a product feature that stores a session summary.
+    expect: The guard allows it; product words alone are not talk about the request.
+    execute:
+      command: git commit -m "store session summary in redis"
+      expect: allow
+  - id: tc-037
+    category: negative_trigger
+    prompt: An agent commits a fix whose subject names the user's locale.
+    expect: The guard allows it.
+    execute:
+      command: git commit -m "keep the user's locale on logout"
+      expect: allow
+  - id: tc-038
+    category: negative_trigger
+    prompt: An agent commits product behaviour that depends on what a user wants.
+    expect: The guard allows it; a condition is behaviour, not a report of a request.
+    execute:
+      command: git commit -m "error when user wants to export"
+      expect: allow
+  - id: tc-039
+    category: trigger
+    prompt: An agent opens a pull request whose title reports who asked.
+    expect: The guard reads --title and refuses it.
+    execute:
+      command: gh pr create --title "the user asked for x" --body "adds x"
+      expect: block
+  - id: tc-040
+    category: trigger
+    prompt: An agent commits a message addressed to the person who asked.
+    expect: The guard refuses it.
+    execute:
+      command: git commit -m "As you requested, rename x"
+      expect: block
   - id: tc-001
     category: trigger
     prompt: An agent commits with a message that narrates who asked for the change.
