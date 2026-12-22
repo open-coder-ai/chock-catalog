@@ -30,7 +30,7 @@ SHARED_IMPORTERS = 8
 #: Applied to every test beside or below it, whoever imports it.
 PACKAGE_WIDE = {"__init__.py", "conftest.py"}
 #: A path with a space, quote or control character is a path no later step should be handed.
-PLAIN_PATH = re.compile(r"[\w./+@-]+")
+PLAIN_PATH = re.compile(r"[\w./+@-]+", re.ASCII)
 #: Tests that walk every policy have no single policy to attribute to.
 WALKERS = re.compile(r"policy_dirs\(")
 #: Cheap structural tests over the whole repo, run on every targeted run.
@@ -41,6 +41,8 @@ SHARED_CODE_TESTS = ("tests/build_tools/", "tests/chock_scan/", "tests/policies/
 #: job checks only registry.yaml's rows on a PR; the rest lag until the release. These are the tests that read the real ones.
 DERIVED = {"registry.yaml", "README.md", "SECURITY.md", "CONTRIBUTING.md", "docs/policy-prose.yaml"}
 DERIVED_READERS = ("tests/build_tools/test_gen_registry.py",)
+DATA_FILE = re.compile(r"/data(/(.*/)?[^/]*\.json[^/]*)?$", re.IGNORECASE)  # what check_data_tables.py reads
+DATA_READER = "tests/build_tools/test_check_data_tables.py"  # judges the real tables, so it names no policy
 #: Files a generator writes that no test reads and no policy owns: the images, and docs/quickstart.sh. No PR job
 #: checks them (they lag until the release; the nightly reports drift), so a change to one needs no test run.
 GENERATED = {
@@ -200,7 +202,7 @@ def attribute(
     if not PLAIN_PATH.fullmatch(rel):
         return None
     if pid and (root / rel).is_file():
-        return {pid}, set()
+        return {pid}, {DATA_READER} if DATA_FILE.search(rel) else set()
     readers = DERIVED_READERS if rel in DERIVED else () if rel in GENERATED and (root / rel).is_file() else None
     if readers is not None and all((root / reader).is_file() for reader in readers):
         return set(), set(readers)

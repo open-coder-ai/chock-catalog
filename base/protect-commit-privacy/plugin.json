@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "protect-commit-privacy",
-  "version": "0.2.7",
-  "description": "Keeps the development conversation out of git history. Guard refuses `git commit` and `gh pr create|edit` whose message or body (inline -m/-b, -F/--file/--body-file, heredoc on -F -) holds a process-leak marker (session link, 'user asked', ...); commands behind cd, sh -c, sudo, env are read. A commit-msg hook applies the same markers to the recorded message. Narrow deny-list. No waiver: a legitimate phrase needs a person to remove it from MARKERS in the guard; an agent asks the person.",
+  "version": "0.3.0",
+  "description": "Keeps the development conversation out of git history. Refuses commit, tag, PR, issue or release text that reports the request or the chat (session link, 'the user asked' opening a clause), in git and gh commands and, for commits, at commit-msg. English phrasings only: a paraphrase or another language passes, as does text the command does not show (editor, alias, script, -C). Reword to describe the change; if the phrase is product text, a person changes MARKERS.",
   "author": {
     "name": "chock-core"
   },

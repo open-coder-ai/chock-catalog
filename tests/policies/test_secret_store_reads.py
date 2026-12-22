@@ -205,7 +205,10 @@ MISSES = {
     "a wrapper the parser does not know": ("strace cat ~/.aws/credentials", "other wrappers"),
     "a recursive search of the project directory": ("grep -rl KEY .", "recursive search of the project"),
     "an interpreter dumping the environment": ("python3 -c 'import os; print(os.environ)'", "environment"),
-    "a token printer outside the table": ("op read op://vault/item/field", "other token printers"),
+    "a token printer outside the table": (
+        "aws sts assume-role --role-arn demo --role-session-name demo",
+        "other token printers",
+    ),
     "kubectl printing a secret": ("kubectl get secret db -o yaml", "other token printers"),
     "a case statement inside a substitution": (
         'echo "$(case x in x) cat ~/.aws/credentials;; esac)"',
