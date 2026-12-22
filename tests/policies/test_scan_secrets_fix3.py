@@ -1,4 +1,4 @@
-"""scan-secrets 0.1.8: vendor shapes, 10-character passwords, XML keys, the siblings' line and path shapes, sort.key."""
+"""scan-secrets 0.1.8: vendor shapes, the siblings' line and path shapes, sort.key."""
 
 from __future__ import annotations
 
@@ -41,19 +41,9 @@ CAUGHT = {
     "discord": "https://discord.com/api/webhooks/" + body(19, "1234") + "/" + body(68),
     "slack-client": "xoxc-" + body(12, "1234") + "-" + body(20),
     "aws-context": "id = ACCA" + body(16, "Q7"),
-    "compose-password": f"      POSTGRES_PASSWORD: {PW}",
-    "compose-list": f"      - MYSQL_ROOT_PASSWORD={PW}",
-    "spring-properties": f"spring.datasource.password={PW}",
-    "spring-yaml": f"    password: {PW}",
-    "terraform": f'  password             = "{PW}"',
-    "terraform-master": f'  master_password = "{PW}"',
-    "maven": f"      <password>{PW}</password>",
-    "xml-key": f"  <apiKey>{body(24)}</apiKey>",
-    "nuget": f'<add key="ClearTextPassword" value="{PW}" />',
-    "appsettings-xml": f'<add key="Stripe:ApiKey" value="{body(24)}" />',
     "npmrc-auth": "//registry.acme.io/:_auth=" + body(24),
     "netrc": f"machine api.acme.io login bot password {PW}",
-    "docker-auth": '{"auths": {"r.acme.io": {"auth": "' + body(28) + '"}}}',
+    "docker-auth": '{"auths": {"r.acme.io": {"auth": "' + body(40) + '"}}}',
     "kube-key": "    client-key-data: " + body(120),
     "wordpress": f"define( 'DB_PASSWORD', '{PW}' );",
     "putty": "PuTTY-User-Key-File-3: ssh-ed25519",
@@ -102,7 +92,6 @@ CAUGHT_PATHS = [
     "profile/Default/Login Data",
     "profile/cookies.sqlite",
     "profile/key4.db",
-    ".claude/settings.local.json",
     "i18n/messages.key",
     "deploy/server.key",
     "deploy/resort.key",

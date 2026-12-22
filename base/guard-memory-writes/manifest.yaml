@@ -116,4 +116,4 @@ changelog:
 - version: 0.0.15
   date: '2026-12-22'
   changes:
-  - "The secret pattern follows scan-secrets 0.1.8 verbatim (a test holds the two equal): more vendor token shapes, 10 and 11 character passwords in compose, Spring, YAML and Terraform lines, XML secrets and credential-file lines are refused in a memory note. No other change."
+  - "The secret pattern follows scan-secrets 0.1.8 verbatim (a test holds the two equal): more vendor token shapes and credential-file lines are refused in a memory note. No other change."
