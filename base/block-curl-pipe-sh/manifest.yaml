@@ -1,6 +1,6 @@
 id: block-curl-pipe-sh
 name: "Block Curl Piped to Shell"
-version: "0.1.11"
+version: "0.1.12"
 description: >
   Best-effort guard: refuses a download (curl, wget, iwr; ssh host cmd, scp/rsync/aws s3 cp to
   stdout) wired into a shell or interpreter (sh..fish, python, perl, ruby, node, php, lua, pwsh,
@@ -26,7 +26,7 @@ approval:
 provenance:
   author: "chock-core"
   created_at: "2026-08-26T00:00:00Z"
-  updated_at: "2026-11-17T00:00:00Z"
+  updated_at: "2026-12-22T00:00:00Z"
   source_repo: "https://github.com/open-coder-ai/chock-catalog"
   license: "Apache-2.0"
   trust_tier: "community"
@@ -40,6 +40,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.1.12
+  date: '2026-12-22'
+  changes:
+  - "Closes a false block (tests in test_block_curl_pipe_sh_c8.py). When the hook cannot split a line (an odd quote), the crude reading of the raw text is now skipped for one shape only: a single Python command reading a here-document with a quoted tag, optionally after one `cd`, whose code can neither run a command nor write a file (it parses, imports only listed members of a short list of modules, and uses no eval, exec, getattr or writing open). Everything else is read as before. Still refused although it only names a downloader: any such here-document that imports another module (os, subprocess, urllib) or writes a file, that is followed by or piped into another command, and every Ruby, Node, Perl or PHP one. Still missed, as before: what the here-document guard already misses when the line splits cleanly."
 - version: 0.1.11
   date: '2026-11-17'
   changes:

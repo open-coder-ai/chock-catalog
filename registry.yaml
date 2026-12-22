@@ -34,7 +34,7 @@ policies:
     code. avoid: skipping verification, deleting assertions, leaving unused code.'
 - id: block-curl-pipe-sh
   path: base/block-curl-pipe-sh
-  version: 0.1.11
+  version: 0.1.12
   artifact: rule
   enforcement: advise
   status: production
@@ -129,7 +129,7 @@ policies:
     $VARs.'
 - id: block-unapproved-egress
   path: base/block-unapproved-egress
-  version: 0.2.7
+  version: 0.2.8
   artifact: rule
   enforcement: advise
   status: production
