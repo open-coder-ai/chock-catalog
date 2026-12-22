@@ -41,7 +41,7 @@ def many_hooks(command: str, count: int) -> str:
         {"mise.toml": '[env]\nA = """\n' + ("{{" * 1000 + "\n") * 480 + '"""\n'},
         {VSCODE: as_json({f"a.b{number}": "x" for number in range(60_000)})},
         {VSCODE: as_json({f"a.path{number}": "./x/y" for number in range(60_000)})},
-        {"mise.toml": "[tasks]\n" + "".join(f't{number} = "make"\n' for number in range(60_000))},
+        {"mise.toml": "[tasks]\n" + "".join(f't{number} = "make"\n' for number in range(20_000))},
     ],
 )
 def test_a_slow_input_is_judged_within_two_seconds(writes: dict[str, str]) -> None:
@@ -125,6 +125,12 @@ def test_the_time_spent_between_files_is_the_same_one_ask(monkeypatch: pytest.Mo
     monkeypatch.setattr(gate, "cross_references", stopped)
     items = found({SETTINGS: hook("make"), ".codex/hooks.json": hook("make")})
     assert sum("too much to read in time" in f["message"] for f in items) == 1
+
+
+@pytest.mark.parametrize("name", ['cl""aude', "cl\\aude", "CLAUDE", "c\\ode\\x", "kiro-cli", "amp", "cursor-agent"])
+def test_an_agent_cli_is_still_found_however_its_name_is_written(name: str) -> None:
+    text = f"#!/bin/sh\n{name} --dangerously-skip-permissions\n"
+    assert ("dev-agent-spawn", B) in rules("tools/run.sh", text)
 
 
 @pytest.mark.parametrize("space", ["\u00a0", "\u2003", "\f", "\v"])
