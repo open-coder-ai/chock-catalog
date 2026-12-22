@@ -217,11 +217,21 @@ def inline_only(command: str) -> bool:
     return bool(found) and not (network(command) or _ENCODED.search(rest) or fetches_and_runs(unwrapped(command)))
 
 
+#: A script line runs a loader only when what it runs is a downloader or a runner; a line that quotes one in a
+#: message or a pattern (a guard script does) is not one.
+_STARTS = re.compile(
+    r"(?i)^\s*(?:(?:if\s+[^;]*;\s*)?(?:then|do|else)\s+|[({!]\s*|(?:sudo|nohup|exec|time|env|call)\s+|[A-Za-z_]\w*=\S*\s+)*"
+    r"(?:curl|wget|iwr|irm|invoke-\w+|start-\w+|eval|iex|bash|sh|zsh|source|\.|powershell|pwsh|certutil|bitsadmin|mshta"
+    r"|python[0-9.]*|node|chmod|\(new-object|new-object|\$\w+\.download\w+)(?![\w-])"
+)
+
+
 def loader_text(text: str) -> bool:
-    """Whether a script's own lines download and run something."""
-    code = "\n".join(line for line in text.split("\n") if not line.lstrip().startswith(("#", "//")))
-    lines = code.split("\n")
-    return saved_then_run(code) or any(risky(line, packages=False) == "fetches and runs code" for line in lines)
+    """Whether a script's own command lines download and run something."""
+    lines = [line for line in unwrapped(text).split("\n") if _STARTS.match(line)]
+    return saved_then_run("\n".join(lines)) or any(
+        risky(line, packages=False) == "fetches and runs code" for line in lines
+    )
 
 
 #: A command is shown to the person in full up to this, then as its head and tail, so a long harmless
