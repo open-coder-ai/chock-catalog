@@ -74,6 +74,7 @@ CAUGHT: list[tuple[str, int]] = [
     (f'Compress-Archive -Path "{CHROME}\\Network\\Cookies" -DestinationPath C:\\Temp\\a.zip', BLOCK),
     (f'Compress-Archive "{CHROME}\\*" C:\\Temp\\a.zip', BLOCK),
     (f'Compress-Archive -DestinationPath C:\\Temp\\a.zip -LiteralPath "{FIREFOX}"', BLOCK),
+    (f'Copy-Item -Exclude *.tmp "{CHROME}\\Login Data" C:\\Temp\\l.db', BLOCK),
 ]
 
 EVERYDAY: list[str] = [
