@@ -83,7 +83,7 @@ hook:
         # private keys: any PEM label ending PRIVATE KEY (RSA, EC, DSA, OPENSSH, ENCRYPTED, PKCS8), PGP armor
         |-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE\ KEY(?:\ BLOCK)?-----
         # key, token, secret and password names in any case and separator: JSON, YAML, env, HCL, Go, Ruby, PHP, Python, JS
-        |(?:api[_.-]?key|secret[_.-]?(?:access[_.-]?)?key(?:[_.-]?base)?|access[_.-]?key
+        |(?=[a-z0-9_])(?:api[_.-]?key|secret[_.-]?(?:access[_.-]?)?key(?:[_.-]?base)?|access[_.-]?key
            |(?:client|consumer|jwt|webhook|app|session|signing|cookie)[_.-]?secret
            |(?:auth|access|refresh|api|bearer|bot)[_.-]?token|(?:private|signing|encryption|master)[_.-]?key
            |(?:(?<!pg)(?<!--)|(?!password=))passw(?:or)?d|passphrase|(?-i:[A-Z0-9_]{0,32}_(?:TOKEN|SECRET|PASS|PWD)))
@@ -148,7 +148,7 @@ hook:
         |(?-i:\brubygems_[0-9a-f]{48}\b)
         |(?-i:\bsk-(?:svcacct|admin)-[0-9A-Za-z_-]{20,})
         # more vendor shapes, case-sensitive, with no letter, digit, _ or - before the prefix
-        |(?-i:(?<![A-Za-z0-9_-])
+        |(?-i:(?=[gxtrswlnfAb0-9])(?<![A-Za-z0-9_-])
           (?:gsk_[A-Za-z0-9]{40,}
             |xai-[A-Za-z0-9]{40,}
             |tvly-(?:dev-|prod-)?[A-Za-z0-9]{28,}
