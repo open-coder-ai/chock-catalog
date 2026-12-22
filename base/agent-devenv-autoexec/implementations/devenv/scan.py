@@ -119,7 +119,7 @@ def cross_references(collectors: dict[str, Collector], added: dict[str, str]) ->
             tick()
             found = paths_in(command)
             # A script at the root has no folder for `paths_in` to see.
-            found += [w for w in command.split() if "/" not in w and normalized(w) in added]
+            found += [w for w in dict.fromkeys(command.split()) if "/" not in w and normalized(w) in added]
             for token in found:
                 target = normalized(token)
                 first = target.split("/", 1)[0]

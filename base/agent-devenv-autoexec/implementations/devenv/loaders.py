@@ -6,6 +6,7 @@ Every test reads the command text once per part, so the time grows with its leng
 
 from __future__ import annotations
 
+import functools
 import re
 from collections.abc import Iterable, Iterator
 
@@ -35,13 +36,19 @@ def _name(word: str) -> str:
     return re.split(r"[/\\]", word)[-1].lower().removesuffix(".cmd").removesuffix(".exe")
 
 
+@functools.lru_cache(maxsize=1024)  # a long command repeats the same parts
+def _words(raw: str) -> tuple[str, ...]:
+    words = _LEAD.sub("", raw.replace('"', " ").replace("'", " ").lstrip()).split()
+    if len(words) > 1 and _name(words[0]) in _SHELLS and re.fullmatch(r"-[a-z]*c", words[1]):
+        words = _LEAD.sub("", " ".join(words[2:])).split()
+    return (_name(words[0]), *words[1:]) if words else ()
+
+
 def _parts(command: str) -> Iterator[list[str]]:
     for raw in _SPLIT.split(command):
-        words = _LEAD.sub("", raw.replace('"', " ").replace("'", " ").lstrip()).split()
-        if len(words) > 1 and _name(words[0]) in _SHELLS and re.fullmatch(r"-[a-z]*c", words[1]):
-            words = _LEAD.sub("", " ".join(words[2:])).split()
+        words = _words(raw)
         if words:
-            yield [_name(words[0]), *words[1:]]
+            yield list(words)
 
 
 _REMOTE = re.compile(r"(?i)^(?:https?://|git\+|git://|git@|github:|gitlab:|bitbucket:)")

@@ -161,8 +161,12 @@ _SHOWN_HEAD, _SHOWN_TAIL = 250, 200
 
 def shown(command: str) -> str:
     """The command for a message: one line, control characters escaped."""
-    text = "".join(ch if ch.isprintable() else ascii(ch)[1:-1] for ch in command)
-    if len(text) <= _SHOWN_HEAD + _SHOWN_TAIL:
-        return f"`{text}`"
-    cut = len(text) - _SHOWN_HEAD - _SHOWN_TAIL
-    return f"`{text[:_SHOWN_HEAD]}` ...{cut} characters... `{text[-_SHOWN_TAIL:]}`"
+    if len(command) <= _SHOWN_HEAD + _SHOWN_TAIL:
+        return f"`{_escaped(command)}`"
+    cut = len(command) - _SHOWN_HEAD - _SHOWN_TAIL  # only what is shown is escaped, however long the command
+    head, tail = _escaped(command[:_SHOWN_HEAD]), _escaped(command[-_SHOWN_TAIL:])
+    return f"`{head[:_SHOWN_HEAD]}` ...{cut} characters... `{tail[-_SHOWN_TAIL:]}`"
+
+
+def _escaped(text: str) -> str:
+    return "".join(ch if ch.isprintable() else ascii(ch)[1:-1] for ch in text)
