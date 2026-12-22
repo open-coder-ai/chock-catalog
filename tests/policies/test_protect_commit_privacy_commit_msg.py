@@ -49,12 +49,33 @@ def test_it_uses_the_guards_own_markers() -> None:
     assert mod.load_guard().MARKERS == guard.MARKERS
 
 
-@pytest.mark.parametrize("marker", guard.MARKERS)
-def test_every_marker_of_the_guard_refuses_a_message(marker: str, tmp_path: Path) -> None:
-    code, err = run_on(message(tmp_path, f"Fix parser\n\nBody says {marker.upper()} here.\n"), tmp_path)
+@pytest.mark.parametrize(
+    ("said", "named"),
+    [
+        ("see claude.ai/code/session_x", "claude.ai/code/session"),
+        ("the user asked", "the user asked"),
+        ("the user asks", "the user asks"),
+        ("the user requested it", "the user requested"),
+        ("the user said so", "the user said"),
+        ("the user wants it", "the user wants"),
+        ("the user's request", "the user's request"),
+        ("per the conversation", "per the conversation"),
+        ("per our conversation", "per our conversation"),
+        ("this conversation went well", "this conversation went"),
+        ("in this session", "in this session"),
+        ("summary of this session", "summary of this session"),
+        ("from our chat transcript", "from our chat"),
+        ("maintainer decision", "maintainer decision"),
+        ("maintainer asked", "maintainer asked"),
+        ("as agreed with them", "as agreed with"),
+        ("docs/internal/x.md", "docs/internal/"),
+    ],
+)
+def test_each_way_of_narrating_refuses_a_message(said: str, named: str, tmp_path: Path) -> None:
+    code, err = run_on(message(tmp_path, f"Fix parser\n\n{said.upper()}.\n"), tmp_path)
     assert code == 1
     assert err.startswith("BLOCKED: ")
-    assert f"'{marker}'" in err
+    assert f"'{named}'" in err
     assert not any(bad in err.lower() for bad in CRASH)
 
 

@@ -828,15 +828,15 @@ policies:
     drivers, `gh` routes, empty writes, a patch not readable by path; plugin installs ship no gate.'
 - id: protect-commit-privacy
   path: base/protect-commit-privacy
-  version: 0.2.7
+  version: 0.3.0
   artifact: rule
   enforcement: advise
   status: production
   mandatory: false
   mechanism: commit-time guard script
   enforces: enforced-at-commit
-  eval_cases: 35
-  eval_executed: 35
+  eval_cases: 40
+  eval_executed: 40
   label:
     claude-code: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (measured)"}
     cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs"}
@@ -844,12 +844,11 @@ policies:
     copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
-  description: 'Keeps the development conversation out of git history. Guard refuses `git commit` and
-    `gh pr create|edit` whose message or body (inline -m/-b, -F/--file/--body-file, heredoc on -F -)
-    holds a process-leak marker (session link, ''user asked'', ...); commands behind cd, sh -c, sudo,
-    env are read. A commit-msg hook applies the same markers to the recorded message. Narrow deny-list.
-    No waiver: a legitimate phrase needs a person to remove it from MARKERS in the guard; an agent asks
-    the person.'
+  description: 'Keeps the development conversation out of git history. Refuses commit, tag, PR, issue
+    or release text that reports the request or the chat (session link, ''the user asked'' opening a
+    clause), in git and gh commands and, for commits, at commit-msg. English phrasings only: a paraphrase
+    or another language passes, as does text the command does not show (editor, alias, script, -C).
+    Reword to describe the change; if the phrase is product text, a person changes MARKERS.'
 - id: protect-main-branch
   path: base/protect-main-branch
   version: 0.0.5
