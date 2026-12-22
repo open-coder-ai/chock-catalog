@@ -143,10 +143,9 @@ def cursor_environment(c: Collector) -> None:
         if isinstance(config.get(key), str):
             run(c, HOOKS, key, config[key], "background-agent command", severity=ASK)
     terminals = config.get("terminals")
-    for index, terminal in enumerate(terminals if isinstance(terminals, list) else []):
+    for terminal in terminals if isinstance(terminals, list) else []:
         if isinstance(terminal, dict) and isinstance(terminal.get("command"), str):
-            entry = f"terminals.{index}.command"
-            run(c, HOOKS, entry, terminal["command"], "background-agent terminal", severity=ASK)
+            run(c, HOOKS, "terminals.command", terminal["command"], "background-agent terminal", severity=ASK)
 
 
 _WIDE_GRANT = re.compile(r"(?i)^(?:shell|bash|write|edit|read|mcp)(?:\(\s*(?:\*|\*\*|\*:\*|/\*\*)\s*\))?$")

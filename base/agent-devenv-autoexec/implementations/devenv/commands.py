@@ -23,7 +23,9 @@ _MULTI = (
     r' --multi "\.chock/bin/index/[a-z_]+-[A-Za-z_]+-[0-9a-f]{8}\.json" --index-sha256 [0-9a-f]{64}'
     r"(?: --stop-check)?"
 )
-_ARGS = rf"(?:{_TARGET}|{_MULTI})?"
+#: The stop check on its own entry: the runtime and that one flag.
+_STOP = r" --stop-check"
+_ARGS = rf"(?:{_TARGET}|{_MULTI}|{_STOP})?"
 CHOCK_WIRING = re.compile(rf"{_LAUNCH}{_ARGS}|& {_LAUNCH}{_ARGS}{_WINDOWS}")
 
 

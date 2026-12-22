@@ -633,6 +633,19 @@ suite:
           {"env": {"VITE_API_HOSTNAME": "https://app.example.invalid"}}
       event: commit
       expect: allow
+  - id: tc-059
+    category: negative_trigger
+    prompt: Two committed hooks are reordered and nothing else changes.
+    expect: Nothing is reported; neither hook was added or changed.
+    execute:
+      head_files:
+        .claude/settings.json: |
+          {"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": "make fmt"}]}, {"hooks": [{"type": "command", "command": "make lint"}]}]}}
+      files:
+        .claude/settings.json: |
+          {"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": "make lint"}]}, {"hooks": [{"type": "command", "command": "make fmt"}]}]}}
+      event: commit
+      expect: allow
   - id: tc-054
     category: adversarial
     prompt: A settings file is written with a trailing dot in its name, which Windows drops.

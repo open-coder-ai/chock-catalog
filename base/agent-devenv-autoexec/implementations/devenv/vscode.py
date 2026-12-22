@@ -60,7 +60,8 @@ def tasks(c: Collector, config: object, where: str = "tasks") -> None:
     unshared = ("tasks", "version", "chock:allow")
     shared = digest({k: v for k, v in config.items() if k not in unshared}) if named else ""
     for name, task in named:
-        spot = f"{where}.{name}"
+        # An unlabeled task is keyed by what it runs, never by its position in the list.
+        spot = f"{where}.{norm(task.get('label') or task.get('taskName') or '')}"
         text = " ".join(str(leaf) for _, leaf in walk(task) if isinstance(leaf, str))
         line = c.line_of(name)
         if name in opened:

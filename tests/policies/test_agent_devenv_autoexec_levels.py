@@ -6,6 +6,8 @@ Every command here is inert text with made-up hosts; nothing runs it.
 from __future__ import annotations
 
 import json
+from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -198,6 +200,86 @@ def test_the_multi_launcher_chock_sync_writes_is_recognised(command: str) -> Non
 )
 def test_a_look_alike_launcher_still_asks(command: str) -> None:
     assert rules(SETTINGS, hook(command, "PreToolUse")) == [(HOOKS, A)]
+
+
+def test_the_standalone_stop_check_launcher_is_recognised() -> None:
+    writes = {SETTINGS: hook(f"{LAUNCH} --stop-check", "Stop"), ".chock/bin/claude_code.py": "x"}
+    assert found(writes) == []
+    assert rules(".codex/hooks.json", hook(f"& {LAUNCH} --stop-check{WINDOWS}", "Stop")) == []
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"{LAUNCH.replace('.chock/bin/claude_code.py', 'tools/claude_code.py')} --stop-check",
+        f"{LAUNCH.replace('.chock/bin/launch.sh', 'tools/launch.sh')} --stop-check",
+        f"{LAUNCH} --stop-check extra",
+        f"{LAUNCH} --stop-check; sh x.sh",
+    ],
+)
+def test_a_look_alike_stop_check_still_asks(command: str) -> None:
+    assert rules(SETTINGS, hook(command, "Stop")) == [(HOOKS, A)]
+
+
+def added(path: str, before: str, after: str) -> list[str]:
+    """The keys the engine would call new: each baseline copy of a key absolves one."""
+    unspent = Counter(f["key"] for f in found({path: before}))
+    fresh = []
+    for item in found({path: after}):
+        if unspent[item["key"]]:
+            unspent[item["key"]] -= 1
+        else:
+            fresh.append(item["key"])
+    return fresh
+
+
+def entries(*commands: str) -> list[dict]:
+    return [{"matcher": "Write", "hooks": [{"type": "command", "command": command}]} for command in commands]
+
+
+def claude(*commands: str) -> str:
+    return as_json({"hooks": {"PreToolUse": entries(*commands)}})
+
+
+def cursor(*commands: str) -> str:
+    return as_json({"terminals": [{"command": command} for command in commands]})
+
+
+def precommit(*ids: str) -> str:
+    local = "".join(f"      - id: {i}\n        entry: ./{i}.sh\n        language: system\n" for i in ids)
+    return f"repos:\n  - repo: local\n    hooks:\n{local}"
+
+
+def unlabeled(*commands: str) -> str:
+    return as_json({"tasks": [{"command": c, "runOptions": {"runOn": "folderOpen"}} for c in commands]})
+
+
+def gitpod(*commands: str) -> str:
+    return "tasks:\n" + "".join(f"  - init: {command}\n" for command in commands)
+
+
+@pytest.mark.parametrize(
+    ("path", "build"),
+    [
+        (SETTINGS, claude),
+        (".cursor/environment.json", cursor),
+        (".pre-commit-config.yaml", precommit),
+        (TASKS, unlabeled),
+        (".gitpod.yml", gitpod),
+    ],
+)
+def test_moving_an_unchanged_entry_is_not_new(path: str, build: Callable[..., str]) -> None:
+    before = build("one", "two", "three")
+    for after in (("new", "one", "two", "three"), ("three", "one", "two"), ("one", "three")):
+        fresh = added(path, before, build(*after))
+        assert len(fresh) == ("new" in after), (after, fresh)
+    assert len(added(path, before, build("one", "changed", "three"))) == 1
+    assert len(added(path, before, build("one", "two", "three", "two"))) <= 1
+
+
+def test_the_same_command_on_another_event_is_new() -> None:
+    both = as_json({"hooks": {"PreToolUse": entries("one"), "Stop": entries("one")}})
+    assert len(added(SETTINGS, claude("one"), both)) == 1
 
 
 def test_a_look_alike_launcher_that_fetches_and_runs_blocks() -> None:

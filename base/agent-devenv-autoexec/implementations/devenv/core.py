@@ -147,7 +147,9 @@ def key_of(path: tuple) -> str:
 
 
 def dotted(path: tuple) -> str:
-    return ".".join(str(part) for part in path) or "<root>"
+    """A path's names. List positions are left out, so a finding is keyed by what an entry is: inserting or
+    reordering one does not make an unchanged neighbour new. Equal entries are still counted one for one."""
+    return ".".join(str(part) for part in path if not isinstance(part, int)) or "<root>"
 
 
 def strings(value: object) -> list[str]:
