@@ -12,14 +12,14 @@
 | **Mechanism** | script gate |
 | **Reaches** | `enforced-at-commit` — the command exits non-zero and the commit does not happen |
 | **Compiles to** | `git-hook`, `ci-gate`, `ambient-rule` |
-| **Eval cases** | 62 total, 62 executable |
+| **Eval cases** | 64 total, 64 executable |
 | **Enabled by default** | yes |
 
 <!-- generated:end -->
 
 ## What it is about
 
-Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx), run encoded text or another agent folder's script; asks for other self-run commands (hooks, status line, helpers, folder open, container init), showing each: decode tricks, built names, clone-then-run are asked, not blocked. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky. Additions only. Misses interpreted code, unlisted files.
+Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo does not declare), run encoded text or another agent folder's script; asks for other self-run commands (hooks, status line, helpers, folder open, container init, MCP servers), showing each. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky and input too long to read. Additions only. Misses interpreted code, unlisted files (references/limits.md).
 
 ## What it solves
 
@@ -48,7 +48,7 @@ chock add agent-devenv-autoexec
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIzODNiZTZiM2E5MWJkYzhlYmNiZGM0NzA2NWQyMWZhMjA4ZmMxZjM3In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYWdlbnQtZGV2ZW52LWF1dG9leGVjIiwidmVyc2lvbiI6IjAuMC40Iiwic2hhMjU2IjoiNjAxN2M3MTljMDgxYmU1Nzk4MTE3NTdmODcyNmFjMGZiYzRkMzNiOTI0YmJlMzYzNzJlYjUxZGUyNzUxNWJkZCJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIyZWE1NTI2OTVkZmEzN2Y5MGEyOTVlZGVmMzQ0NGUxYWQzMTUyYzViIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYWdlbnQtZGV2ZW52LWF1dG9leGVjIiwidmVyc2lvbiI6IjAuMC40Iiwic2hhMjU2IjoiYTVhZTA1OTMzMjkyYjg1OTE0ODk4ZTYzMmI2YjdkMzk1ZTIyN2UwODU0NWQ4NmVkNDYxMzk3NzMyZmZmMGViMSJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
