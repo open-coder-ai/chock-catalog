@@ -13,7 +13,7 @@ Asks a person about credentials: vendor tokens (AWS, GitHub, Slack, OpenAI, Groq
 
 ```
 on(commit|tool_use): ask(content_regex) scan=added_lines forbidden_path_regex(regex) allowlist_pragma=#\s*pragma:\s*allowlist\s+secret content_pattern(regex)
-The files listed hold a value shaped like a credential, or are files that usually hold one. It may be made up: if it is not a real secret, say yes. If it is real, remove it and change (rotate) it. '# pragma: allowlist secret' on the same line marks a documented test fixture; in the agent (tool use, the turn's end) it counts only when that exact line is already committed in HEAD, so an agent asks a person rather than writing the pragma itself.
+The files listed hold a value shaped like a credential, or are files that usually hold one. It may be made up: if it is not a real secret, say yes. If it is real, remove it and change (rotate) it. For a stand-in value, write ${SECRET_VALUE}; a file that is asked about by its name stays asked about. '# pragma: allowlist secret' on the same line marks a documented test fixture; in the agent (tool use, the turn's end) it counts only when that exact line is already committed in HEAD, so an agent asks a person rather than writing the pragma itself.
 ```
 
 This skill is advisory: the client reading it has no mechanism to enforce it. The same policy compiled by `chock` asks at commit, on an agent's file writes and at turn end. See https://github.com/open-coder-ai/chock

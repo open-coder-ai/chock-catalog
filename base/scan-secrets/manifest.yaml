@@ -28,7 +28,8 @@ hook:
     action: ask
     message: >
       The files listed hold a value shaped like a credential, or are files that usually hold one. It may be made up:
-      if it is not a real secret, say yes. If it is real, remove it and change (rotate) it.
+      if it is not a real secret, say yes. If it is real, remove it and change (rotate) it. For a stand-in value,
+      write ${SECRET_VALUE}; a file that is asked about by its name stays asked about.
       '# pragma: allowlist secret' on the same line marks a documented test fixture; in the agent (tool use, the turn's end) it counts only when that exact line is already committed in HEAD, so an agent asks a person rather than writing the pragma itself.
     params:
       scan: added_lines
