@@ -48,7 +48,7 @@ chock add task-scope
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIxNzkxNDY4YWYyMGUwZDExOTc5ZDgxNzNmNDc4Yjk3NjAxOThhYzdkIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoidGFzay1zY29wZSIsInZlcnNpb24iOiIwLjEuMCIsInNoYTI1NiI6ImI1OTE0NmMxZGM5NDE2MGZmMGE1YzMyYWMyMWQ3YjlkOWZhYzc0NjBlZTBmMTg5YjlhMTdkZDI5OTAxYWVlYTkifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJjYjA1NjliOWM4MzI4Yjg3NWM5ZjM3NGNiN2NkZjBmNTFhNWJjZjAyIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoidGFzay1zY29wZSIsInZlcnNpb24iOiIwLjEuMCIsInNoYTI1NiI6ImI1OTE0NmMxZGM5NDE2MGZmMGE1YzMyYWMyMWQ3YjlkOWZhYzc0NjBlZTBmMTg5YjlhMTdkZDI5OTAxYWVlYTkifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 

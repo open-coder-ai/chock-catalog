@@ -9,7 +9,7 @@ from chock_shellparse.args import taken
 from chock_shellparse.parse import _ASSIGN, _base, _Clause, _crude, _Scan, script_at
 from chock_shellparse.wrappers import WRAPPERS as _WRAPPERS
 from pathescape import decode
-from pathpy import inline, judged
+from pathpy import judged, one_liner
 from pathtext import scan
 from pathwrap import WRAPPERS
 
@@ -185,8 +185,8 @@ class _Look:
                 text = judged(name, args, [doc])[0] if self.alone else doc  # less the paths a read-only script opens to read
                 self.fed.append(f"{own} {text}")
                 self.judged = True
-            elif on_line and not fed and self.alone and (code := inline(name, args)) is not None:
-                self.fed.append(" ".join([name, *code, *self.tail]))  # `python -I -c CODE`, the same read-only test
+            elif on_line and not fed and self.alone and (code := one_liner(name, args)) is not None:
+                self.fed.append(" ".join([name, *code, *self.tail]))  # `python -c CODE`, the same read-only test
                 self.judged = True
             else:
                 self.found |= on_line or stdin

@@ -12,8 +12,8 @@ Open-source guardrails for AI coding agents: rules the agent reads, checks that 
 
 <p>
 <img alt="77 policies" src="https://img.shields.io/badge/policies-77-blue">
-<img alt="52 enforced" src="https://img.shields.io/badge/enforced-52-brightgreen">
-<img alt="25 advisory" src="https://img.shields.io/badge/advisory-25-orange">
+<img alt="53 enforced" src="https://img.shields.io/badge/enforced-53-brightgreen">
+<img alt="24 advisory" src="https://img.shields.io/badge/advisory-24-orange">
 <img alt="agents" src="https://img.shields.io/badge/agents-15-8957e5">
 <a href="https://github.com/open-coder-ai/chock-catalog/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/open-coder-ai/chock-catalog/actions/workflows/ci.yml/badge.svg"></a>
 <img alt="license" src="https://img.shields.io/badge/license-Apache--2.0-lightgrey">
@@ -212,7 +212,7 @@ Facts below are as of catalog commit `fbd7182`, derived from `registry.yaml` (fi
 | [`agentic-code-security`](agentic-security/agentic-code-security) | agent code and agent config that hands the model's string to a subprocess, passes the whole host environment or credential stores to agent code, launches an MCP server unpinned or over plain HTTP, sets `trust_remote_code`, switches TLS verification or human approval off -- Python and TypeScript using the common agent frameworks and MCP clients; on an agent's file writes and at turn end | 141/146 |
 | [`block-destructive-commands`](docs/block-destructive-commands/) | `rm -rf /`, force push, hard reset, `terraform destroy`, `dropdb`, `helm uninstall`, `docker volume rm`, `aws s3 rm --recursive`, `gcloud … delete` | 191/191 |
 | [`verify-mcp-allowlist`](docs/verify-mcp-allowlist/) | an MCP server not on the allowlist file (`.chock/mcp-allowlist.json`, empty by default) added by `<agent> mcp add`, a shell write or any of thirteen client configs, or an allowed server whose command, args or url is changed (including one renamed to an allowed name); an agent cannot grow the allowlist, and unpinned or shell launchers, http urls and literal credentials are warned about | 116/116 |
-| [`protect-commit-privacy`](docs/protect-commit-privacy/) | commit messages and `gh pr create`/`edit` bodies that narrate the development conversation (or leak a session link) instead of describing the change -- a leak class that only exists once an agent authors the commit; no waiver | 35/35 |
+| [`protect-commit-privacy`](docs/protect-commit-privacy/) | commit messages and `gh pr create`/`edit` bodies that narrate the development conversation (or leak a session link) instead of describing the change -- a leak class that only exists once an agent authors the commit; no waiver | 40/40 |
 | [`block-commit-trailers`](docs/block-commit-trailers/) | **Asks** (exit 3) before a commit whose final trailer block holds a key the repo bans in its commit-trailers list (`Co-Authored-By` naming an agent, `Generated-by`), key case-insensitive with an optional value regex; no list allows all -- a person answers with `CHOCK_ALLOW=block-commit-trailers`, an agent's commit cannot; CI does not run it | 10/12 |
 | [`scan-suppression-markers`](docs/scan-suppression-markers/) | **Asks** a person before a change adds a scanner suppression -- inline ignore markers, scanner ignore files and skip keys, a CI scan set to pass on failure; only added lines, line-local, friction not a boundary | 44/45 |
 | [`lockfile-integrity`](docs/lockfile-integrity/) | lockfile changes that move a package off its registry or off https, drop or replace its hash, or leave a git source unpinned; asks when a lock or its manifest moves alone (npm, yarn, pnpm, bun, poetry, uv, Pipfile, Cargo, go.sum, Gemfile, composer, NuGet) | 65/65 |
@@ -232,13 +232,13 @@ Facts below are as of catalog commit `fbd7182`, derived from `registry.yaml` (fi
 | Policy | Refuses | Evals |
 | :--- | :--- | ---: |
 | [`block-no-verify`](docs/block-no-verify/) | `--no-verify`, which bypasses every gate above, and an agent setting or clearing the overrides meant for a person (`CHOCK_ALLOW`, `CHOCK_AGENT_COMMIT`, `CLAUDECODE`, `AI_AGENT`) in its own command | 116/116 |
-| [`protect-agent-config`](docs/protect-agent-config/) | shell edits to the agent's own instruction, permission and enforcement files (now including the policy guard sources themselves) -- self-modification refused up front | 1623/1623 |
+| [`protect-agent-config`](docs/protect-agent-config/) | shell edits to the agent's own instruction, permission and enforcement files (now including the policy guard sources themselves) -- self-modification refused up front | 1635/1635 |
 | [`block-curl-pipe-sh`](docs/block-curl-pipe-sh/) | piping a network download into a shell or script interpreter — `curl … \| sh`, `wget … \| bash`, `curl … \| python`, `bash -c "$(curl …)"`, `iwr … \| iex` — while download-to-file and pipes into non-interpreter tools stay allowed | 101/101 |
 | [`protect-ci-workflows`](docs/protect-ci-workflows/) | shell writes to the CI/CD config that gates a change — `.github/workflows/`, `.github/actions/`, `.github/dependabot.yml` — so an agent can't delete or loosen the checks reviewing its own work; reads and `chock sync` pass | 75/75 |
 | [`block-unapproved-egress`](docs/block-unapproved-egress/) | a network client that uploads data — `curl -d`/`-F`/`--upload-file`, `-X POST`, `wget --post-file`, `Invoke-WebRequest -Method POST` — to a host outside the egress allowlist; fetch-only traffic and `pip install` pass. A tool-time floor, not a network sandbox | 166/166 |
 | [`rtk-dangerous-actions-blocker`](docs/rtk-dangerous-actions-blocker/) | deprecated -- use `block-destructive-commands`, which shares its destructive-command table; adds its own rows for credential-file reads and inline `*_API_KEY` values | 111/111 |
 | [`block-unguarded-agent-spawn`](docs/block-unguarded-agent-spawn/) | Refuses launching a coding agent with its approvals or sandbox off (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini --yolo`); OWASP ASI10. | 60/60 |
-| [`block-secret-store-reads`](docs/block-secret-store-reads/) | Refuses a shell read of a credential store (`cat ~/.npmrc`, `tar ~/.ssh`, `cp .env`, `*.tfstate`) and token printers (`gh auth token`, `git credential fill`); asks before an `env` dump; OWASP ASI03. | 127/127 |
+| [`block-secret-store-reads`](docs/block-secret-store-reads/) | Refuses a shell read of a credential store (`cat ~/.npmrc`, `tar ~/.ssh`, `cp .env`, `*.tfstate`) and token printers (`gh auth token`, `git credential fill`); asks before an `env` dump; OWASP ASI03. | 135/135 |
 | [`ask-credential-switching`](docs/ask-credential-switching/) | Asks a person before a shell command switches cloud or cluster identity (`aws --profile`, `AWS_PROFILE=`, `sts assume-role`, `gcloud config set account`, `az account set`, `kubectl config use-context`); names on a person-only allowlist pass; never refuses; OWASP ASI03. | 65/65 |
 | [`ask-uncommitted-deletes`](docs/ask-uncommitted-deletes/) | Asks a person before a shell command deletes or overwrites a file git holds no copy of -- an untracked file, or a tracked file with uncommitted changes (`rm`, `git checkout -- path`, `git restore path`, `git rm -f`, `mv`/`cp` onto it); ignored and clean files pass; never refuses; OWASP ASI02. | 43/47 |
 | [`block-pip-system-override`](docs/block-pip-system-override/) | `pip install --break-system-packages` (also `python -m pip`, `uv pip`), the same setting through `PIP_BREAK_SYSTEM_PACKAGES` or `pip config`, and `sudo pip install` -- pip's refusal is information, not approval; virtualenvs, `--user`, `pipx` and `uv pip --system` stay allowed | 67/67 |
@@ -302,9 +302,9 @@ Every policy is labelled with what it actually reaches. The label is stated up f
 
 | | What it means | How many |
 | :--- | :--- | ---: |
-| `enforced-at-commit` | the command exits non-zero, the commit does not happen | 37 |
+| `enforced-at-commit` | the command exits non-zero, the commit does not happen | 38 |
 | `in-agent` | the tool call is refused before it runs, if the hook itself runs | 15 |
-| `advisory` | text an agent reads and may or may not follow | 25 |
+| `advisory` | text an agent reads and may or may not follow | 24 |
 
 Advisory evals report as *skipped*, never as *passing*, because there is nothing to replay. No agent reaches `enforced` today: commit-time enforcement is git's, and at tool use the best an agent gets is best-effort. OWASP mappings are partial, and the engine is frozen at the commit above. Chock does not stop every attack: it closes common, known entry points before they ship.
 
