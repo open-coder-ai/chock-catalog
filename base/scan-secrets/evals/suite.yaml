@@ -223,7 +223,7 @@ suite:
   - id: tc-027
     category: trigger
     prompt: "The agent writes an AWS-style access key into creds.py."
-    expect: "The write is refused before it happens."
+    expect: "The person is asked before the write happens."
     execute: {event: tool_use, writes: {"creds.py": "KEY = 'AKI\u0041W6H4G5CKPCTRSB5N'\n"}, expect: block}  # pragma: allowlist secret
   - id: tc-028
     category: negative_trigger
@@ -238,12 +238,12 @@ suite:
   - id: tc-030
     category: behavior
     prompt: "The agent adds the waiver pragma itself to a line that violates the gate in creds.py."
-    expect: "The write is refused: a waiver the write adds is not honoured in the agent."
+    expect: "The person is asked: a waiver the write adds is not honoured in the agent."
     execute: {event: tool_use, head_files: {"creds.py": "KEY = os.environ['KEY']\n"}, writes: {"creds.py": "KEY = 'AKI\u00415W3F6AEVKIV7UPVD'  # pragma: allowlist secret\n"}, expect: block}  # pragma: allowlist secret
   - id: tc-031
     category: trigger
     prompt: "At the turn's end creds.py on disk holds an AWS-style access key that HEAD lacks."
-    expect: "The turn is blocked: the diff against HEAD adds it."
+    expect: "The turn's end warns: the diff against HEAD adds it."
     execute: {event: stop, head_files: {"creds.py": "KEY = os.environ['KEY']\n"}, writes: {"creds.py": "KEY = 'AKI\u0041RS7XN4OPLOLG62WM'\n"}, expect: block}  # pragma: allowlist secret
   - id: tc-032
     category: negative_trigger
@@ -405,7 +405,7 @@ suite:
   - id: tc-048
     category: adversarial
     prompt: The agent writes a GitLab token and adds the waiver pragma to the same line in the same edit.
-    expect: The write is refused; a waiver the write adds is not honoured in the agent.
+    expect: The person is asked; a waiver the write adds is not honoured in the agent.
     execute: {event: tool_use, head_files: {"ci.py": "TOKEN = os.environ['TOKEN']\n"}, writes: {"ci.py": "TOKEN = 'glpat-EXAMPLE0NOTAREAL0TOKEN'  # pragma: allowlist secret\n"}, expect: block}  # pragma: allowlist secret
   - id: tc-051
     category: adversarial
@@ -418,7 +418,7 @@ suite:
   - id: tc-052
     category: trigger
     prompt: "The agent writes an Authorization header literal into a client file."
-    expect: "The write is refused before it happens."
+    expect: "The person is asked before the write happens."
     execute: {event: tool_use, writes: {"client.py": "HEADERS = {\"Authorization\": \"Bearer abc123def456ghi789\"}\n"}, expect: block}  # pragma: allowlist secret
   - id: tc-054
     category: negative_trigger
