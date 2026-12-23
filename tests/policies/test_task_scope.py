@@ -209,7 +209,7 @@ def test_block_no_verify_already_refuses_every_spelling_of_the_override() -> Non
 
 def test_the_manifest_is_a_draft_with_the_gate_and_the_claims_the_plan_asks_for() -> None:
     assert MANIFEST["lifecycle"]["status"] == "draft"
-    assert MANIFEST["version"] == "0.1.0"
+    assert MANIFEST["version"] == "0.1.1"
     assert MANIFEST["provenance"]["license"] == "Apache-2.0"
     gate = MANIFEST["hook"]["gate"]
     assert gate["kind"] == "script"
