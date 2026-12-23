@@ -1,9 +1,10 @@
-"""GitHub social preview card: name, one line, one true number. Light theme only."""
+"""GitHub social preview card: name, one line, one true number. One dark picture."""
 
 from pathlib import Path
 
 import palette as p
 from make_enforcement import read_counts
+from sky import sky
 
 W, H = 1280, 640
 HERE = Path(__file__).resolve().parent
@@ -12,7 +13,7 @@ DEST_PNG = HERE / "social-card.png"
 
 
 def render():
-    t = p.theme("light")
+    t = p.theme("dark")
     counts = read_counts()
     total = sum(n for n, _, _ in counts)
     enforced = counts[0][0]
@@ -25,24 +26,25 @@ def render():
         f"chock-catalog: the policy catalog for chock. {enforced} of {total} policies are "
         "enforced at commit, not just advised.",
     )
-    svg += p.text(96, 280, "chock-catalog", t["text"], 76, p.MONO, "700")
+    svg += sky(W, H)
+    svg += p.text(96, 230, "chock-catalog", t["text"], 88, p.MONO, "700")
     svg += p.text(
         96,
-        336,
+        296,
         "policies for coding agents, labelled by what actually enforces them",
-        t["secondary"],
-        26,
+        p.SOFT,
+        32,
     )
-    svg += p.box(96, 392, 4, 92, t["enforcement"][2], rx=0)
+    svg += p.box(96, 350, 4, 92, t["gold"], rx=0)
     svg += p.text(
         128,
-        436,
+        394,
         f"{enforced} of {total} enforced at commit",
-        t["text"],
+        t["gold"],
         40,
         weight="700",
     )
-    svg += p.text(128, 470, "not just advised", t["secondary"], 22)
+    svg += p.text(128, 434, "not just advised", t["secondary"], 24)
     return svg + p.close_svg()
 
 
