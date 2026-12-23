@@ -226,6 +226,7 @@ Facts below are as of catalog commit `fbd7182`, derived from `registry.yaml` (fi
 | [`package-lifecycle-scripts`](docs/package-lifecycle-scripts/) | Blocks fetch-and-run hooks and asks about other new ones when a change adds code that runs at install or build time -- npm `install`/`prepare` scripts, `setup.py` cmdclass, `.pth` imports, `build.rs`, `go:generate`, gemspec, Composer, Maven and Gradle exec -- on an agent's file writes and at turn end; judges file text, not what a hook runs; friction not a boundary | 28/28 |
 | [`scan-secret-files`](docs/scan-secret-files/) | Blocks files that are secrets by name or content -- private keys and key stores, service-account and OAuth JSON, kubeconfig users, AWS, npm, PyPI, netrc and registry credentials, `tfstate`, non-template `.env`, browser stores -- on an agent's file writes and at turn end; encrypted keys, notebook outputs and test, fixture, example, doc, lock and eval paths ask; friction not a boundary, misses unlisted names and split or encoded values | 33/33 |
 | [`scan-secrets-entropy`](docs/scan-secrets-entropy/) | **Asks** a person before a write adds secrets `scan-secrets` misses -- high-entropy values by secret-like keys, GitHub and npm tokens with valid checksums, Stripe test keys, Slack and AWS key-id shapes, Luhn-valid cards -- on an agent's file writes and at turn end; entropy is a heuristic so it asks rather than blocks; friction not a boundary, misses split, over-150-character or code-shaped values | 27/27 |
+| [`agent-devenv-autoexec`](docs/agent-devenv-autoexec/) | files that make a developer tool run code with nobody pressing run: **asks** about added agent hooks, credential helpers, folder-open tasks, dev container commands and git hooks; blocks download-and-run, encoded commands, another agent folder's script, auto-approval, trust off, redirecting env and git exec keys | 64/64 |
 
 **Enforced before the tool runs** — guard scripts consulted before the agent executes a command. `chock sync` wires these natively on the agents with an in-agent surface, Claude Code, Cursor, Codex, Copilot CLI and VS Code among them; Codex additionally requires a per-hook trust review before its hooks run. Best-effort: a guard fails open if the hook itself does not run.
 
@@ -260,7 +261,6 @@ Facts below are as of catalog commit `fbd7182`, derived from `registry.yaml` (fi
 [`injection-defense`](docs/injection-defense/) ·
 [`memory-discipline`](docs/memory-discipline/) ·
 [`review-like-a-red-team`](docs/review-like-a-red-team/) ·
-[`agent-devenv-autoexec`](docs/agent-devenv-autoexec/) ·
 [`scan-hidden-content`](docs/scan-hidden-content/) ·
 [`opaque-blob-guard`](docs/opaque-blob-guard/) ·
 [`block-fetch-exec-in-files`](docs/block-fetch-exec-in-files/)
@@ -285,7 +285,7 @@ The mapping is **partial everywhere**. As of catalog commit `9a64623`, from each
 | ASI02 Tool misuse | `owasp-asi02-tool-misuse` | `agentic-code-security`, `block-destructive-commands` | `block-curl-pipe-sh`, `block-unapproved-egress`, `protect-ci-workflows`, `rtk-dangerous-actions-blocker` | none |
 | ASI03 Identity and privilege abuse | `owasp-asi03-identity-privilege-abuse` | `agent-permissions-scan`, `agentic-code-security`, `block-wildcard-agent-permissions`, `block-wildcard-iam`, `iam-policy-scan` | `block-persistence-shapes`, `block-secret-store-reads`, `protect-agent-config` | none |
 | ASI04 Agentic supply chain | `owasp-asi04-agentic-supply-chain` | `agentic-code-security`, `block-unpinned-agent-components`, `dockerfile-compose-security`, `lockfile-integrity`, `package-lifecycle-scripts`, `pin-github-actions`, `registry-config`, `verify-dependency-exists`, `verify-mcp-allowlist` | none | `block-fetch-exec-in-files`, `opaque-blob-guard` |
-| ASI05 Unexpected code execution | `owasp-asi05-unexpected-code-execution` | `agentic-code-security`, `block-unsafe-code-execution`, `dockerfile-compose-security`, `hardening-flags` | none | `agent-devenv-autoexec`, `code-safety` |
+| ASI05 Unexpected code execution | `owasp-asi05-unexpected-code-execution` | `agent-devenv-autoexec`, `agentic-code-security`, `block-unsafe-code-execution`, `dockerfile-compose-security`, `hardening-flags` | none | `code-safety` |
 | ASI06 Memory and context poisoning | `owasp-asi06-memory-context-poisoning` | `guard-memory-writes` (warns only) | none | none |
 | ASI07 Insecure inter-agent communication | `owasp-asi07-insecure-inter-agent-communication` | `agentic-code-security` | none | none |
 | ASI08 Cascading failures | `owasp-asi08-cascading-failures` | none | none | none |
