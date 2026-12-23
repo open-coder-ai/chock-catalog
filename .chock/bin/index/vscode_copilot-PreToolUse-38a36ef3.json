@@ -284,7 +284,7 @@
         ".chock/compiled/scan-secrets/agent-hooks/gate.json"
       ],
       "files": {
-        ".agents/policies/scan-secrets/evals/suite.yaml": "3a1e257ae203d9a74f07cf2b8cdc58443a315278e2d8fedeea1208c51ffa98a5",
+        ".agents/policies/scan-secrets/evals/suite.yaml": "730b8c7ac546d31ce9121d300e9d5b2e4143c321ce67dd201d05445d9b5baaa8",
         ".agents/policies/scan-secrets/manifest.yaml": "4c2e1153a479df12c208dfac18d4839463b948f6bc37d7d5379db974e23046a3",
         ".agents/policies/scan-secrets/plugin.json": "8491cb39e5c10c952b5a377533fe855179b102d8b4a292be988d9b1e19164e65",
         ".agents/policies/scan-secrets/skills/scan-secrets/SKILL.md": "0fab7aa3c9377f0041d72a8f8f46018137871f696531ae56e91ef19583fa68cb",

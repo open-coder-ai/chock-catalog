@@ -150,7 +150,7 @@
       "id": "scan-secrets",
       "version": "0.0.1",
       "managed": false,
-      "sha256": "bfa9859fe4de71a36685476d95b9c78e16df371cf7cc591e67608accc6c9eb06",
+      "sha256": "0cfb0893d2587da7ca254d089f3f042e5a5420664b155043f423e8cd36211211",
       "source": "local",
       "artifacts_sha256": "de40ac5f283a7cb8b371e47bc19e0a7a3e77d5d12373e11f88bd190db71bd614"
     },
