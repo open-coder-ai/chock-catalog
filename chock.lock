@@ -150,9 +150,9 @@
       "id": "scan-secrets",
       "version": "0.0.1",
       "managed": false,
-      "sha256": "b1fe6c00141729f7e8d05abac2f27fcf6a3c6e651f5f48ec2ab175175d32970c",
+      "sha256": "bfa9859fe4de71a36685476d95b9c78e16df371cf7cc591e67608accc6c9eb06",
       "source": "local",
-      "artifacts_sha256": "b701a377a3036c0d666784470122495c24fa04f913a361d2bd4938860fb14cbf"
+      "artifacts_sha256": "de40ac5f283a7cb8b371e47bc19e0a7a3e77d5d12373e11f88bd190db71bd614"
     },
     {
       "id": "token-efficiency",
