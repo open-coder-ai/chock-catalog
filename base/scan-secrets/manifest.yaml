@@ -2,7 +2,7 @@ id: scan-secrets
 name: "Scan Secrets"
 version: "0.1.8"
 description: >
-  Asks a person about credentials: vendor tokens (AWS, GitHub, Slack, OpenAI, Groq, ...), JWTs,
+  Asks a person while they work, fails the check on GitHub: vendor tokens (AWS, GitHub, Slack, OpenAI), JWTs,
   private-key blocks, named key/token/secret/password values, URI and Authorization literals, Azure
   keys, CLI password flags, npm/netrc/docker/kube/WordPress lines; files by name (.env*, .key, key
   stores, SSH keys, tfstate, browser stores). Allows AWS's example keys, a command password beside a
@@ -11,8 +11,8 @@ description: >
   a harmless .env (asked), ALL_CAPS or stock-word credential-file values, fc/xai keys in a path,
   split or encoded values, unlisted names, spaces in quotes, headerless .pem, references,
   placeholders, expressions. Nobody to answer: a client without ask denies, a person's commit is
-  refused until they run the command named, CI and turn end warn. Runs: commit, agent write, turn
-  end. Pragma same line; agent: only if in HEAD; MCP gateway: never.
+  refused until they run the command named, turn end warns, CI fails. Runs: commit, agent write,
+  turn end, CI. Pragma same line; agent: only if in HEAD; MCP gateway: never.
 artifact: hook
 enforcement: block
 mandatory: true
@@ -26,10 +26,11 @@ hook:
     kind: content_regex
     "on": [commit, tool_use]
     action: ask
+    at_ci: block
     message: >
       The files listed hold a value shaped like a credential, or are files that usually hold one. It may be made up:
-      if it is not a real secret, say yes. If it is real, remove it and change (rotate) it. For a stand-in value,
-      write ${SECRET_VALUE}; a file that is asked about by its name stays asked about.
+      if it is not a real secret, say yes; the check on GitHub still fails on it. If it is real, remove it and change
+      (rotate) it. For a stand-in value, write ${SECRET_VALUE}; a file asked about by its name stays asked about.
       '# pragma: allowlist secret' on the same line marks a documented test fixture; in the agent (tool use, the turn's end) it counts only when that exact line is already committed in HEAD, so an agent asks a person rather than writing the pragma itself.
     params:
       scan: added_lines
@@ -220,7 +221,8 @@ changelog:
 - version: 0.1.8
   date: '2026-12-22'
   changes:
-  - "The gate asks a person instead of blocking (owner decision, 2026-12-22): hook.gate.action block -> ask, for patterns and file names alike; the patterns do not change. Where nobody can answer, a client without an ask denies, a person's commit is refused until they run the command the message names, and CI and the turn's end warn."
+  - "The gate asks a person instead of blocking (owner decision, 2026-12-22): hook.gate.action block -> ask, for patterns and file names alike; the patterns do not change. Where nobody can answer, a client without an ask denies, a person's commit is refused until they run the command the message names, and the turn's end warns."
+  - "at_ci: block (engine fbe34b0, D-15): people are asked while they work, and the check on GitHub fails on a finding. No pattern change."
   - "Adds vendor token shapes (Groq, xAI, Tavily, Replicate, Resend, Supabase, Stripe webhook, LangSmith, Tailscale, NVIDIA, Firecrawl, Bedrock, Telegram, Discord webhook, Slack xoxc and xoxo, AWS ABIA and ACCA); npm, netrc, docker, kubeconfig, WordPress, PuTTY and OpenVPN lines; and names of key stores, SSH keys, Terraform state and browser stores (spared under test, mock, sample, demo and doc folders). A file named exactly sort.key is allowed. Stand-in values and bodies of one repeated character are not secrets. These are the certain parts of scan-secret-files and scan-secrets-entropy a pattern or a path can express; both stay installed and unchanged. Not taken in: judging a .env by its content, asking instead of refusing, short passwords, XML elements, checksums and card numbers, entropy, JSON and kubeconfig structure. Tests: test_scan_secrets_fix3.py, test_scan_secrets_precision.py."
 - version: 0.1.7
   date: '2026-11-26'
