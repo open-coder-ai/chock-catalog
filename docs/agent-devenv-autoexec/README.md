@@ -59,7 +59,7 @@ cd <your-repo> && chock sync --repo .
 
 ## Customising it
 
-It ships at action warn (observe): it reports and never refuses. Measure what it reports with `chock check --history`, then move `hook.gate.action` to block. A reviewed line in a file that has comments may carry `chock: allow <rule-id>`, added by a person.
+It ships at action block. It blocks an added command that downloads and runs code, is encoded or runs another agent folder's script, and added auto-approval, trust switched off, redirecting env and git exec keys. It asks a person about other commands a tool runs by itself, `.envrc`, husky and over-long input. A person lets a reviewed line through in their own commit: in a file that has comments, with `chock: allow <rule-id>`; in a JSON file, with a top-level `chock:allow` key naming the rule and the key the message prints, which covers an ask, never a block, and counts once it is in the base. In the agent a waiver counts only when already committed, so the agent asks the person.
 
 Once copied, the policy is **yours**. `recompile` reads your copy as the source, so an edit reaches the compiled artifact and changes what actually happens. Nothing upstream overwrites it; re-copying from this repo is an explicit act.
 
