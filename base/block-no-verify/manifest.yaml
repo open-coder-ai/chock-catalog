@@ -1,6 +1,6 @@
 id: block-no-verify
 name: "Block Skipping Git Hooks"
-version: "0.5.5"
+version: "0.5.6"
 description: >
   Friction, not a security boundary: refuses agent commands that skip git hooks. --no-verify on
   commit/push/merge/am/rebase/pull/cherry-pick/revert, -n on commit/am; core.hooksPath set by -c,
@@ -139,3 +139,7 @@ changelog:
   date: '2026-11-09'
   changes:
   - "Changelog order only (IR-F46): entries had been added at the top of a list that ran oldest-first, so it rose and fell by version; they now run oldest-first throughout. No entry's text or version, and no rule, guard or eval, changed. Patch bump because the manifest is part of the published pack hash."
+- version: 0.5.6
+  date: '2026-12-23'
+  changes:
+  - "A --git-dir, GIT_DIR or GIT_COMMON_DIR naming this repository is recognised from any folder of it (tests in test_guard_folders.py): repositories are compared, not folder spellings, so a subfolder, a linked worktree, or a repository nested in a chock project no longer asks about the project's own git directory. Still asked: a path with a variable or pattern, and a relative one on a line that also changes folder."

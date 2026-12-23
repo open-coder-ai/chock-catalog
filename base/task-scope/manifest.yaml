@@ -1,6 +1,6 @@
 id: task-scope
 name: "Keep an Agent Inside Its Task"
-version: "0.1.0"
+version: "0.1.1"
 description: >
   Keeps an agent inside the task. A person commits .chock/task-scope, one glob per line, read from HEAD only. No
   file means no task and all is allowed. A shell guard (best effort) and an Edit/Write gate refuse a write,
@@ -51,3 +51,7 @@ changelog:
   date: '2026-12-02'
   changes:
   - "Initial draft, from the owner's my-task-scope design (release 1.4.0, item 1). A person commits .chock/task-scope and the policy keeps an agent inside it. The gate checks what the agent writes. At the turn's end it compares the working tree with HEAD (untracked files and deletions included). It refuses every time, with no counter. At commit it asks. A matcher of its own replaces fnmatch, whose * crosses /."
+- version: 0.1.1
+  date: '2026-12-23'
+  changes:
+  - "The shell guard follows cd, pushd, popd, subshells and git -C before it resolves a path (tests in test_guard_folders.py), so it judges the same from the root, a subfolder or a nested repository; a nested repository is also held to the scope of the repository around it. Where the line leaves it open whether or where the shell moved, the folder before still counts too. Still missed or over-refused: env -C, make -C, a folder named by a variable, and a cd inside bash -c, a pipeline or a condition."

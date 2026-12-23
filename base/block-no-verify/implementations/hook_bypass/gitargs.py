@@ -5,6 +5,7 @@ import re
 from itertools import pairwise
 
 from .flags import HOOK_SUBS
+from .repo import same_repository
 
 HOOKS_KEY = "core.hookspath"
 LAUNCHER_KEY = (
@@ -95,21 +96,22 @@ def config_refusals(sub: str, rest: list[str], pairs: list[tuple[str, str]]) -> 
     return reasons
 
 
-def this_repo(path: str) -> bool:
-    path = path.rstrip("/")
-    return path in THIS_REPO or path == os.path.join(os.getcwd(), ".git")
+def this_repo(path: str, base: list[str], env: dict[str, str]) -> bool:
+    return path.rstrip("/") in THIS_REPO or same_repository(path, base, env)
 
 
 def git_dirs(args: list[str], env: dict[str, str]) -> list[str]:
     """Repository paths a git command is pointed at by --git-dir or GIT_DIR/GIT_COMMON_DIR, other than this one's."""
-    found, i = [env[name] for name in OTHER_REPO_ENV if name in env], 0
+    found, base, i = [env[name] for name in OTHER_REPO_ENV if name in env], [], 0
     while i < len(args) and args[i].startswith("-"):
         if args[i] == "--git-dir" and i + 1 < len(args):
             found.append(args[i + 1])
         elif args[i].startswith("--git-dir="):
             found.append(args[i].split("=", 1)[1])
+        elif args[i] == "-C" and i + 1 < len(args):
+            base.append(args[i + 1])
         i += 2 if args[i] in GIT_VALUE else 1
-    return [path for path in found if not this_repo(path)]
+    return [path for path in found if not this_repo(path, base, env)]
 
 
 def submodule_scripts(sub: str, rest: list[str]) -> list[str]:
@@ -155,7 +157,7 @@ def asks_for(sub: str, rest: list[str], args: list[str], env: dict[str, str], pa
 
 def env_asks(env: dict[str, str]) -> str:
     """Why variables left set for later git commands need a person: another repository or another config file."""
-    if others := [name for name in OTHER_REPO_ENV if name in env and not this_repo(env[name])]:
+    if others := [name for name in OTHER_REPO_ENV if name in env and not this_repo(env[name], [], env)]:
         return (
             f"{others[0]} left set points later git commands at another repository's hooks; a person must confirm it."
         )

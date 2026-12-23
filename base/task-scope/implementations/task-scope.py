@@ -5,7 +5,9 @@
 # Best-effort shell guard for task-scope: refuse a shell command that writes, deletes or moves a path outside the scope.
 # The turn's-end gate is the backstop for every shell form this does not read (see task-scope-gate.py).
 
+import itertools
 import os
+import posixpath
 import re
 import shlex
 import subprocess
@@ -15,7 +17,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import taskscope as ts
-from chock_shellparse import Cmd, commands, git_parts
+from chock_shellparse import Cmd, git_parts
+from folders import walk
 
 UNREAD = re.compile(r"[$`*?\[{~]")  # a path the shell expands: the guard cannot name the file
 SED_SCRIPT_FLAGS = ("-e", "-f", "--expression", "--file")
@@ -105,30 +108,62 @@ def top_and_prefix() -> tuple[Path, str]:
     return Path(rows[0]), rows[1] if len(rows) > 1 else ""
 
 
+def judges(root: Path) -> list[tuple[Path, ts.Scope]]:
+    """The scopes that bind work started in `root`: its own, and that of each repository it is nested in."""
+    tops = [root, *(up for up in root.parents if (up / ".git").exists() and common_dir(up) != common_dir(root))]
+    return [(top, scope) for top in tops if (scope := ts.read_scope(top)) is not None]
+
+
+def common_dir(top: Path) -> str:
+    """What a repository and its linked worktrees share."""
+    found = subprocess.run(
+        ["git", "rev-parse", "--git-common-dir"],  # noqa: S607
+        cwd=top,
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    return os.path.realpath(os.path.join(top, found.stdout.strip()))
+
+
+def judged(top: Path, scope: ts.Scope, full: str, *, removes: bool, start: Path) -> str | None:
+    """Why the absolute path `full`, inside `top`, is outside that repository's scope; None when it is not."""
+    path = ts.relative(top, full)
+    if not path:
+        return ". (the repository root)"
+    reverted = removes and untracked(top, path)
+    if reverted and top != start and (inner := ts.relative(start, full)):
+        reverted = ts.head_blob(start, inner) is None
+    if ts.is_scope_file(path) or reverted:
+        return None  # the scope file is the other guards' to protect; removing a new file is a revert
+    probe = f"{path}/x" if (top / path).is_dir() else path
+    found = ts.judge(top, scope, [probe])
+    return found[0].replace(probe, path, 1) if found else None
+
+
 def check(raw: str) -> str | None:
     root, prefix = top_and_prefix()
-    scope = ts.read_scope(root)
-    if scope is None:
+    bound = judges(root)
+    if not bound:
         return None
-    outside: list[str] = []
-    for cmd in commands(raw):
+    start = (root / prefix).as_posix()
+    outermost = bound[-1][0]
+    outside: dict[str, ts.Scope] = {}
+    for cmd, folders in walk(raw, start):
         removes = cmd.name in ("rm", "unlink") or (cmd.name == "git" and git_parts(cmd.args)[0] == "rm")
-        for given in targets(cmd):
+        for given, folder in itertools.product(targets(cmd), folders):
             if not given or UNREAD.search(given):
                 continue
-            if ts.outside_repo(root, given):
-                continue  # outside the repository: not a change to it
-            path = ts.relative(root, given) if ts.is_absolute(given) else ts.normalise(prefix + given)
-            if path is None or not path:
-                outside.append(f"{given} (leaves the repository)" if path is None else given)
-                continue
-            if ts.is_scope_file(path) or (removes and untracked(root, path)):
-                continue  # the scope file is the other guards' to protect; removing a new file is a revert
-            probe = f"{path}/x" if (root / path).is_dir() else path
-            found = ts.judge(root, scope, [probe])
-            if found:
-                outside.append(found[0].replace(probe, path, 1))
-    return ts.refusal(scope, sorted(set(outside))) if outside else None
+            absolute = ts.is_absolute(given)
+            full = posixpath.normpath((given if absolute else f"{folder}/{given}").replace("\\", "/"))
+            inside = [(top, scope) for top, scope in bound if ts.relative(top, full) is not None]
+            if not inside and not absolute and ts.relative(outermost, folder) is not None:
+                outside[f"{given} (leaves the repository)"] = bound[0][1]
+            for top, scope in inside:  # outside every repository: not a change to one
+                if why := judged(top, scope, full, removes=removes, start=root):
+                    outside[why] = scope
+    return ts.refusal(next(iter(outside.values())), sorted(outside)) if outside else None
 
 
 def run(argv: list[str]) -> int:

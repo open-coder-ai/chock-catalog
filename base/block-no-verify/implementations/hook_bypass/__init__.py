@@ -24,12 +24,14 @@ from .managers import (
     uninstalls,
     without_bodies,
 )
+from .repo import MOVED
 
 __all__ = [
     "DECLARERS",
     "END",
     "HOOKS_KEY",
     "HOOK_SUBS",
+    "MOVED",
     "PS_PATH",
     "PS_SETTERS",
     "SHELLS",
