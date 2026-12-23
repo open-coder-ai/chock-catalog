@@ -1750,7 +1750,7 @@ policies:
     and a message that never passes through git commit is not read.'
 - id: task-scope
   path: base/task-scope
-  version: 0.1.0
+  version: 0.1.1
   artifact: rule
   enforcement: advise
   status: draft

@@ -2,18 +2,22 @@
 
 import pathlib
 import re
+import sys
 
 import cairosvg
 
 ASSETS = pathlib.Path(__file__).resolve().parent
 
+sys.path.insert(0, str(ASSETS.parent / "figures"))
+
+import palette as p  # noqa: E402  (needs the path above)
+
+# The mark keeps its own colours: the logo is not part of the page theme.
 NAVY = "#0D1626"
-PANEL = "#111E33"
 GOLD = "#D9B45C"
-DIM = "#8A7340"
-COOL = "#9FB0C4"
-FAINT = "#5A6B80"
-WHITE = "#E8EEF6"
+# Everything else on the card is the shared figure palette.
+GROUND, PANEL, LINE = p.GROUND, p.PANEL, p.LINE
+ACCENT, WHITE, SOFT, QUIET = p.GOLD, p.INK, p.SOFT, p.QUIET
 FONT = "Geist Mono"
 W, H = 1280, 640
 LOGO_SIZE = 512
@@ -62,19 +66,14 @@ def logo_svg(art, alt, size=LOGO_SIZE):
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" role="img"\n'
         f'     aria-label="{esc(alt)}">\n'
-        f'  <rect width="{size}" height="{size}" rx="{size * 0.203:.0f}" fill="{NAVY}"/>\n  '
-        + art
-        + "\n</svg>"
+        f'  <rect width="{size}" height="{size}" rx="{size * 0.203:.0f}" fill="{NAVY}"/>\n  ' + art + "\n</svg>"
     )
 
 
 def column(x, y, w, h, groups):
     """A bordered panel of labelled lists. Counts are len() of the list beside them."""
     parts = [
-        (
-            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{PANEL}" '
-            f'stroke="{GOLD}" stroke-opacity="0.16" stroke-width="1"/>'
-        )
+        (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{PANEL}" stroke="{LINE}" stroke-width="1"/>')
     ]
     pad = 17
     cy = y + 29
@@ -84,34 +83,22 @@ def column(x, y, w, h, groups):
         shown = rows[: MAX_ROWS - 1] if total > MAX_ROWS else rows
         if index:
             cy += 20
-        parts.append(
-            f'<circle cx="{x + pad + 3}" cy="{cy - 4}" r="2.6" fill="{GOLD}" fill-opacity="0.9"/>'
-        )
-        parts.append(text(x + pad + 13, cy, 11, GOLD, label, weight=700, tracking=2.3))
-        parts.append(
-            text(x + w - pad, cy, 14, GOLD, str(total), weight=700, anchor="end")
-        )
+        parts.append(f'<circle cx="{x + pad + 3}" cy="{cy - 4}" r="2.6" fill="{ACCENT}" fill-opacity="0.9"/>')
+        parts.append(text(x + pad + 13, cy, 11, ACCENT, label, weight=700, tracking=2.3))
+        parts.append(text(x + w - pad, cy, 14, ACCENT, str(total), weight=700, anchor="end"))
         cy += 11
         parts.append(
-            f'<line x1="{x + pad}" y1="{cy}" x2="{x + w - pad}" y2="{cy}" stroke="{GOLD}" '
-            f'stroke-opacity="0.14" stroke-width="1" stroke-dasharray="2 3"/>'
+            f'<line x1="{x + pad}" y1="{cy}" x2="{x + w - pad}" y2="{cy}" stroke="{LINE}" '
+            f' stroke-width="1" stroke-dasharray="2 3"/>'
         )
         cy += 21
         for i, row in enumerate(shown):
-            assert len(row) <= limit, (
-                f"row {row!r} ({len(row)}) overflows a {w}px column (max {limit})"
-            )
-            parts.append(
-                f'<circle cx="{x + pad + 3}" cy="{cy - 4}" r="1.7" fill="{COOL}" fill-opacity="0.5"/>'
-            )
-            parts.append(
-                text(x + pad + 13, cy, ROW_SIZE, WHITE if i == 0 else COOL, row)
-            )
+            assert len(row) <= limit, f"row {row!r} ({len(row)}) overflows a {w}px column (max {limit})"
+            parts.append(f'<circle cx="{x + pad + 3}" cy="{cy - 4}" r="1.7" fill="{QUIET}"/>')
+            parts.append(text(x + pad + 13, cy, ROW_SIZE, WHITE if i == 0 else SOFT, row))
             cy += 26
         if total > len(shown):
-            parts.append(
-                text(x + pad + 13, cy - 4, 11.5, FAINT, f"+ {total - len(shown)} more")
-            )
+            parts.append(text(x + pad + 13, cy - 4, 11.5, QUIET, f"+ {total - len(shown)} more"))
             cy += 22
     return "\n  ".join(parts)
 
@@ -142,56 +129,49 @@ def card(
     cx = [506 + i * (cw + gap) for i in range(n)]
     cy, ch = 118, 378
     body = [
-        f'<rect width="{W}" height="{H}" fill="{NAVY}"/>',
+        f'<rect width="{W}" height="{H}" fill="{GROUND}"/>',
         badge(64, 58, 38, badge_art),
-        text(90, 64, 19, GOLD, name, weight=700, tracking=-0.4),
-        text(int(90 + len(name) * 12.2), 64, 12, FAINT, repo),
-        f'<rect x="1042" y="44" width="190" height="27" rx="13" fill="{PANEL}" stroke="{GOLD}" stroke-opacity="0.22"/>',
-        f'<circle cx="1062" cy="57.5" r="3.2" fill="{GOLD}"/>',
-        text(1074, 62, 11, GOLD, pill, tracking=0.2),
-        f'<line x1="48" y1="92" x2="1232" y2="92" stroke="{GOLD}" stroke-opacity="0.13" stroke-width="1"/>',
-        text(48, 140, 10.5, DIM, eyebrow, tracking=3.4),
+        text(90, 64, 19, ACCENT, name, weight=700, tracking=-0.4),
+        text(int(90 + len(name) * 12.2), 64, 12, QUIET, repo),
+        f'<rect x="1014" y="44" width="218" height="27" rx="13" fill="{PANEL}" stroke="{LINE}"/>',
+        f'<circle cx="1034" cy="57.5" r="3.2" fill="{ACCENT}"/>',
+        text(1046, 62, 11, ACCENT, pill, tracking=0.2),
+        f'<line x1="48" y1="92" x2="1232" y2="92" stroke="{LINE}" stroke-width="1"/>',
+        text(48, 140, 10.5, ACCENT, eyebrow, tracking=3.4),
         text(48, 190, 33, WHITE, head1, weight=700, tracking=-1.2),
-        text(48, 230, 33, GOLD, head2, weight=700, tracking=-1.2),
+        text(48, 230, 33, ACCENT, head2, weight=700, tracking=-1.2),
     ]
     yy = 276
     for line in blurb:
-        body.append(text(48, yy, 13, COOL, line))
+        body.append(text(48, yy, 13, SOFT, line))
         yy += 22
-    body.append(text(48, 372, 10.5, DIM, api_label, tracking=3.4))
+    body.append(text(48, 372, 10.5, ACCENT, api_label, tracking=3.4))
     body.append(
-        f'<rect x="48" y="386" width="410" height="{26 + 24 * len(api_lines)}" rx="9" '
-        f'fill="{PANEL}" stroke="{GOLD}" stroke-opacity="0.16"/>'
+        f'<rect x="48" y="386" width="410" height="{26 + 24 * len(api_lines)}" rx="9" fill="{PANEL}" stroke="{LINE}"/>'
     )
     yy = 412
     for i, line in enumerate(api_lines):
-        body.append(text(66, yy, 12.5, GOLD if i == len(api_lines) - 1 else COOL, line))
+        body.append(text(66, yy, 12.5, ACCENT if i == len(api_lines) - 1 else SOFT, line))
         yy += 24
     if extras:
-        body.append(
-            f'<line x1="48" y1="472" x2="458" y2="472" stroke="{GOLD}" stroke-opacity="0.10" stroke-width="1"/>'
-        )
+        body.append(f'<line x1="48" y1="468" x2="458" y2="468" stroke="{LINE}" stroke-width="1"/>')
     for i, (label, value) in enumerate(extras or []):
-        body.append(text(48, 484 + i * 22, 11, DIM, label, tracking=1.9))
-        body.append(text(458, 484 + i * 22, 11.5, COOL, value, anchor="end"))
-    motto_y = 498 if not extras else 484 + len(extras) * 22
-    assert motto_y <= 550, (
-        f"the left column overflows the footer rule (motto at y={motto_y})"
-    )
-    body.append(text(48, motto_y, 10.5, DIM, motto, tracking=1.55))
+        body.append(text(48, 490 + i * 20, 11, ACCENT, label, tracking=1.9))
+        body.append(text(458, 490 + i * 20, 11.5, SOFT, value, anchor="end"))
+    motto_y = 498 if not extras else 490 + len(extras) * 20
+    assert motto_y <= 550, f"the left column overflows the footer rule (motto at y={motto_y})"
+    body.append(text(48, motto_y, 10.5, ACCENT, motto, tracking=1.55))
     for i, group in enumerate(columns):
         body.append(column(cx[i], cy, cw, ch, group))
-    body.append(
-        f'<line x1="48" y1="560" x2="1232" y2="560" stroke="{GOLD}" stroke-opacity="0.13" stroke-width="1"/>'
-    )
+    body.append(f'<line x1="48" y1="560" x2="1232" y2="560" stroke="{LINE}" stroke-width="1"/>')
     sx = 48
     for number, label in stats:
-        body.append(text(int(sx), 590, 15, GOLD, number, weight=700))
+        body.append(text(int(sx), 590, 15, ACCENT, number, weight=700))
         sx += len(number) * 12 + 4
-        body.append(text(int(sx), 590, 10.5, FAINT, label, tracking=1.6))
+        body.append(text(int(sx), 590, 10.5, QUIET, label, tracking=1.6))
         sx += len(label) * 8.1 + 26
     assert sx < 900, "the footer stats run into the right-hand footer line"
-    body.append(text(1232, 590, 10.5, FAINT, right_foot, tracking=1.4, anchor="end"))
+    body.append(text(1232, 590, 10.5, QUIET, right_foot, tracking=1.4, anchor="end"))
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}"\n'
         f'     role="img" aria-label="{esc(alt)}">\n  ' + "\n  ".join(body) + "\n</svg>"
@@ -222,13 +202,7 @@ def check(svg, stem):
     removed = [r for r in old_rows if r not in fresh_rows]
     detail = []
     if added:
-        detail.append(
-            "  now present: " + ", ".join(added[:8]) + (" …" if len(added) > 8 else "")
-        )
+        detail.append("  now present: " + ", ".join(added[:8]) + (" …" if len(added) > 8 else ""))
     if removed:
-        detail.append(
-            "  no longer:   "
-            + ", ".join(removed[:8])
-            + (" …" if len(removed) > 8 else "")
-        )
+        detail.append("  no longer:   " + ", ".join(removed[:8]) + (" …" if len(removed) > 8 else ""))
     return [f"{path.name} is out of date"] + detail

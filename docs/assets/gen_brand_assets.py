@@ -58,8 +58,7 @@ IN_AGENT_WORDS = {"enforced", "enforceable", "best-effort"}
 PRE_TOOL = [
     p
     for p in POLICIES
-    if str(p.get("enforces", "")).split(" ", 1)[0] in IN_AGENT_WORDS
-    and "pre-tool-use" in str(p.get("enforces", ""))
+    if str(p.get("enforces", "")).split(" ", 1)[0] in IN_AGENT_WORDS and "pre-tool-use" in str(p.get("enforces", ""))
 ]
 PROMPT = [
     p
@@ -69,9 +68,7 @@ PROMPT = [
 ADVISORY = [p for p in POLICIES if p.get("enforces") == "advisory"]
 N_ENFORCED = len(AT_COMMIT) + len(PRE_TOOL) + len(PROMPT)
 EVAL_CASES = sum(p.get("eval_cases", 0) for p in POLICIES)
-assert len(ADVISORY) + N_ENFORCED == len(POLICIES), (
-    "a policy is graded with a word this card does not know"
-)
+assert len(ADVISORY) + N_ENFORCED == len(POLICIES), "a policy is graded with a word this card does not know"
 
 OWASP = [p["id"] for p in POLICIES if p["id"].startswith("owasp-asi")]
 OWASP_ROWS = [i[len("owasp-") :] for i in sorted(OWASP)]
@@ -124,9 +121,7 @@ CARD = card(
 )
 
 if __name__ == "__main__":
-    LOGO = logo_svg(
-        catalog_mark(LOGO_SIZE / 2, LOGO_SIZE / 2, LOGO_SIZE * 0.78), LOGO_ALT
-    )
+    LOGO = logo_svg(catalog_mark(LOGO_SIZE / 2, LOGO_SIZE / 2, LOGO_SIZE * 0.78), LOGO_ALT)
     if "--check" in sys.argv:
         problems = check(LOGO, "logo") + check(CARD, "social-preview")
         if problems:
@@ -140,6 +135,4 @@ if __name__ == "__main__":
         raise SystemExit(0)
     write(LOGO, "logo", LOGO_SIZE, LOGO_SIZE, png_stem="logo-512")
     write(CARD, "social-preview", W, H)
-    print(
-        f"rendered: {len(POLICIES)} policies, {N_ENFORCED} enforced, {EVAL_CASES} eval cases"
-    )
+    print(f"rendered: {len(POLICIES)} policies, {N_ENFORCED} enforced, {EVAL_CASES} eval cases")

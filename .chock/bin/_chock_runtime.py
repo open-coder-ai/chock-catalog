@@ -233,6 +233,24 @@ LOG_UNSAFE = 'not a regular file in real directories; refusing to open it'
 
 LOG_OPEN_FLAGS = getattr(_chock_os, 'O_NOFOLLOW', 0) | getattr(_chock_os, 'O_NONBLOCK', 0)
 
+LOG_SELF_IGNORED = ('state', 'log')
+
+def log_self_ignore(folder):
+    """Give `.chock/state` or `.chock/log` a `.gitignore` of `*` unless something is there. Never raises."""
+    folder = _chock_Path(folder)
+    if folder.name not in LOG_SELF_IGNORED or folder.parent.name != '.chock':
+        return
+    try:
+        if any((_chock_os.lstat(part).st_mode & LOG_MODE_MASK != LOG_MODE_DIR for part in (folder, folder.parent))):
+            return
+        fd = _chock_os.open(str(folder / '.gitignore'), _chock_os.O_WRONLY | _chock_os.O_CREAT | _chock_os.O_EXCL | LOG_OPEN_FLAGS, 384)
+        try:
+            _chock_os.write(fd, b'*\n')
+        finally:
+            _chock_os.close(fd)
+    except OSError:
+        return
+
 def log_rotated(path):
     """Where `log_append` moves a full log: `<stem>.1<suffix>` beside it."""
     path = _chock_Path(path)
@@ -413,7 +431,6 @@ def _log_prune_claims(folder):
 
 def log_claim(path, record, call):
     """True for the first hook to log this tool call's plain allow; False for every later one. Fails open.
-
     The call is the client's `tool_use_id`, else (session, second, target): identical calls in one second are one.
     """
     key = '\x00'.join((str(record.get('session_id')), str(record.get('target')), call or log_now()))
@@ -421,6 +438,7 @@ def log_claim(path, record, call):
     folder = _chock_Path(path).parent / LOG_CLAIMS
     try:
         folder.mkdir(mode=448, parents=True, exist_ok=True)
+        log_self_ignore(folder.parent)
         _chock_os.close(_chock_os.open(str(folder / name), _chock_os.O_WRONLY | _chock_os.O_CREAT | _chock_os.O_EXCL, 384))
     except FileExistsError:
         return False
@@ -517,6 +535,7 @@ def log_append(path, record, max_bytes=LOG_DEFAULT_MAX_BYTES):
     path = _chock_Path(path)
     log_require_safe(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    log_self_ignore(path.parent)
     stamped = {'ts': log_now(), **{k: v for k, v in record.items() if k not in LOG_CHAIN_KEYS}}
     lock = _chock_os.open(str(path) + '.lock', _chock_os.O_RDWR | _chock_os.O_CREAT | LOG_OPEN_FLAGS, 384)
     try:
@@ -892,8 +911,11 @@ def _no_interpreter(guard: _chock_Path, deadline: float) -> tuple[str, str]:
     print(f'chock: {reason}', file=sys.stderr)
     return (GUARD_ERRORED, reason)
 
-def run_guard_detailed(guard: _chock_Path, command: str, tool: str='', *, can_ask: bool | None=None) -> tuple[str, str]:
-    """`run_guard`'s verdict plus the guard's own first line, which an ask carries to the user."""
+def run_guard_detailed(guard: _chock_Path, command: str, tool: str='', *, can_ask: bool | None=None, folder: str | None=None) -> tuple[str, str]:
+    """`run_guard`'s verdict plus the guard's own first line, which an ask carries to the user.
+
+    The guard runs in `folder`, an existing absolute folder, when one is given.
+    """
     args, fallback = split_command(command)
     if not args:
         return (GUARD_UNCHECKED, '')
@@ -906,8 +928,9 @@ def run_guard_detailed(guard: _chock_Path, command: str, tool: str='', *, can_as
         if fallback:
             env[ARGV_FALLBACK_ENV] = '1'
         env.update({} if can_ask is None else {CAN_ASK_ENV: '1' if can_ask else '0'})
+        interpreter, guard, env, cwd = placed(interpreter, guard, env, folder)
         argv, env = _guard_start(interpreter, guard, args, env)
-        proc = run_tree(argv, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env, timeout=time_left(deadline, [interpreter, str(guard)]), check=False)
+        proc = run_tree(argv, cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env, timeout=time_left(deadline, [interpreter, str(guard)]), check=False)
     except _chock_subprocess.TimeoutExpired:
         print(f'chock: guard timed out after {ENGINE_BUDGET_SECONDS}s, not checked', file=sys.stderr)
         return (GUARD_ERRORED, '')
@@ -937,15 +960,15 @@ def append_gate_log(chock_root: _chock_Path, record: dict) -> None:
     """Append one sync-route record to `<chock_root>/log/gate-events.jsonl` at the level in force; raises on I/O."""
     log_write(_chock_Path(chock_root) / 'log' / 'gate-events.jsonl', {'route': 'sync', **record}, _chock_Path(chock_root).parent)
 
-def evaluate(argv: list[str], command: str, tool: str='', *, can_ask: bool | None=None) -> tuple[str, str] | None:
-    """Run the guard named on `argv` (`--guard <path>`) against `command`."""
+def evaluate(argv: list[str], command: str, tool: str='', *, can_ask: bool | None=None, folder: str | None=None) -> tuple[str, str] | None:
+    """Run the guard named on `argv` (`--guard <path>`) against `command`, in `folder` when given."""
     guard = guard_path_from_argv(argv)
     if guard is None:
         return None
     if not guard.exists():
         last_state(GUARD_LAST)['outcome'] = GUARD_MISSING
         return (VERDICT_DENY, f"chock guard {guard} is missing, so this command cannot be checked. Run `chock sync --repo .` to reinstall the policy's guards.")
-    verdict, message = run_guard_detailed(guard, command, tool, can_ask=can_ask)
+    verdict, message = run_guard_detailed(guard, command, tool, can_ask=can_ask, folder=folder)
     last_state(GUARD_LAST)['outcome'] = verdict
     if verdict == GUARD_BLOCKED:
         return (VERDICT_DENY, f'Blocked by chock policy: {guard.stem}: {message}')
@@ -1998,6 +2021,7 @@ def session_record(root, event, phase, outcome=None):
     try:
         path = session_log_path(root, session_id_of(event))
         path.parent.mkdir(mode=SESSION_DIR_MODE, parents=True, exist_ok=True)
+        log_self_ignore(path.parent)
         record = {'ts': _chock_datetime.now(_chock_timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'session_id': path.stem, 'phase': phase, 'tool': str(getattr(event, 'tool', None) or ''), 'input': session_summary(event), 'outcome': outcome, 'tool_use_id': getattr(event, 'tool_use_id', None)}
         _append_bounded(path, json.dumps(record, ensure_ascii=False, sort_keys=True), record)
         _prune_old(path.parent)
@@ -2121,12 +2145,12 @@ def _stop_well_formed(seen, session_id):
     stamp, index = (seen.get('ts'), seen.get('reentry'))
     return isinstance(stamp, str) and bool(stamp) and (seen.get('session_id') == session_id) and (type(index) is int) and (index >= 0)
 
-def _stop_chain(lines, session_id, policy, turn):
+def _stop_chain(lines, session_id, counter, turn):
     """This turn's records, newest first, counting down without a gap to its first stop; None when broken."""
     chain = []
     for line in reversed(lines):
         seen = _stop_parse(line)
-        if not isinstance(seen, dict) or seen.get('phase') != STOP_PHASE or seen.get('policy') != policy:
+        if not isinstance(seen, dict) or seen.get('phase') != STOP_PHASE or seen.get('policy') != counter:
             continue
         if turn is not None and seen.get('turn') != turn:
             continue
@@ -2146,6 +2170,7 @@ def _stop_append(path, lines, record):
         return False
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
+        log_self_ignore(path.parent)
         if len(lines) < SESSION_MAX_ENTRIES and (not path.exists() or path.stat().st_size < SESSION_TRIM_BYTES):
             flags = _chock_os.O_WRONLY | _chock_os.O_APPEND | _chock_os.O_CREAT | getattr(_chock_os, 'O_NOFOLLOW', 0) | getattr(_chock_os, 'O_NONBLOCK', 0)
             with _chock_os.fdopen(_chock_os.open(path, flags, 384), 'a', encoding='utf-8') as fh:
@@ -2194,22 +2219,29 @@ def _stop_changed(chain, findings):
         return None
     return sorted(refused['findings']) != findings
 
+def _stop_counter(gate, policy):
+    """The key this gate's refusals are counted under: a compiled gate's policy id, else its own folder too."""
+    if gate.parts[-5:-3] == ('.chock', 'compiled'):
+        return policy
+    return policy + '/' + _stop_digest(_chock_os.path.realpath(gate.parent))
+
 def settle_stop(event, root, gate, decision, writes=None):
     """The decision a Stop earns once this turn's earlier Stops are weighed against `decision`."""
     if decision is not None and decision[0] != VERDICT_DENY:
         return decision
     policy = gate.parent.parent.name
+    counter = _stop_counter(gate, policy)
     session_id = session_id_of(event)
     path = stop_ledger_path(root, session_id)
     lines = _stop_lines(path)
     message = decision[1] if decision else ''
     findings = finding_digests(message, writes or {})
-    record = {'ts': _chock_datetime.now(_chock_timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'session_id': session_id, 'phase': STOP_PHASE, 'policy': policy, 'turn': _stop_turn(event), 'findings': findings}
+    record = {'ts': _chock_datetime.now(_chock_timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'session_id': session_id, 'phase': STOP_PHASE, 'policy': counter, 'turn': _stop_turn(event), 'findings': findings}
     signalled = reentries(event)
     if not signalled:
         _stop_append(path, lines, {**record, 'reentry': 0, 'verdict': STOP_LOG_BLOCK if decision else STOP_LOG_ALLOW})
         return decision
-    chain = _stop_chain(lines, session_id, policy, record['turn'])
+    chain = _stop_chain(lines, session_id, counter, record['turn'])
     counted = isinstance(event.raw, dict) and STOP_COUNT_KEY in event.raw
     index = signalled if counted else chain[0]['reentry'] + 1 if chain else 1
     capped = index > REENTRY_CAP
@@ -2320,6 +2352,136 @@ def workspace_root(event):
     path = getattr(event, 'path', None)
     return next((root for root in roots if path and _holds(root, path)), roots[0] if roots else None)
 
+_BASH_STARTUP = ('BASH_ENV', 'ENV')
+
+def placed(interpreter, guard, env, folder):
+    """(interpreter, guard, env, cwd) to start a guard in `folder` with nothing picked out of that folder.
+
+    No folder, or an interpreter only a relative PATH entry holds, keeps the hook's own folder.
+    """
+    if folder is None:
+        return (interpreter, guard, env, None)
+    moved = {k: v for k, v in env.items() if k not in _BASH_STARTUP or _chock_os.path.isabs(v)}
+    if 'PATH' in moved:
+        moved['PATH'] = _chock_os.pathsep.join((p for p in moved['PATH'].split(_chock_os.pathsep) if _chock_os.path.isabs(p)))
+    if _chock_os.name == 'nt':
+        moved['NoDefaultCurrentDirectoryInExePath'] = '1'
+    found = _chock_shutil.which(interpreter, path=moved.get('PATH'))
+    if found is None or moved.get('PATH') == '':
+        return (interpreter, guard, env, None)
+    return (_chock_os.path.abspath(found), _chock_Path(_chock_os.path.abspath(guard)), moved, folder)
+
+PROJECT_ENV = ('CLAUDE_PROJECT_DIR', 'GEMINI_PROJECT_DIR', 'OPENHANDS_PROJECT_DIR')
+
+_PLUGIN_ROOT_ENV = ('CLAUDE_PLUGIN_ROOT', 'CURSOR_PLUGIN_ROOT', 'PLUGIN_ROOT', 'DEVIN_PLUGIN_ROOT')
+
+_PLUGIN_SCRIPTS = 'scripts'
+
+def _entered(named):
+    """`named` as a path when it is an absolute folder that can be entered, else ""."""
+    folder = _workspace_root(named) if isinstance(named, str) else ''
+    usable = _chock_os.path.isabs(folder) and _chock_os.path.isdir(folder) and _chock_os.access(folder, _chock_os.X_OK)
+    return folder if usable else ''
+
+def _inside(path, folder):
+    """Whether `path` is `folder` or under it, links followed."""
+    path, folder = (_chock_os.path.normcase(_chock_os.path.realpath(each)) for each in (path, folder))
+    return path == folder or path.startswith(folder.rstrip(_chock_os.sep) + _chock_os.sep)
+
+def _project(named):
+    """`named` as a project folder: one that can be entered and is in no plugin's own folder."""
+    folder = _entered(named)
+    plugins = [value for name in _PLUGIN_ROOT_ENV if _chock_os.path.isabs((value := _chock_os.environ.get(name, '')))]
+    scripts = _chock_os.path.dirname(_chock_os.path.abspath(__file__))
+    if _chock_os.path.basename(scripts) == _PLUGIN_SCRIPTS:
+        plugins.append(_chock_os.path.dirname(scripts))
+    return folder if folder and (not any((_inside(folder, plugin) for plugin in plugins))) else ''
+
+def _git_home(folder):
+    """The nearest folder at or above `folder` holding `.git`, links followed; None outside a repository."""
+    here = _chock_Path(_chock_os.path.realpath(folder))
+    return next((each for each in (here, *here.parents) if (each / '.git').exists()), None)
+
+def _plugin_hook():
+    """Whether this runtime is a plugin's: one installed in a repository runs from its `.chock/bin`."""
+    return _chock_os.path.basename(_chock_os.path.dirname(_chock_os.path.abspath(__file__))) == _PLUGIN_SCRIPTS
+
+def _project_root(event, own):
+    """A plugin's project: of the payload's workspace root, the client's variables and the repository of the folder
+    the hook starts in, the first that holds `own`; else that repository, else the first of the others."""
+    start = _project(_chock_os.getcwd())
+    home = _git_home(start) if start else None
+    started = _project(str(home)) if home else ''
+    named = [*workspace_roots(event), *map(_chock_os.environ.get, PROJECT_ENV), started]
+    found = [root for root in map(_project, named) if root]
+    holding = [root for root in found if own and _inside(own, root)]
+    return next(iter(holding or ([started] if started else found)), None)
+
+def command_folder(event):
+    """The folder a command guard runs in; None keeps the hook's own, as when no project is known.
+
+    A hook installed in a repository belongs to it, whatever the payload or a variable names: it only follows the
+    agent into a folder of that repository. A plugin's guard takes the agent's folder only inside the project and in
+    its repository, else runs at the project's root, where the project's allowlists are.
+    """
+    own = _entered(getattr(event, 'cwd', None))
+    if not _plugin_hook():
+        home = _git_home(_chock_os.getcwd())
+        return own if own and home and (_git_home(own) == home) else None
+    root = _project_root(event, own)
+    if root is None:
+        return None
+    home = _git_home(root)
+    return own if own and home and _inside(own, root) and (_git_home(own) == home) else root
+
+_MODE_LINK = 40960
+
+def _worktree_io_path(target):
+    """Use the Windows filesystem namespace rather than DOS device-name resolution."""
+    if _chock_os.name != 'nt':
+        return target
+    path = _chock_os.path.normpath(_chock_os.path.join(_chock_os.getcwd(), target))
+    if path.startswith('\\\\.\\'):
+        message = 'DOS device paths are not worktree files'
+        raise OSError(message)
+    if path.startswith('\\\\?\\'):
+        return path
+    if path.startswith('\\\\'):
+        return '\\\\?\\UNC\\' + path[2:]
+    return '\\\\?\\' + path
+
+def _open_text(target, kind):
+    """(text, why) of a link's target or a regular file, opened without following a link or waiting on a pipe."""
+    try:
+        if kind == _MODE_LINK:
+            return (_chock_os.readlink(_worktree_io_path(target)), None)
+        if kind != STOP_MODE_FILE:
+            return (None, f'{target} is neither a file nor a link')
+        fd = _chock_os.open(_worktree_io_path(target), _chock_os.O_RDONLY | getattr(_chock_os, 'O_NOFOLLOW', 0) | getattr(_chock_os, 'O_NONBLOCK', 0))
+        with _chock_os.fdopen(fd, 'rb') as handle:
+            if _chock_os.fstat(handle.fileno()).st_mode & STOP_MODE_MASK != STOP_MODE_FILE:
+                return (None, f'{target} is neither a file nor a link')
+            return (handle.read().decode('utf-8'), None)
+    except UnicodeDecodeError:
+        return (None, None)
+    except OSError as exc:
+        return (None, f'{target} could not be read ({exc})')
+
+def worktree_text(target):
+    """(text, why): `target` as the worktree holds it, never opening a FIFO, device or the file a link names.
+
+    A file that is gone reads as "" (its path is still judged), a directory or undecodable file as no
+    text, a link as the target git stores for it. Anything else is refused with a reason: opening a
+    FIFO or device can block the hook until its client's timeout, which a client may read as an allow.
+    """
+    try:
+        kind = _chock_os.lstat(_worktree_io_path(target)).st_mode & STOP_MODE_MASK
+    except FileNotFoundError:
+        return ('', None)
+    except OSError as exc:
+        return (None, f'{target} could not be examined ({exc})')
+    return (None, None) if kind == STOP_MODE_DIR else _open_text(target, kind)
+
 _CASE_BLIND = sys.platform in ('darwin', 'win32')
 
 def repo_relative(path, root):
@@ -2336,7 +2498,7 @@ def repo_relative(path, root):
     if windows != (_chock_os.name == 'nt'):
         return text
     try:
-        return _chock_Path(root, text).resolve().relative_to(_chock_Path(root).resolve()).as_posix()
+        return _chock_Path(_worktree_io_path(_chock_Path(root, text))).resolve().relative_to(_chock_Path(_worktree_io_path(root)).resolve()).as_posix()
     except (OSError, ValueError, RuntimeError):
         return text
 
@@ -2345,7 +2507,7 @@ def on_disk_case(name, root):
     here, spelled = (_chock_Path(root), [])
     for part in _chock_PurePosixPath(name).parts:
         try:
-            stored = _chock_os.listdir(here)
+            stored = _chock_os.listdir(_worktree_io_path(here))
         except OSError:
             stored = []
         found = part if part in stored else next((s for s in stored if s.casefold() == part.casefold()), part)
@@ -2359,47 +2521,13 @@ def repo_paths(path, root, *, case_blind=_CASE_BLIND):
     if root is None or (str(root)[1:2] == _DRIVE_COLON) != (_chock_os.name == 'nt'):
         return (lexical,)
     try:
-        resolved = _chock_Path(root, str(path)).resolve().relative_to(_chock_Path(root).resolve()).as_posix()
+        resolved = _chock_Path(_worktree_io_path(_chock_Path(root, str(path)))).resolve().relative_to(_chock_Path(_worktree_io_path(root)).resolve()).as_posix()
     except (OSError, ValueError, RuntimeError):
         return (lexical,)
     names = [lexical, resolved]
     if case_blind:
         names += [on_disk_case(name, root) for name in (lexical, resolved) if not is_outside(name)]
     return tuple(dict.fromkeys(names))
-
-_MODE_LINK = 40960
-
-def _open_text(target, kind):
-    """(text, why) of a link's target or a regular file, opened without following a link or waiting on a pipe."""
-    try:
-        if kind == _MODE_LINK:
-            return (_chock_os.readlink(target), None)
-        if kind != STOP_MODE_FILE:
-            return (None, f'{target} is neither a file nor a link')
-        fd = _chock_os.open(target, _chock_os.O_RDONLY | getattr(_chock_os, 'O_NOFOLLOW', 0) | getattr(_chock_os, 'O_NONBLOCK', 0))
-        with _chock_os.fdopen(fd, 'rb') as handle:
-            return (handle.read().decode('utf-8'), None)
-    except UnicodeDecodeError:
-        return (None, None)
-    except OSError as exc:
-        return (None, f'{target} could not be read ({exc})')
-
-def worktree_text(target):
-    """(text, why): `target` as the worktree holds it, never opening a FIFO, device or the file a link names.
-
-    A file that is gone reads as "" (its path is still judged), a directory or undecodable file as no
-    text, a link as the target git stores for it. Anything else is refused with a reason: opening a
-    FIFO or device can block the hook until its client's timeout, which a client may read as an allow.
-    """
-    try:
-        kind = _chock_os.lstat(target).st_mode & STOP_MODE_MASK
-    except FileNotFoundError:
-        return ('', None)
-    except OSError as exc:
-        return (None, f'{target} could not be examined ({exc})')
-    return (None, None) if kind == STOP_MODE_DIR else _open_text(target, kind)
-
-_REPO_STOP_PROJECT_ENV = ('CLAUDE_PROJECT_DIR', 'GEMINI_PROJECT_DIR', 'OPENHANDS_PROJECT_DIR')
 
 _REPO_STOP_PROJECT_KEYS = ('workspacePaths',)
 
@@ -2468,7 +2596,7 @@ def repo_stop_projects(event):
     """The session's project roots as the client names them (its hook environment, its payload); [] for none."""
     raw = getattr(event, 'raw', None)
     listed = [raw.get(key) for key in _REPO_STOP_PROJECT_KEYS] if isinstance(raw, dict) else []
-    named = [_chock_os.environ.get(name) for name in _REPO_STOP_PROJECT_ENV] + workspace_roots(event)
+    named = [_chock_os.environ.get(name) for name in PROJECT_ENV] + workspace_roots(event)
     named += [root for roots in listed if isinstance(roots, list) for root in roots]
     return [root for root in named if isinstance(root, str) and root]
 
