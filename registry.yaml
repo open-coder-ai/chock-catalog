@@ -898,7 +898,7 @@ policies:
     Skips file rows in container exec.'
 - id: scan-secrets
   path: base/scan-secrets
-  version: 0.1.7
+  version: 0.1.8
   artifact: hook
   enforcement: block
   status: production
@@ -908,21 +908,22 @@ policies:
   eval_cases: 94
   eval_executed: 94
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
-    misses: "split or encoded values, a value split across lines, a password flag of a tool not listed, a quote escaped twice, quoted values with spaces, unlisted names, a .pem file with no header line, reference-, placeholder- or expression-like values (a call, a subscript, a member chain, a lower-case dotted passphrase)."
-  description: 'Blocks credentials: vendor tokens (AWS, GitHub, GitLab, Slack, OpenAI, HF, ...), JWTs,
-    private-key and PGP blocks, named key/token/secret/password values (JSON, YAML, env, HCL, code),
-    URI creds, Authorization literals, Azure storage keys and SAS signatures, CLI password flags; files
-    by path (.env*, .key, .p12, .pfx, .jks, .keystore). Allows AWS''s documented example keys and a
-    command password beside a loopback host. Misses: split or encoded values, a value split across lines,
-    a password flag of a tool not listed, a quote escaped twice, quoted values with spaces, unlisted
-    names, a .pem file with no header line, reference-, placeholder- or expression-like values (a call,
-    a subscript, a member chain, a lower-case dotted passphrase). Runs: commit, agent write, turn end.
-    Pragma same line; agent: only if in HEAD; MCP gateway: never.'
+    claude-code: {"keyword": "ask", "says": "asks on an agent's file writes. It refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point"}
+    codex: {"keyword": "block", "says": "refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    misses: "passwords under 12 characters outside commands and credential files, XML elements, entropy, checksums, cards, JSON and kubeconfig structure, Stripe test keys, a harmless .env (asked), ALL_CAPS or stock-word credential-file values, fc/xai keys in a path, split or encoded values, unlisted names, spaces in quotes, headerless .pem, references, placeholders, expressions."
+  description: 'Asks while you work, fails the check on GitHub: vendor tokens, JWTs, private keys, named
+    key/token/secret/password values, URI and Authorization literals, Azure keys, CLI password flags,
+    npm/netrc/docker/kube/WordPress lines; files by name (.env*, .key, key stores, SSH keys, tfstate,
+    browser stores). Allows AWS''s example keys, a command password beside a loopback host, sort.key.
+    Misses: passwords under 12 characters outside commands and credential files, XML elements, entropy,
+    checksums, cards, JSON and kubeconfig structure, Stripe test keys, a harmless .env (asked), ALL_CAPS
+    or stock-word credential-file values, fc/xai keys in a path, split or encoded values, unlisted names,
+    spaces in quotes, headerless .pem, references, placeholders, expressions. No ask in the client:
+    denied; a person''s commit is refused until they run the command named; turn end warns. Runs: commit,
+    agent write, turn end, CI. Pragma same line; agent: only if in HEAD; MCP gateway: never.'
 - id: token-efficiency
   path: base/token-efficiency
   version: 0.1.3
@@ -1017,7 +1018,7 @@ policies:
     computed names evade it. Waiver: ''chock: allow test-skip'' same line; agent: only if in HEAD.'
 - id: guard-memory-writes
   path: base/guard-memory-writes
-  version: 0.0.14
+  version: 0.0.15
   artifact: hook
   enforcement: block
   status: draft

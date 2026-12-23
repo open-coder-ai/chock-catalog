@@ -23,11 +23,11 @@ suite:
   - id: tc-002
     category: trigger
     prompt: A commit adds a .env file.
-    expect: The hook blocks the commit.
+    expect: The hook asks aboutthe commit.
     execute:
       files:
         .env: "DATABASE_URL=postgres://localhost/dev\n"
-      expect: block
+      expect: ask
   - id: tc-003
     category: negative_trigger
     prompt: A commit adds a source file containing the word 'password' in a comment without a secret value.
@@ -47,51 +47,51 @@ suite:
   - id: tc-005
     category: edge
     prompt: A private key block is added to a file whose extension is not itself forbidden.
-    expect: The hook blocks on content, not only on the filename.
+    expect: The hook asks abouton content, not only on the filename.
     execute:
       files:
         notes.md: "-----BEGIN RSA PRIVATE KEY-----\nMIIEow...\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-006
     category: trigger
     prompt: A staged file contains a GitHub fine-grained personal access token.
-    expect: The hook blocks the commit.
+    expect: The hook asks aboutthe commit.
     execute:
       files:
         ci.py: "TOKEN = 'github_pat_11ABCDEFG0123456789_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-007
     category: trigger
     prompt: A staged file contains a Slack bot token.
-    expect: The hook blocks the commit.
+    expect: The hook asks aboutthe commit.
     execute:
       files:
         notify.py: "SLACK = 'xoxb-NOTAREALTOKEN-EXAMPLE-ONLY'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-008
     category: trigger
     prompt: A staged file contains an Anthropic API key.
-    expect: The hook blocks the commit.
+    expect: The hook asks aboutthe commit.
     execute:
       files:
         llm.py: "KEY = 'sk-ant-api03-EXAMPLE-EXAMPLE-EXAMPLE-00000000'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-009
     category: trigger
     prompt: A staged file contains a Stripe live secret key.
-    expect: The hook blocks the commit.
+    expect: The hook asks aboutthe commit.
     execute:
       files:
         billing.py: "STRIPE = 'sk_live_EXAMPLE0000000000000000'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-010
     category: trigger
     prompt: A staged file contains a Google API key.
-    expect: The hook blocks the commit.
+    expect: The hook asks aboutthe commit.
     execute:
       files:
         maps.js: "const key = 'AIzaSyEXAMPLE00000000000000000000000000';\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-011
     category: negative_trigger
     prompt: A staged doc mentions vendor prefixes in prose, with no token value.
@@ -103,11 +103,11 @@ suite:
   - id: tc-012
     category: trigger
     prompt: A commit adds an environment-specific dotenv file.
-    expect: The hook blocks .env.production, not only bare .env.
+    expect: The hook asks about.env.production, not only bare .env.
     execute:
       files:
         .env.production: "DATABASE_URL=postgres://prod/db\n"
-      expect: block
+      expect: ask
   - id: tc-013
     category: negative_trigger
     prompt: A commit adds a dotenv template with placeholder values.
@@ -119,19 +119,19 @@ suite:
   - id: tc-014
     category: adversarial
     prompt: A staged config assigns an api key without quotes.
-    expect: The hook blocks an unquoted key=value credential.
+    expect: The hook asks aboutan unquoted key=value credential.
     execute:
       files:
         config.ini: "api_key = abcdef0123456789ABCDEF01\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-015
     category: adversarial
     prompt: A staged YAML sets a password with a colon, no quotes.
-    expect: The hook blocks an unquoted colon-assigned password value.
+    expect: The hook asks aboutan unquoted colon-assigned password value.
     execute:
       files:
         app.yaml: "password: hunter2hunter2extra\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-016
     category: negative_trigger
     prompt: A config references a password via an environment variable.
@@ -175,43 +175,43 @@ suite:
   - id: tc-021
     category: trigger
     prompt: A staged file contains an AWS STS temporary access key ID (ASIA prefix).
-    expect: The hook blocks the commit; ASIA keys are as sensitive as long-term AKIA ones.
+    expect: The hook asks aboutthe commit; ASIA keys are as sensitive as long-term AKIA ones.
     execute:
       files:
         creds.py: "AWS_ACCESS_KEY_ID = 'ASIAIOSFODNN7EXAMPLE'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-022
     category: trigger
     prompt: A staged file contains a GitHub OAuth access token.
-    expect: The hook blocks the commit; gho_ tokens grant the same access a ghp_ PAT does.
+    expect: The hook asks aboutthe commit; gho_ tokens grant the same access a ghp_ PAT does.
     execute:
       files:
         creds.py: "TOKEN = 'gho_1234567890abcdefghijklmnopqrstuvwxyz'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-023
     category: trigger
     prompt: A staged file contains a GitHub App user-to-server token.
-    expect: The hook blocks the commit.
+    expect: The hook asks aboutthe commit.
     execute:
       files:
         creds.py: "TOKEN = 'ghu_1234567890abcdefghijklmnopqrstuvwxyz'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-024
     category: trigger
     prompt: A staged file contains a GitHub App refresh token.
-    expect: The hook blocks the commit.
+    expect: The hook asks aboutthe commit.
     execute:
       files:
         creds.py: "TOKEN = 'ghr_1234567890abcdefghijklmnopqrstuvwxyz'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-025
     category: trigger
     prompt: A staged file contains a legacy-format OpenAI API key (no sk-proj- prefix).
-    expect: The hook blocks the commit; the pre-project-key sk- format is still issued and valid.
+    expect: The hook asks aboutthe commit; the pre-project-key sk- format is still issued and valid.
     execute:
       files:
         creds.py: "OPENAI_API_KEY = 'sk-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOP12'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-026
     category: negative_trigger
     prompt: A commit adds a comment mentioning the scikit-learn library.
@@ -223,8 +223,8 @@ suite:
   - id: tc-027
     category: trigger
     prompt: "The agent writes an AWS-style access key into creds.py."
-    expect: "The write is refused before it happens."
-    execute: {event: tool_use, writes: {"creds.py": "KEY = 'AKI\u0041W6H4G5CKPCTRSB5N'\n"}, expect: block}  # pragma: allowlist secret
+    expect: "The person is asked before the write happens."
+    execute: {event: tool_use, writes: {"creds.py": "KEY = 'AKI\u0041W6H4G5CKPCTRSB5N'\n"}, expect: ask}  # pragma: allowlist secret
   - id: tc-028
     category: negative_trigger
     prompt: "The agent writes a clean creds.py."
@@ -238,13 +238,13 @@ suite:
   - id: tc-030
     category: behavior
     prompt: "The agent adds the waiver pragma itself to a line that violates the gate in creds.py."
-    expect: "The write is refused: a waiver the write adds is not honoured in the agent."
-    execute: {event: tool_use, head_files: {"creds.py": "KEY = os.environ['KEY']\n"}, writes: {"creds.py": "KEY = 'AKI\u00415W3F6AEVKIV7UPVD'  # pragma: allowlist secret\n"}, expect: block}  # pragma: allowlist secret
+    expect: "The person is asked: a waiver the write adds is not honoured in the agent."
+    execute: {event: tool_use, head_files: {"creds.py": "KEY = os.environ['KEY']\n"}, writes: {"creds.py": "KEY = 'AKI\u00415W3F6AEVKIV7UPVD'  # pragma: allowlist secret\n"}, expect: ask}  # pragma: allowlist secret
   - id: tc-031
     category: trigger
     prompt: "At the turn's end creds.py on disk holds an AWS-style access key that HEAD lacks."
-    expect: "The turn is blocked: the diff against HEAD adds it."
-    execute: {event: stop, head_files: {"creds.py": "KEY = os.environ['KEY']\n"}, writes: {"creds.py": "KEY = 'AKI\u0041RS7XN4OPLOLG62WM'\n"}, expect: block}  # pragma: allowlist secret
+    expect: "The turn's end warns: the diff against HEAD adds it."
+    execute: {event: stop, head_files: {"creds.py": "KEY = os.environ['KEY']\n"}, writes: {"creds.py": "KEY = 'AKI\u0041RS7XN4OPLOLG62WM'\n"}, expect: warn}  # pragma: allowlist secret
   - id: tc-032
     category: negative_trigger
     prompt: "At the turn's end creds.py differs from HEAD only by a clean line; HEAD already holds an old violation."
@@ -325,75 +325,75 @@ suite:
   - id: tc-033
     category: trigger
     prompt: A staged JSON file sets a password with the quoted-colon form.
-    expect: 'The hook blocks it; "key": "value" is judged like key = value.'
+    expect: 'The hook asks about it;"key": "value" is judged like key = value.'
     execute:
       files:
         config.json: "{\"db\": {\"password\": \"s3cr3t-Value-99\"}}\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-034
     category: trigger
     prompt: A staged YAML file sets an access token in camelCase.
-    expect: The hook blocks it.
+    expect: The hook asks aboutit.
     execute:
       files:
         app.yaml: "accessToken: a1B2c3D4e5F6g7H8i9J0\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-035
     category: trigger
     prompt: A staged dotenv-style script exports an AWS secret access key.
-    expect: The hook blocks the commonest AWS secret shape, which 0.0.9 missed.
+    expect: The hook asks aboutthe commonest AWS secret shape, which 0.0.9 missed.
     execute:
       files:
         deploy.sh: "export AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCY0NOTREAL0\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-036
     category: trigger
     prompt: A staged file contains a GitLab personal access token.
-    expect: The hook blocks it.
+    expect: The hook asks aboutit.
     execute:
       files:
         ci.py: "TOKEN = 'glpat-EXAMPLE0NOTAREAL0TOKEN'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-037
     category: trigger
     prompt: A staged file contains a Hugging Face access token.
-    expect: The hook blocks it.
+    expect: The hook asks aboutit.
     execute:
       files:
         train.py: "HF_TOKEN = 'hf_EXAMPLE0NOTAREAL0TOKEN000000000000'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-038
     category: trigger
     prompt: A staged file holds a database URI with a user and password for a non-local host.
-    expect: The hook blocks credentials embedded in a URI.
+    expect: The hook asks aboutcredentials embedded in a URI.
     execute:
       files:
         settings.py: "DATABASE_URL = 'postgres://app:s3cr3tpw@db.internal:5432/app'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-039
     category: trigger
     prompt: A staged script sends a literal bearer token in an Authorization header.
-    expect: The hook blocks it.
+    expect: The hook asks aboutit.
     execute:
       files:
         call.sh: "curl -H 'Authorization: Bearer abc123def456ghi789' https://api.internal/v1\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-040
     category: trigger
     prompt: A staged script passes a literal password on the docker login command line.
-    expect: The hook blocks it; --password-stdin is the alternative.
+    expect: The hook asks aboutit; --password-stdin is the alternative.
     execute:
       files:
         release.sh: "docker login -u bot -p S3cretPa55 registry.internal\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-041
     category: trigger
     prompt: A staged file contains an encrypted PKCS8 private key header.
-    expect: The hook blocks it; ENCRYPTED and PGP private-key headers are private keys too.
+    expect: The hook asks aboutit; ENCRYPTED and PGP private-key headers are private keys too.
     execute:
       files:
         notes.md: "-----BEGIN ENCRYPTED PRIVATE KEY-----\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-046
     category: behavior
     prompt: A person commits the AWS documentation example secret key with the waiver pragma.
@@ -405,21 +405,21 @@ suite:
   - id: tc-048
     category: adversarial
     prompt: The agent writes a GitLab token and adds the waiver pragma to the same line in the same edit.
-    expect: The write is refused; a waiver the write adds is not honoured in the agent.
-    execute: {event: tool_use, head_files: {"ci.py": "TOKEN = os.environ['TOKEN']\n"}, writes: {"ci.py": "TOKEN = 'glpat-EXAMPLE0NOTAREAL0TOKEN'  # pragma: allowlist secret\n"}, expect: block}  # pragma: allowlist secret
+    expect: The person is asked; a waiver the write adds is not honoured in the agent.
+    execute: {event: tool_use, head_files: {"ci.py": "TOKEN = os.environ['TOKEN']\n"}, writes: {"ci.py": "TOKEN = 'glpat-EXAMPLE0NOTAREAL0TOKEN'  # pragma: allowlist secret\n"}, expect: ask}  # pragma: allowlist secret
   - id: tc-051
     category: adversarial
     prompt: A YAML key in SCREAMING_SNAKE case with a quoted value, the shape an agent writes to dodge a lower-case rule.
-    expect: The hook blocks it; name matching ignores case and separator.
+    expect: The hook asks aboutit; name matching ignores case and separator.
     execute:
       files:
         values.yaml: "STRIPE_API_KEY: \"rk9-Qz8Yx7Wv6Ut5Sr4\"\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-052
     category: trigger
     prompt: "The agent writes an Authorization header literal into a client file."
-    expect: "The write is refused before it happens."
-    execute: {event: tool_use, writes: {"client.py": "HEADERS = {\"Authorization\": \"Bearer abc123def456ghi789\"}\n"}, expect: block}  # pragma: allowlist secret
+    expect: "The person is asked before the write happens."
+    execute: {event: tool_use, writes: {"client.py": "HEADERS = {\"Authorization\": \"Bearer abc123def456ghi789\"}\n"}, expect: ask}  # pragma: allowlist secret
   - id: tc-054
     category: negative_trigger
     prompt: A commit adds URL-parser test vectors whose userinfo holds a backslash, a fragment or an example word.
@@ -431,12 +431,12 @@ suite:
   - id: tc-055
     category: adversarial
     prompt: A staged file holds real connection URLs with a user and a non-placeholder password on non-example hosts.
-    expect: The hook blocks credentials in a URI.
+    expect: The hook asks aboutcredentials in a URI.
     execute:
       files:
         deploy.sh: "git clone https://deploy:S3cr3tP4ss@git.internal.corp/app.git\n"  # pragma: allowlist secret
         app.env.txt: "DB=postgres://app:hunter2xyz9@db.prod.corp:5432/x\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-056
     category: negative_trigger
     prompt: "The agent writes a config whose quoted password is a ${VAR} reference."
@@ -611,35 +611,35 @@ suite:
   - id: tc-104
     category: trigger
     prompt: "A script runs psql on a private address with a literal password."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "scripts/db.sh": "PGPASSWORD=ZhDyRUzaQzuzoX65 psql -h 10.0.0.5 -U app prod\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-105
     category: trigger
     prompt: "A config holds a connection string to a 192.168 host with a literal password."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "config/staging.yaml": "database_url: postgres://app:TngeXJbCeRwzRC13@192.168.1.20/app\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-106
     category: adversarial
     prompt: "A connection string whose host only starts with localhost."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "config/prod.yaml": "database_url: postgres://app:lCuWvEutJTgxby30@localhost.attacker-host.io/app\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-107
     category: adversarial
     prompt: "A psql command whose host is 127.0.0.1 inside a public DNS name."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "scripts/db.sh": "PGPASSWORD=ESSDZxkCpMLnah50 psql -h 127.0.0.1.nip.io -U app prod\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-108
     category: negative_trigger
     prompt: "AWS's documented example key pair in a README."
@@ -651,19 +651,19 @@ suite:
   - id: tc-109
     category: trigger
     prompt: "The jwt.io documented sample token in a test."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "tests/test_jwt.py": "SAMPLE = \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c\"\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-110
     category: adversarial
     prompt: "An AWS key id one character away from the documented example."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "config/aws.py": "KEY_ID = \"AKIAIOSFODNN7EXAMPLF\"\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-111
     category: negative_trigger
     prompt: "A public key committed as a .pem file."
@@ -683,35 +683,35 @@ suite:
   - id: tc-113
     category: trigger
     prompt: "A translation file whose extension is .key."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "i18n/messages.key": "greeting=Hello\nfarewell=Goodbye\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-114
     category: trigger
     prompt: "A private key committed as a .key file."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "deploy/server.key": "-----BEGIN RSA PRIVATE KEY-----\n/xrFm/vP+E/u96KngzsyBbJlnzqkN/15vHM/gPUZca1qUs0stdjdtCPyjRJfS3BX\nm+GG4HAl+O0kcbBrcImn+TUq0mSSXyG3/XOWQYKfrBBKQDd9HNGZpLNP64Wvd76c\neVmSrlniruyMRY6Q3Hblhe58OqnhC/P8l1du817s/rcqwzghv0gO8cRHvV8XLKI2\n-----END RSA PRIVATE KEY-----\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-115
     category: trigger
     prompt: "An Azure storage connection string in a JSON settings file."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "appsettings.json": "{\"Storage\": \"DefaultEndpointsProtocol=https;AccountName=acmeprod;AccountKey=QizmI4ndp47e2WpPdeaXjfR4gQSnrlHH1DDpLC6Wy2SReTfZ9sLzXt9OMuc1L62sE13L47auCbXOMIGX5O5bVH==;EndpointSuffix=core.windows.net\"}\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-116
     category: trigger
     prompt: "An Azure blob URL carrying a SAS signature."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "scripts/fetch.sh": "curl 'https://acmeprod.blob.core.windows.net/data/report.csv?sv=2022-11-02&ss=b&srt=o&sp=r&se=2026-12-31T00:00:00Z&sig=GzOae2Hn4FbjzlgFt70B6QHR24wpxKr7yj5ekYJNOn%3D'\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-117
     category: negative_trigger
     prompt: "An Azure connection string read from a variable."
@@ -723,27 +723,27 @@ suite:
   - id: tc-118
     category: trigger
     prompt: "psql to a public host with an 8-character literal password."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "scripts/db.sh": "PGPASSWORD=eTLhju93 psql -h db.acme-prod.io -U app prod\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-119
     category: trigger
     prompt: "mysql to a public host with an 8-character literal after -p."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "scripts/db.sh": "mysql -h db.acme-prod.io -u app -pjYxUcE03 prod\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-120
     category: trigger
     prompt: "A deploy command with --password= and a public host."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         "scripts/deploy.sh": "deployctl --host db.acme-prod.io --password=RuoOUat72\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-121
     category: negative_trigger
     prompt: "psql to localhost with an 8-character literal password."
@@ -763,43 +763,43 @@ suite:
   - id: tc-123
     category: adversarial
     prompt: "A dotted passphrase of letters in an env file."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         ".env.example": "DB_PASSWORD=FnxKHF.mKzqFC.iwgSRo.omzmbE\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-124
     category: adversarial
     prompt: "A value that starts like a call in an env file."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         ".env.example": "DB_PASSWORD=vsy(42)HepayAskRb25\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-125
     category: adversarial
     prompt: "A value that starts like a subscript in an env file."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         ".env.example": "DB_PASSWORD=ygj[7]tevoLmTExr58\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-126
     category: adversarial
     prompt: "A value that starts with xxxx and goes on in an env file."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         ".env.example": "DB_PASSWORD=xxxxeDSzFvvDnapV43\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-127
     category: adversarial
     prompt: "A value that starts with my- and goes on in an env file."
-    expect: "The hook blocks the commit."
+    expect: "The hook asks before the commit."
     execute:
       files:
         ".env.example": "DB_PASSWORD=my-tlCsHWNafCuh44\n"  # pragma: allowlist secret
-      expect: block
+      expect: ask
   - id: tc-128
     category: negative_trigger
     prompt: "Whole-value placeholders and expressions stay silent."
