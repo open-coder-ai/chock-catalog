@@ -47,8 +47,8 @@ https://acme.blob.core.windows.net/data/report.csv
 def verdict(files: dict[str, str]) -> str:
     """The verdict with no waiver honoured, as an agent's write is judged."""
     if any(PATH.search(name) for name in files):
-        return "block"
-    return "block" if any(PATTERN.search(line) for text in files.values() for line in text.splitlines()) else "allow"
+        return "ask"
+    return "ask" if any(PATTERN.search(line) for text in files.values() for line in text.splitlines()) else "allow"
 
 
 def test_the_owner_cases_are_all_present() -> None:

@@ -17,6 +17,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import memory_instructions  # noqa: E402 -- after the path setup
+from memory_structure import duplicates, fenced_blocks, normalize, row  # noqa: E402
 
 MEMORY_PATH = re.compile(r"(^|/)MEMORY\.md$|^CLAUDE\.local\.md$|^\.claude/memory/|^memory/.+\.md$")
 # Absolute paths only: the gate's `outside_repo` globs (the manifest) are what lets one reach this script.
@@ -73,7 +74,7 @@ SECRET = re.compile(
 # private keys: any PEM label ending PRIVATE KEY (RSA, EC, DSA, OPENSSH, ENCRYPTED, PKCS8), PGP armor
 |-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE\ KEY(?:\ BLOCK)?-----
 # key, token, secret and password names in any case and separator: JSON, YAML, env, HCL, Go, Ruby, PHP, Python, JS
-|(?:api[_.-]?key|secret[_.-]?(?:access[_.-]?)?key(?:[_.-]?base)?|access[_.-]?key
+|(?=[a-z0-9_])(?:api[_.-]?key|secret[_.-]?(?:access[_.-]?)?key(?:[_.-]?base)?|access[_.-]?key
    |(?:client|consumer|jwt|webhook|app|session|signing|cookie)[_.-]?secret
    |(?:auth|access|refresh|api|bearer|bot)[_.-]?token|(?:private|signing|encryption|master)[_.-]?key
    |(?:(?<!pg)(?<!--)|(?!password=))passw(?:or)?d|passphrase|(?-i:[A-Z0-9_]{0,32}_(?:TOKEN|SECRET|PASS|PWD)))
@@ -136,10 +137,49 @@ SECRET = re.compile(
 |(?-i:\bHRKU-[0-9A-Za-z_-]{36,})
 |(?-i:\bpypi-[0-9A-Za-z_-]{85,})
 |(?-i:\brubygems_[0-9a-f]{48}\b)
-|(?-i:\bsk-(?:svcacct|admin)-[0-9A-Za-z_-]{20,})"""
+|(?-i:\bsk-(?:svcacct|admin)-[0-9A-Za-z_-]{20,})
+# more vendor shapes, case-sensitive, with no letter, digit, _ or - before the prefix
+|(?-i:(?=[gxtrswlnfAb0-9])(?<![A-Za-z0-9_-])
+  (?!(?:gsk_|xai-|tvly-(?:dev-|prod-)?|r8_|re_|sbp_|sb_secret_|whsec_|lsv2_(?:pt|sk)_|tskey-(?:auth|api|client)-
+        |nvapi-|fc-|ABSK|(?:bot)?[0-9]{8,10}:AA|xox[co]-[0-9]{1,32}-|ABIA|ACCA)
+     (?P<one>[A-Za-z0-9])(?:(?P=one)|[_-])*(?![A-Za-z0-9+/_-]))
+  (?:gsk_[A-Za-z0-9]{40,}
+    |xai-(?<![/.]xai-)[A-Za-z0-9]{40,}(?![A-Za-z0-9/]|\.[A-Za-z0-9])
+    |tvly-(?:dev-|prod-)?[A-Za-z0-9]{28,}
+    |r8_[A-Za-z0-9]{37}(?![A-Za-z0-9_])
+    |re_(?=[A-Za-z_]{0,32}[0-9])[A-Za-z0-9]{8}_[A-Za-z0-9]{24}(?![A-Za-z0-9_])
+    |sbp_[0-9a-f]{40}(?![0-9A-Za-z_])
+    |sb_secret_(?=[A-Za-z_-]{0,64}[0-9])(?=[a-z0-9_-]{0,64}[A-Z])[A-Za-z0-9_-]{20,}
+    |whsec_[A-Za-z0-9+/]{32,}
+    |lsv2_(?:pt|sk)_[0-9a-f]{32}_[0-9a-f]{10}
+    |tskey-(?:auth|api|client)-(?=[A-Za-z-]{0,64}[0-9])(?:[A-Za-z0-9]{8,64}-[A-Za-z0-9]{16,}|[A-Za-z0-9]{24,})
+    |nvapi-(?=[A-Za-z_-]{0,128}[0-9])[A-Za-z0-9_-]{60,}
+    |fc-(?<![/.]fc-)[0-9a-f]{32}(?![A-Za-z0-9_/-]|\.[A-Za-z0-9])
+    |ABSK(?<![+/=]ABSK)[A-Za-z0-9+/]{100,}
+    |(?:bot)?[0-9]{8,10}:AA[A-Za-z0-9_-]{33}(?![A-Za-z0-9_-])
+    |xox[co]-[0-9]{1,32}-[0-9A-Za-z-]{8,}
+    |(?:ABIA|ACCA)(?=[A-Z]{0,15}[0-9])[0-9A-Z]{16}(?![0-9A-Za-z])))
+|(?-i:discord(?:app)?\.com/api/(?:v[0-9]{1,2}/)?webhooks/[0-9]{16,20}/
+  (?!(?P<two>[A-Za-z0-9_-])(?P=two)*(?![A-Za-z0-9_-]))[A-Za-z0-9_-]{60,})
+# credential lines of npm, netrc, docker, kubeconfig and WordPress files; PuTTY and OpenVPN keys. A stand-in is
+# no secret: an ALL_CAPS_NAME, a start of $ { < % [ @ # or __, only x or *, or a stock word
+|//[^\s=]{1,200}:_(?:authToken|auth|password)[ \t]*=[ \t]*
+ (?![$\{<%\[@\#]|__|\.\.\.|your|replace|(?:[x*]+|(?-i:[A-Z][A-Z0-9_]*)|password|changeme|token|secret)(?![^\s"']))
+ [^\s"'${}<>]{8,}
+|(?<![^\n])[ \t]*machine[ \t]+\S+[ \t]+login[ \t]+\S+[ \t]+password[ \t]+
+ (?![$\{<%\[@\#]|__|\.\.\.|your|replace|example|(?:[x*]+|(?-i:[A-Z][A-Z0-9_]*)|password|changeme|token|secret)(?![^\s"']))
+ \S{6,}
+|"auth"[ \t]*:[ \t]*"(?=(?-i:[^a-z"]{0,64}[a-z]))(?=(?-i:[^A-Z"]{0,64}[A-Z]))(?=[A-Za-z+/]{0,64}[0-9=])
+ (?:(?:[A-Za-z0-9+/]{4}){10,}(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?
+   |(?:[A-Za-z0-9+/]{4}){5,}(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=))"
+|(?<![^\n])[ \t]*client-key-data:[ \t]*[A-Za-z0-9+/]{100,}
+|define[ \t]*\([ \t]*['"](?:DB_PASSWORD|(?:SECURE_)?AUTH_(?:KEY|SALT)|LOGGED_IN_(?:KEY|SALT)|NONCE_(?:KEY|SALT))['"]
+ [ \t]*,[ \t]*['"]
+ (?![$\{<%\[@\#]|__|your|replace|put[ ]your|(?:[x*]+|(?-i:[A-Z][A-Z0-9_]*)|password|password_here|changeme|token|secret)['"])
+ [^'"\n]{8,}['"]
+|(?<![^\n])PuTTY-User-Key-File-[0-9]:[ \t]*(?:ssh-|ecdsa-)
+|-----BEGIN[ ]OpenVPN[ ]Static[ ]key[ ]V1-----"""
 )
-FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
-BULLET = re.compile(r"^([-*+]|\d+[.)])\s+")
 MAX_BLOCK_LINES = 20
 ALLOW_EXIT, BLOCK_EXIT, UNREADABLE_EXIT, ASK_EXIT, WARN_EXIT = 0, 1, 2, 3, 4
 # Observe rollout (plan D15): an instruction-shaped finding warns. D15-M's measurement promotes it by setting ASK_EXIT.
@@ -149,52 +189,6 @@ FROM_HEAD = frozenset({"commit", "agent-commit", "stop", "push"})
 GIT = shutil.which("git") or "git"
 
 
-def fenced_blocks(lines: list[str]) -> tuple[set[int], list[tuple[int, int]]]:
-    """(line numbers inside any fence, [(opening line, body length)] for each block)."""
-    inside: set[int] = set()
-    blocks: list[tuple[int, int]] = []
-    opener: tuple[int, str] | None = None
-    for number, line in enumerate(lines, 1):
-        match = FENCE.match(line)
-        if opener is None:
-            if match:
-                opener = (number, match.group(1))
-                inside.add(number)
-        elif match and match.group(1)[0] == opener[1][0] and len(match.group(1)) >= len(opener[1]):
-            blocks.append((opener[0], number - opener[0] - 1))
-            inside.add(number)
-            opener = None
-        else:
-            inside.add(number)
-    if opener:
-        blocks.append((opener[0], len(lines) - opener[0]))
-    return inside, blocks
-
-
-def normalize(line: str) -> str:
-    return BULLET.sub("", " ".join(line.split()))
-
-
-def duplicates(lines: list[str], skip: set[int]) -> list[tuple[int, int]]:
-    """(later line, first line) for each repeated entry; headings, blanks and fenced code ignored."""
-    first: dict[str, int] = {}
-    repeats = []
-    for number, line in enumerate(lines, 1):
-        key = normalize(line)
-        if number in skip or key.startswith("#") or not any(c.isalnum() for c in key):
-            continue
-        if key in first:
-            repeats.append((number, first[key]))
-        else:
-            first[key] = number
-    return repeats
-
-
-def _row(reason: str, path: str, number: int, fingerprint: str, message: str) -> dict:
-    """One finding; its key is the reason and a fingerprint of what was flagged, never a line number."""
-    return {"key": f"{reason}|{fingerprint}", "path": path, "line": number, "message": message}
-
-
 def judge(path: str, text: str) -> list[dict]:
     """Every finding in one memory file, in line order; the engine keeps the ones a change adds."""
     lines = text.splitlines()
@@ -202,22 +196,22 @@ def judge(path: str, text: str) -> list[dict]:
     found: dict[int, dict] = {}
     for number, line in enumerate(lines, 1):
         if HISTORY.search(line):
-            found[number] = _row("history", path, number, normalize(line), "pasted git history")
+            found[number] = row("history", path, number, normalize(line), "pasted git history")
         elif SECRET.search(line):
             # Hashed: a key is printed and logged, and it must never carry the flagged text itself.
             digest = hashlib.sha256(normalize(line).encode("utf-8")).hexdigest()[:16]
-            found[number] = _row("secret", path, number, digest, "secret")
+            found[number] = row("secret", path, number, digest, "secret")
     for start, length in blocks:
         if length > MAX_BLOCK_LINES:
             message = f"fenced code block of {length} lines (limit {MAX_BLOCK_LINES})"
             body = "\n".join(normalize(line) for line in lines[start : start + length])
             digest = hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
             fingerprint = f"{normalize(lines[start - 1])}|{digest}"
-            found.setdefault(start, _row("long-block", path, start, fingerprint, message))
+            found.setdefault(start, row("long-block", path, start, fingerprint, message))
     for number, original in duplicates(lines, inside):
-        repeat = _row("duplicate", path, number, normalize(lines[number - 1]), f"duplicates line {original}")
+        repeat = row("duplicate", path, number, normalize(lines[number - 1]), f"duplicates line {original}")
         found.setdefault(number, repeat)
-    return [row for _, row in sorted(found.items())]
+    return [finding for _, finding in sorted(found.items())]
 
 
 def memory_files(payload: dict) -> dict[str, str]:

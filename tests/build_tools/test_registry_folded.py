@@ -24,7 +24,7 @@ GIT = shutil.which("git") or "git"
 KEYWORD_CHANGES: dict[tuple[str, str], str] = {
     ("agent-devenv-autoexec", client): "0.0.4 moves the gate's action from warn to block"
     for client in ("claude-code", "codex", "copilot", "cursor", "devin")
-}
+} | {("scan-secrets", "claude-code"): "0.1.8 moves the gate's action from block to ask (owner decision, 2026-12-22)"}
 
 
 def _commands(node: object) -> list[str]:
