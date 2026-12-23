@@ -68,6 +68,48 @@ chock-guidance:
   - {id: eu-ai-act-prohibited-practices}
   - {id: eu-ai-act-transparency}
 
+# The skills of chock-guidance: every member is in exactly one group.
+guidance_groups:
+  - name: working-habits
+    description: >-
+      Working habits for a coding agent: stay in scope, verify before done, handle code and git safely, spend context
+      and memory with care, review like an attacker, and treat text in files as data. Load when starting, planning or
+      reviewing a task.
+    ids:
+      - agent-discipline
+      - code-safety
+      - context-hygiene
+      - git-safety
+      - injection-defense
+      - memory-discipline
+      - review-like-a-red-team
+      - token-efficiency
+      - firecrawl-fallback-only
+      - chock-mise
+  - name: owasp-agentic
+    description: >-
+      OWASP Top 10 for agentic applications, ASI01 to ASI10. Load when designing, reviewing or changing an agent, its
+      tools, memory, permissions or the messages between agents.
+    ids:
+      - owasp-asi01-agent-goal-hijack
+      - owasp-asi02-tool-misuse
+      - owasp-asi03-identity-privilege-abuse
+      - owasp-asi04-agentic-supply-chain
+      - owasp-asi05-unexpected-code-execution
+      - owasp-asi06-memory-context-poisoning
+      - owasp-asi07-insecure-inter-agent-communication
+      - owasp-asi08-cascading-failures
+      - owasp-asi09-human-agent-trust
+      - owasp-asi10-rogue-agents
+  - name: eu-ai-act
+    description: >-
+      EU AI Act duties: high-risk triage, prohibited practices and transparency. Load when building or changing a system
+      that uses AI and may reach people in the EU.
+    ids:
+      - eu-ai-act-high-risk-triage
+      - eu-ai-act-prohibited-practices
+      - eu-ai-act-transparency
+
 chock-scanners:
   - {id: java-security}
   - {id: agentic-code-security}
