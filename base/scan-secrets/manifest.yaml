@@ -2,17 +2,17 @@ id: scan-secrets
 name: "Scan Secrets"
 version: "0.1.8"
 description: >
-  Asks a person while they work, fails the check on GitHub: vendor tokens (AWS, GitHub, Slack, OpenAI), JWTs,
-  private-key blocks, named key/token/secret/password values, URI and Authorization literals, Azure
-  keys, CLI password flags, npm/netrc/docker/kube/WordPress lines; files by name (.env*, .key, key
-  stores, SSH keys, tfstate, browser stores). Allows AWS's example keys, a command password beside a
-  loopback host, sort.key. Misses: passwords under 12 characters outside commands and credential
-  files, XML elements, entropy, checksums, cards, JSON and kubeconfig structure, Stripe test keys,
-  a harmless .env (asked), ALL_CAPS or stock-word credential-file values, fc/xai keys in a path,
-  split or encoded values, unlisted names, spaces in quotes, headerless .pem, references,
-  placeholders, expressions. Nobody to answer: a client without ask denies, a person's commit is
-  refused until they run the command named, turn end warns, CI fails. Runs: commit, agent write,
-  turn end, CI. Pragma same line; agent: only if in HEAD; MCP gateway: never.
+  Asks while you work, fails the check on GitHub: vendor tokens, JWTs, private keys, named
+  key/token/secret/password values, URI and Authorization literals, Azure keys, CLI password flags,
+  npm/netrc/docker/kube/WordPress lines; files by name (.env*, .key, key stores, SSH keys, tfstate,
+  browser stores). Allows AWS's example keys, a command password beside a loopback host, sort.key.
+  Misses: passwords under 12 characters outside commands and credential files, XML elements,
+  entropy, checksums, cards, JSON and kubeconfig structure, Stripe test keys, a harmless .env
+  (asked), ALL_CAPS or stock-word credential-file values, fc/xai keys in a path, split or encoded
+  values, unlisted names, spaces in quotes, headerless .pem, references, placeholders, expressions.
+  No ask in the client: denied; a person's commit is refused until they run the command named; turn
+  end warns. Runs: commit, agent write, turn end, CI. Pragma same line; agent: only if in HEAD; MCP
+  gateway: never.
 artifact: hook
 enforcement: block
 mandatory: true
