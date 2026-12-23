@@ -7,7 +7,7 @@
 | | |
 | :--- | :--- |
 | **Type** | `hook` |
-| **On Claude Code** | blocks — blocks on an agent's file writes and at turn end. If the hook errors, the action goes through (measured) |
+| **On Claude Code** | asks — asks on an agent's file writes. It refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured) |
 | **Manifest tier** | `enforcement: block` (propagation and index ranking; not what it blocks) |
 | **Mechanism** | content_regex gate |
 | **Reaches** | `enforced-at-commit` — the command exits non-zero and the commit does not happen |
@@ -19,7 +19,7 @@
 
 ## What it is about
 
-Blocks credentials: vendor tokens (AWS, GitHub, GitLab, Slack, OpenAI, HF, ...), JWTs, private-key and PGP blocks, named key/token/secret/password values (JSON, YAML, env, HCL, code), URI creds, Authorization literals, Azure storage keys and SAS signatures, CLI password flags; files by path (.env*, .key, .p12, .pfx, .jks, .keystore). Allows AWS's documented example keys and a command password beside a loopback host. Misses: split or encoded values, a value split across lines, a password flag of a tool not listed, a quote escaped twice, quoted values with spaces, unlisted names, a .pem file with no header line, reference-, placeholder- or expression-like values (a call, a subscript, a member chain, a lower-case dotted passphrase). Runs: commit, agent write, turn end. Pragma same line; agent: only if in HEAD; MCP gateway: never.
+Asks while you work, fails the check on GitHub: vendor tokens, JWTs, private keys, named key/token/secret/password values, URI and Authorization literals, Azure keys, CLI password flags, npm/netrc/docker/kube/WordPress lines; files by name (.env*, .key, key stores, SSH keys, tfstate, browser stores). Allows AWS's example keys, a command password beside a loopback host, sort.key. Misses: passwords under 12 characters outside commands and credential files, XML elements, entropy, checksums, cards, JSON and kubeconfig structure, Stripe test keys, a harmless .env (asked), ALL_CAPS or stock-word credential-file values, fc/xai keys in a path, split or encoded values, unlisted names, spaces in quotes, headerless .pem, references, placeholders, expressions. No ask in the client: denied; a person's commit is refused until they run the command named; turn end warns. Runs: commit, agent write, turn end, CI. Pragma same line; agent: only if in HEAD; MCP gateway: never.
 
 ## What it solves
 
@@ -27,7 +27,7 @@ Credentials reaching history, where deleting them does not remove them. Every ke
 
 ## How it works
 
-A declarative `content_regex` gate, evaluated on `commit` and `tool_use`, action `block`.
+A declarative `content_regex` gate, evaluated on `commit` and `tool_use`, action `ask`.
 
 Parameters, from `manifest.yaml`:
 
@@ -38,7 +38,7 @@ Parameters, from `manifest.yaml`:
 
 On a match it prints:
 
-> Potential secret detected in this change. Remove credentials and rotate any exposed keys. '# pragma: allowlist secret' on the same line marks a documented test fixture; in the agent (tool use, the turn's end) it counts only when that exact line is already committed in HEAD, so an agent asks a person rather than writing the pragma itself.
+> The files listed hold a value shaped like a credential, or are files that usually hold one. It may be made up: if it is not a real secret, say yes; the check on GitHub still fails on it. If it is real, remove it and change (rotate) it. For a stand-in value, write ${SECRET_VALUE}; a file asked about by its name stays asked about. '# pragma: allowlist secret' on the same line marks a documented test fixture; in the agent (tool use, the turn's end) it counts only when that exact line is already committed in HEAD, so an agent asks a person rather than writing the pragma itself.
 
 ## Which primitive it becomes
 
@@ -51,7 +51,7 @@ chock add scan-secrets
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIyMzY2OWVkZmI3ZjI1NjUxMTY2YmZiZDhmM2Y1MjE0M2VlZDg3NmFkIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoic2Nhbi1zZWNyZXRzIiwidmVyc2lvbiI6IjAuMS43Iiwic2hhMjU2IjoiYjFmZTZjMDAxNDE3MjlmN2U4ZDA1YWJhYzJmMjdmY2Y2YTNjNmU2NTFmNWY0OGVjMmFiMTc1MTc1ZDMyOTcwYyJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiI5ZjE4YmViOGRmNWRmMjRjOGIxYzFlNDdiMjg5NjQwZWY4YzgzNTk0In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoic2Nhbi1zZWNyZXRzIiwidmVyc2lvbiI6IjAuMS44Iiwic2hhMjU2IjoiMGNmYjA4OTNkMjU4N2RhN2NhMjU0ZDA4OWYzZjA0MmU1YTU0MjA2NjRiMTU1MDQzZjQyM2U4Y2QzNjIxMTIxMSJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
