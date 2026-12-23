@@ -54,4 +54,4 @@ changelog:
 - version: 0.1.1
   date: '2026-12-23'
   changes:
-  - "The shell guard follows cd, pushd, popd, subshells and git -C before it resolves a path (tests in test_guard_folders.py), so it judges the same from the root, a subfolder or a nested repository; a nested repository is also held to the scope of the repository around it. Where the line leaves it open whether or where the shell moved, the folder before still counts too. Still missed or over-refused: env -C, make -C, a folder named by a variable, and a cd inside bash -c, a pipeline or a condition."
+  - "The shell guard no longer adds its start folder to a path on a line that may change folder (tests in test_guard_folders.py). A line with a cd, pushd, popd, -C, --chdir, or a shell or interpreter given a script has each relative path judged from the root, the start folder and every folder the line names, and one outside refuses it; over 16 named folders is refused. A line starting `cd <existing folder> &&` with no later change is read from that folder. Over-refused: work in scope from only one of those folders. Missed: a folder change the line does not name (a script file, an alias, CDPATH)."

@@ -16,9 +16,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import readfrom
 import taskscope as ts
-from chock_shellparse import Cmd, git_parts
-from folders import walk
+from chock_shellparse import Cmd, commands, git_parts
 
 UNREAD = re.compile(r"[$`*?\[{~]")  # a path the shell expands: the guard cannot name the file
 SED_SCRIPT_FLAGS = ("-e", "-f", "--expression", "--file")
@@ -108,62 +108,49 @@ def top_and_prefix() -> tuple[Path, str]:
     return Path(rows[0]), rows[1] if len(rows) > 1 else ""
 
 
-def judges(root: Path) -> list[tuple[Path, ts.Scope]]:
-    """The scopes that bind work started in `root`: its own, and that of each repository it is nested in."""
-    tops = [root, *(up for up in root.parents if (up / ".git").exists() and common_dir(up) != common_dir(root))]
-    return [(top, scope) for top in tops if (scope := ts.read_scope(top)) is not None]
+def placed(root: Path, folder: str, given: str) -> tuple[bool, str | None]:
+    """(judged here, repo-relative path) of `given` read from `folder`; a None path leaves the repository."""
+    if ts.is_absolute(given):
+        return not ts.outside_repo(root, given), ts.relative(root, given)
+    base = ts.relative(root, folder)
+    if base is None:  # a folder outside the repository: only what comes back into it is judged
+        path = ts.relative(root, posixpath.normpath(f"{folder}/{given}"))
+        return path is not None, path
+    return True, ts.normalise(f"{base}/{given}")
 
 
-def common_dir(top: Path) -> str:
-    """What a repository and its linked worktrees share."""
-    found = subprocess.run(
-        ["git", "rev-parse", "--git-common-dir"],  # noqa: S607
-        cwd=top,
-        capture_output=True,
-        text=True,
-        timeout=10,
-        check=False,
-    )
-    return os.path.realpath(os.path.join(top, found.stdout.strip()))
-
-
-def judged(top: Path, scope: ts.Scope, full: str, *, removes: bool, start: Path) -> str | None:
-    """Why the absolute path `full`, inside `top`, is outside that repository's scope; None when it is not."""
-    path = ts.relative(top, full)
+def judged(root: Path, scope: ts.Scope, folder: str, given: str, *, removes: bool) -> str | None:
+    """Why `given`, read from `folder`, is outside the scope; None when it is not."""
+    here, path = placed(root, folder, given)
+    if not here:
+        return None  # outside the repository: not a change to it
     if not path:
-        return ". (the repository root)"
-    reverted = removes and untracked(top, path)
-    if reverted and top != start and (inner := ts.relative(start, full)):
-        reverted = ts.head_blob(start, inner) is None
-    if ts.is_scope_file(path) or reverted:
+        return f"{given} (leaves the repository)" if path is None else given
+    if ts.is_scope_file(path) or (removes and untracked(root, path)):
         return None  # the scope file is the other guards' to protect; removing a new file is a revert
-    probe = f"{path}/x" if (top / path).is_dir() else path
-    found = ts.judge(top, scope, [probe])
+    probe = f"{path}/x" if (root / path).is_dir() else path
+    found = ts.judge(root, scope, [probe])
     return found[0].replace(probe, path, 1) if found else None
 
 
 def check(raw: str) -> str | None:
     root, prefix = top_and_prefix()
-    bound = judges(root)
-    if not bound:
+    scope = ts.read_scope(root)
+    if scope is None:
         return None
-    start = (root / prefix).as_posix()
-    outermost = bound[-1][0]
-    outside: dict[str, ts.Scope] = {}
-    for cmd, folders in walk(raw, start):
+    try:
+        folders = readfrom.folders(raw, root.as_posix(), (root / prefix).as_posix())
+    except readfrom.TooManyError:
+        return ts.refusal(scope, [f"a line naming more than {readfrom.LIMIT} folders (split the command)"])
+    outside: set[str] = set()
+    for cmd in commands(raw):
         removes = cmd.name in ("rm", "unlink") or (cmd.name == "git" and git_parts(cmd.args)[0] == "rm")
         for given, folder in itertools.product(targets(cmd), folders):
             if not given or UNREAD.search(given):
                 continue
-            absolute = ts.is_absolute(given)
-            full = posixpath.normpath((given if absolute else f"{folder}/{given}").replace("\\", "/"))
-            inside = [(top, scope) for top, scope in bound if ts.relative(top, full) is not None]
-            if not inside and not absolute and ts.relative(outermost, folder) is not None:
-                outside[f"{given} (leaves the repository)"] = bound[0][1]
-            for top, scope in inside:  # outside every repository: not a change to one
-                if why := judged(top, scope, full, removes=removes, start=root):
-                    outside[why] = scope
-    return ts.refusal(next(iter(outside.values())), sorted(outside)) if outside else None
+            if why := judged(root, scope, folder, given, removes=removes):
+                outside.add(why)
+    return ts.refusal(scope, sorted(outside)) if outside else None
 
 
 def run(argv: list[str]) -> int:

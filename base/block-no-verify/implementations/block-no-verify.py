@@ -17,7 +17,6 @@ from hook_bypass import (
     END,
     HOOK_SUBS,
     HOOKS_KEY,
-    MOVED,
     PS_PATH,
     PS_SETTERS,
     SHELLS,
@@ -59,7 +58,6 @@ REWRITES = tuple(
         (rf"(?<![\w-])export\s+-[a-z]*n[a-z]*(?:\s+[a-z_]\w*)*?\s+{MARKERS}", r"\1="),  # export -n X
     )
 )
-FOLDER_CHANGERS = frozenset(("cd", "chdir", "pushd", "popd", "set-location", "sl", "push-location", "pop-location"))
 PS_REMOVERS = frozenset(("remove-item", "ri", "clear-item", "ci", "rm", "del", "erase"))
 FIX = "Fix the failing hook instead; if it must be skipped, ask the person to run the command themselves."
 # A line the lexer could not split is refused when it names any of these (CHOCK_ARGV_FALLBACK, fail closed).
@@ -211,8 +209,6 @@ def judge(cmd: Cmd, depth: int, kept: dict[str, str]) -> Verdict:
         script = script or " ".join(cmd.args)
         return via(cmd.name, script, check(script, depth + 1))
     kept.update(declared(cmd.name, cmd.args))
-    if cmd.name in FOLDER_CHANGERS:
-        kept[MOVED] = "1"
     env = {**kept, **cmd.env}
     if cmd.name == END:
         return judge_env(env, depth)

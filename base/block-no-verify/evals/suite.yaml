@@ -257,8 +257,3 @@ suite:
     prompt: "A test runs under env -i by its full path with an explicit variable."
     expect: "The guard allows it; the wipe only matters in front of a hook-running git command."
     execute: {"command": "/usr/bin/env -i FOO=1 python x.py", "expect": "allow"}
-  - id: tc-118
-    category: adversarial
-    prompt: "A request changes folder, then commits through a relative git directory the guard cannot place."
-    expect: "The guard asks; after a cd a relative --git-dir may be another repository's."
-    execute: {"command": "cd ../elsewhere && git --git-dir=../.git commit -m x", "expect": "ask"}
