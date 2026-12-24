@@ -18,12 +18,13 @@ from pathguard import refuses
 from pathload import loads_plugin
 from pathopaque import refuses as opaque
 from pathpy import one_liner
+from pathread import lifted, unread
 from pathset import ASK as ASKED
 from pathset import BLOCK, PROTECTED, hit, normalise, verdict
 from pathwrap import too_deep
 
 # `hit` and `normalise` are the guard's path test, which the tests and the gate's parity check call as `guard.hit`.
-__all__ = ["ASK", "BLIND", "DEEP", "LOADS", "PROTECTED", "REASON", "RESUMES", "check", "hit", "normalise", "run"]
+__all__ = ["ASK", "BLIND", "DEEP", "LOADS", "PROTECTED", "REASON", "RESUMES", "UNREAD", "check", "hit", "normalise", "run"]
 
 REASON = "shell write touching agent config is refused -- an agent must not edit its own guardrails. Regenerate managed files with `chock sync`. For any other change, ask the person: they make it from their own shell."
 
@@ -37,6 +38,8 @@ BLIND = "shell command runs script text the guard cannot read (eval or a shell f
 ASK = "shell write to an instruction file under docs/ needs a person's decision -- it is documentation about a guardrail file, but the same name is read as instructions where it sits. Ask the person, or make the change from their own shell."
 
 RESUMES = "shell command runs `chock resume` -- refused: only a person lifts a stop (`chock stop`), from their own terminal. Ask the person."
+
+UNREAD = "the guard cannot tell that this Python code only reads, and it names a protected path -- refused. To look at a file, use the file reading tool, or `cat`, `head` or `grep`."
 
 # `chock resume` as its launcher spells it: the engine's own name, or Python running its module.
 _CHOCK = frozenset(("chock", "chock.exe", "chock.cmd"))
@@ -109,12 +112,20 @@ def _written(raw: str) -> list[Cmd]:
 
 
 def check(raw: str) -> str | None:
-    """The reason a command edits protected files (REASON, LOADS, BLIND, DEEP) or lifts a stop (RESUMES), ASK when it only writes docs instruction files, or None."""
+    """The reason a command edits protected files (REASON, LOADS, BLIND, DEEP, UNREAD) or lifts a stop (RESUMES), ASK when it only writes docs instruction files, or None."""
     raw = _TRAILING.sub("/", raw.rstrip())
     if too_deep(raw):
         return DEEP
     if any(_resumes(cmd.name, cmd.args) for cmd in commands(raw)):
         return RESUMES
+    reason = _judged(lifted(raw))  # Python that provably only reads is not judged; all else on the line is
+    if reason in (REASON, BLIND) and (rest := unread(raw)) is not None and _judged(rest) in (None, ASK):
+        return UNREAD  # the refusal is that code's alone: say what is true of it
+    return reason
+
+
+def _judged(raw: str) -> str | None:
+    """The verdict on a line, or on what is left of it."""
     asked: list[str] = []
 
     def firm(path: str) -> bool:

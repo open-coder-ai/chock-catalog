@@ -5,11 +5,49 @@ from __future__ import annotations
 import ast
 import re
 
+from pathset import hit
+
 # `python3 -I -`: only flags that change no file and run no other code; `-` (or nothing) reads the script from stdin.
 _FLAGS = re.compile(r"-[IEsSBuqOP]+")
 # -I is required: it ignores PYTHON* variables and user site-packages and keeps the working directory off sys.path.
 _ISOLATED = re.compile(r"-[EsSBuqOP]*I[EsSBuqOP]*")
-_MODULES = {"json": frozenset(("load", "loads", "dumps"))}
+# What each importable module may be used for; anything else it holds is unknown, so not read-only.
+_MODULES = {
+    "json": frozenset(("load", "loads", "dumps", "JSONDecodeError")),
+    "sys": frozenset(("argv", "stdin", "stdout", "stderr", "exit")),
+    "os": frozenset(("listdir", "path", "sep")),
+    "os.path": frozenset(
+        ("abspath", "basename", "dirname", "exists", "expanduser", "getmtime", "getsize", "isdir", "isfile")
+        + ("join", "realpath", "relpath", "sep", "split", "splitext")
+    ),
+    "glob": frozenset(("glob", "iglob")),
+    "pathlib": frozenset(("Path",)),
+    "re": frozenset(
+        ("DOTALL", "I", "IGNORECASE", "M", "MULTILINE", "S", "escape", "findall", "finditer", "fullmatch")
+        + ("match", "search", "split", "sub")
+    ),
+    "collections": frozenset(("Counter", "OrderedDict", "defaultdict")),
+}
+_STREAMS = frozenset(("sys.stdin", "sys.stdout", "sys.stderr"))
+_STREAM = frozenset(("flush", "read", "readline", "readlines", "write"))
+_CLASS = "pathlib.Path"  # only called, or asked for home() and cwd(): `Path.replace(a, b)` renames a file
+_REFS = _STREAMS | {"os.path", "sys.argv", _CLASS}  # imported names whose use stays tracked
+# Attributes allowed on a value whose type the tree does not show: reads of str, bytes, list, dict, set, Counter,
+# re matches, open files and Path objects. None of these writes a file on any of them.
+_METHODS = frozenset(
+    ("add", "append", "as_posix", "capitalize", "casefold", "center", "count", "decode", "difference", "encode")
+    + ("end", "endswith", "exists", "expanduser", "extend", "find", "format", "get", "glob", "group", "groupdict")
+    + ("groups", "index", "insert", "intersection", "is_dir", "is_file", "isalnum", "isalpha", "isdigit")
+    + ("islower", "isspace", "isupper", "items", "iterdir", "join", "joinpath", "keys", "ljust", "lower", "lstrip")
+    + ("most_common", "name", "parent", "parents", "partition", "parts", "pop", "read", "read_bytes", "read_text")
+    + ("readline", "readlines", "relative_to", "removeprefix", "removesuffix", "resolve", "reverse", "rfind")
+    + ("rglob", "rjust", "rpartition", "rsplit", "rstrip", "setdefault", "sort", "split", "splitlines", "st_mtime")
+    + ("st_size", "start", "startswith", "stat", "stem", "strip", "suffix", "title", "union", "update", "upper")
+    + ("values", "zfill")
+)
+_REPLACE_ARGS = 2  # str.replace(old, new); Path.replace takes one argument and renames
+# A coding line makes Python read the file as other text than `ast` is given here.
+_CODING = re.compile(r"\A(?:.*\n)??[ \t\f]*#.*?coding[:=]")
 _BANNED = frozenset(
     (
         *("exec", "eval", "compile", "getattr", "setattr", "delattr", "globals", "locals", "vars"),
@@ -44,21 +82,42 @@ def _open(call: ast.Call) -> bool:
     )
 
 
-def _imports(tree: ast.Module) -> dict[str, frozenset[str]] | None:
-    """Each module name the script binds and the attributes it may use, or None when it imports anything else."""
-    modules: dict[str, frozenset[str]] = {}
+def _imports(tree: ast.Module) -> tuple[dict[str, str], bool] | None:
+    """The module, stream or class each imported name stands for, and whether pathlib came in; None for any other import."""
+    bound: dict[str, str] = {}
+    pathlib = False
     for node in ast.walk(tree):
-        if not isinstance(node, (ast.Import, ast.ImportFrom)):
-            continue
         if isinstance(node, ast.Import):
-            if any(a.name not in _MODULES for a in node.names):
+            for alias in node.names:
+                if alias.name not in _MODULES:
+                    return None
+                bound[alias.asname or alias.name.split(".")[0]] = (
+                    alias.name if alias.asname else alias.name.split(".")[0]
+                )
+                pathlib |= alias.name == "pathlib"
+        elif isinstance(node, ast.ImportFrom):
+            allowed = None if node.level else _MODULES.get(node.module or "")
+            if allowed is None or any(a.name not in allowed for a in node.names):
                 return None
-            modules.update({a.asname or a.name: _MODULES[a.name] for a in node.names})
-            continue
-        allowed = _MODULES.get(node.module or "") if not node.level else None
-        if allowed is None or any(a.name not in allowed for a in node.names):
-            return None
-    return modules
+            for alias in node.names:
+                full = f"{node.module}.{alias.name}"
+                if full in _REFS:
+                    bound[alias.asname or alias.name] = full
+            pathlib |= node.module == "pathlib"
+    return bound, pathlib
+
+
+def _ref(node: ast.AST, bound: dict[str, str]) -> str | None:
+    """The module, stream, class or argument list an expression is, when the tree shows it."""
+    if isinstance(node, ast.Name):
+        return bound.get(node.id)
+    if not isinstance(node, ast.Attribute):
+        return None
+    base = _ref(node.value, bound)
+    if base is None or node.attr not in _MODULES.get(base, ()):
+        return None
+    full = f"{base}.{node.attr}"
+    return full if full in _REFS else None
 
 
 def _names(node: ast.AST) -> list[str]:
@@ -69,46 +128,121 @@ def _names(node: ast.AST) -> list[str]:
     return [node.arg] if isinstance(node, ast.keyword) and node.arg else []
 
 
-def _node(node: ast.AST, modules: dict[str, frozenset[str]], calls: set[int]) -> bool:
-    """Whether one node stays inside the read-only subset."""
-    if any(n.startswith("_") or n in _BANNED for n in _names(node)):
-        return False
-    if isinstance(node, ast.Name):
-        if node.id in modules and not isinstance(node.ctx, ast.Load):
-            return False  # a module name rebound
-        return node.id != "open" or id(node) in calls  # `f = open` hides the mode a later call passes
-    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "open":
-        return _open(node)
-    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in modules:
-        return node.attr in modules[node.value.id]
-    return True
+class _Tree:
+    """What one script's imports and calls say about each of its nodes."""
+
+    def __init__(self, tree: ast.Module, bound: dict[str, str], pathlib: bool) -> None:
+        nodes = list(ast.walk(tree))
+        called = [n for n in nodes if isinstance(n, ast.Call)]
+        self.bound = bound
+        self.banned = _BANNED | {"type"} if pathlib else _BANNED  # `type(p).replace` is Path.replace
+        self.calls = {id(n.func) for n in called}
+        self.values = {id(n.value) for n in nodes if isinstance(n, ast.Attribute)}
+        self.replaces = {
+            id(n.func)
+            for n in called
+            if len(n.args) == _REPLACE_ARGS and not n.keywords and not any(isinstance(a, ast.Starred) for a in n.args)
+        }
+
+    def stays(self, node: ast.AST) -> bool:
+        """Whether one node stays inside the read-only subset."""
+        # class bodies and match patterns reach attributes by a name `_names` never sees
+        if isinstance(node, (ast.ClassDef, ast.Match)) or any(
+            n.startswith("_") or n in self.banned for n in _names(node)
+        ):
+            return False
+        if isinstance(node, ast.Call):
+            return not (isinstance(node.func, ast.Name) and node.func.id == "open") or _open(node)
+        if not isinstance(node, (ast.Name, ast.Attribute)):
+            return True
+        if isinstance(node, ast.Attribute) and not (isinstance(node.ctx, ast.Load) and self.attribute(node)):
+            return False
+        if isinstance(node, ast.Name):
+            if node.id in self.bound and not isinstance(node.ctx, ast.Load):
+                return False  # an imported name rebound
+            if node.id == "open" and id(node) not in self.calls:
+                return False  # `f = open` hides the mode a later call passes
+        kind = _ref(node, self.bound)
+        if kind in _MODULES:  # a module only as `module.name`: `o = os` hides what a later attribute is
+            return id(node) in self.values
+        return kind != _CLASS or id(node) in self.values or id(node) in self.calls
+
+    def attribute(self, node: ast.Attribute) -> bool:
+        base = _ref(node.value, self.bound)
+        if base in _MODULES:
+            return node.attr in _MODULES[base]
+        if base in _STREAMS:
+            return node.attr in _STREAM
+        if base == _CLASS:
+            return node.attr in ("home", "cwd")
+        if node.attr == "replace":
+            return id(node) in self.replaces
+        return node.attr in _METHODS
 
 
 def read_only(name: str, args: list[str], scripts: list[str]) -> bool:
-    """Whether `python [flags] [-]` fed these scripts on stdin can open files only for reading and import nothing but json.
+    """Whether `python [flags] [-]` fed these scripts on stdin can open files only for reading and use nothing unlisted.
 
     The subset: builtins without exec, eval, getattr and the like; no name or attribute starting with `_`; `open` only
-    called, in a read mode; no import but json (load, loads, dumps); and always -I. Anything else is not read-only.
+    called, in a read mode; the imports, module names and attributes listed above; and here always -I (pathread.py needs
+    none). Anything else is not read-only.
     """
     if not scripts or not _python(name):
         return False
     return _isolated(args[:-1] if args[-1:] == ["-"] else args) and _subset(scripts)
 
 
+def _parsed(script: str) -> ast.Module | None:
+    """The tree of a script that stays inside the read-only subset, else None."""
+    if _CODING.search(script):
+        return None
+    try:
+        tree = ast.parse(script)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
+    found = _imports(tree)
+    if found is None:
+        return None
+    seen = _Tree(tree, *found)
+    return tree if all(seen.stays(n) for n in ast.walk(tree)) else None
+
+
 def _subset(scripts: list[str]) -> bool:
     """Whether every script parses and stays inside the read-only subset."""
-    try:
-        trees = [ast.parse(s) for s in scripts]
-    except (SyntaxError, ValueError, RecursionError, MemoryError):
+    return all(_parsed(s) is not None for s in scripts)
+
+
+def _written_out(node: ast.AST) -> list[str]:
+    """The literal strings an expression handed to print or a stream shows as they are (not those a call takes)."""
+    if isinstance(node, ast.Call):
+        return []
+    if isinstance(node, ast.Constant):
+        return [node.value] if isinstance(node.value, str) else []
+    return [s for child in ast.iter_child_nodes(node) for s in _written_out(child)]
+
+
+def only_reads(script: str, argv: bool) -> bool:
+    """Whether a script provably only reads, so the line may be judged without it.
+
+    `argv` says words follow it on the line: it must use sys.argv for them. A protected name the script prints as its
+    own text is not a read, and leaves the script to be judged by what it names.
+    """
+    tree = _parsed(script)
+    if tree is None:
         return False
-    for tree in trees:
-        modules = _imports(tree)
-        if modules is None:
-            return False
-        calls = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
-        if not all(_node(n, modules, calls) for n in ast.walk(tree)):
-            return False
-    return True
+    nodes = list(ast.walk(tree))
+    found = _imports(tree)
+    if argv and not any(_ref(n, found[0] if found else {}) == "sys.argv" for n in nodes):
+        return False
+    return not any(
+        hit(text)
+        for n in nodes
+        if isinstance(n, ast.Call)
+        and isinstance(n.func, (ast.Name, ast.Attribute))
+        and (n.func.id if isinstance(n.func, ast.Name) else n.func.attr) in ("print", "write")
+        for arg in n.args
+        for text in _written_out(arg)
+    )
 
 
 def _opened(tree: ast.Module) -> set[str]:
