@@ -21,6 +21,7 @@ GOOD = {
     "chock-guidance": [{"id": "advice"}],
     "chock-scanners": [{"id": "scanner"}],
     "none": [{"id": "idle", "reason": "parked"}],
+    "guidance_groups": [{"name": "habits", "description": "How to work.", "ids": ["advice"]}],
 }
 
 
@@ -109,7 +110,72 @@ FAULTS: list[tuple[str, Callable[[dict], object], str]] = [
     ("schema", lambda d: d.update(schema=2), "schema must be 1"),
     ("not-a-list", lambda d: d.update(none={}), "none: must be a list"),
     ("no-id", lambda d: d["none"].append("idle"), "none: an entry must be a mapping with an id: 'idle'"),
+    ("no-groups", lambda d: d.pop("guidance_groups"), "guidance_groups: must be a list"),
+    (
+        "group-not-a-mapping",
+        lambda d: d["guidance_groups"].append("habits"),
+        "guidance_groups: a group must be a mapping of name, description and ids: 'habits'",
+    ),
+    (
+        "group-unknown-key",
+        lambda d: d["guidance_groups"][0].update(label="x"),
+        "guidance_groups: a group must be a mapping of name, description and ids: ",
+    ),
+    (
+        "ids-not-a-list",
+        lambda d: d["guidance_groups"][0].update(ids="advice"),
+        "guidance_groups: habits: ids must be a list of policy ids",
+    ),
+    (
+        "id-not-a-string",
+        lambda d: d["guidance_groups"][0].update(ids=[["advice"]]),
+        "guidance_groups: habits: ids must be a list of policy ids",
+    ),
+    ("ungrouped", lambda d: d["guidance_groups"][0].update(ids=[]), "advice: in no guidance group"),
+    (
+        "in-two-groups",
+        lambda d: d["guidance_groups"].append({"name": "more", "description": "More.", "ids": ["advice"]}),
+        "advice: in 2 guidance groups",
+    ),
+    (
+        "twice-in-a-group",
+        lambda d: d["guidance_groups"][0]["ids"].append("advice"),
+        "advice: in 2 guidance groups",
+    ),
+    (
+        "grouped-non-member",
+        lambda d: d["guidance_groups"][0]["ids"].append("scanner"),
+        "scanner: in a guidance group, but not a chock-guidance member",
+    ),
+    (
+        "name-twice",
+        lambda d: d["guidance_groups"].append({"name": "habits", "description": "More.", "ids": []}),
+        "guidance_groups: habits: the name is used 2 times",
+    ),
 ]
+
+
+@pytest.mark.parametrize("name", ["Habits", "ha_bits", "ha bits", "-habits", "habits-", "a--b", "a" * 65, "", None, 7])
+def test_a_group_name_that_is_not_a_skill_name_fails(cat: Path, name: object) -> None:
+    doc = _doc()
+    doc["guidance_groups"][0]["name"] = name
+    assert cm.problems(_write(cat, doc)) == [
+        f"guidance_groups: {name!r}: not a skill name (lower-case letters, digits and single hyphens, at most 64)"
+    ]
+
+
+@pytest.mark.parametrize("description", ["", "   ", "a" * 1025, None, 7])
+def test_a_group_description_outside_its_length_fails(cat: Path, description: object) -> None:
+    doc = _doc()
+    doc["guidance_groups"][0]["description"] = description
+    assert cm.problems(_write(cat, doc)) == ["guidance_groups: habits: description must be 1 to 1024 characters"]
+
+
+@pytest.mark.parametrize(("name", "description"), [("a", "a"), ("a" * 64, "a" * 1024)], ids=["shortest", "longest"])
+def test_a_group_at_the_limits_passes(cat: Path, name: str, description: str) -> None:
+    doc = _doc()
+    doc["guidance_groups"][0].update(name=name, description=description)
+    assert cm.problems(_write(cat, doc)) == []
 
 
 @pytest.mark.parametrize(("seed", "problem"), [f[1:] for f in FAULTS], ids=[f[0] for f in FAULTS])

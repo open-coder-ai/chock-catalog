@@ -5,11 +5,12 @@ python tools/check_membership.py     # what CI runs, through its test
 
 A member of `chock` says `recommended` and may name the `chock` member it is `until_merged_into`; a member of
 `chock-guidance` has no gate that blocks or asks. Each member's label, and a guidance member's gate (none or warn), are
-read from its own manifest, never from the file.
+read from its own manifest, never from the file. `guidance_groups` puts each `chock-guidance` member in one named group.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -29,6 +30,10 @@ KEYS = {
 }
 REASONS = ("parked", "client-setting", "retired")
 LABELS = ("production", "draft")
+GROUPS = "guidance_groups"
+GROUP_KEYS = {"name", "description", "ids"}
+SKILL_NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+NAME_MAX, DESCRIPTION_MAX = 64, 1024
 
 
 def _manifests(root: Path) -> dict[str, dict]:
@@ -52,7 +57,7 @@ def _gate(manifest: dict) -> str | None:
 
 def _entries(doc: dict) -> tuple[dict[str, list[dict]], list[str]]:
     """Each list's well-formed entries, and what is wrong with the file's shape."""
-    out: list[str] = [f"unknown top-level key: {k}" for k in doc if k not in {"schema", *KEYS}]
+    out: list[str] = [f"unknown top-level key: {k}" for k in doc if k not in {"schema", GROUPS, *KEYS}]
     if doc.get("schema") != 1:
         out.append("schema must be 1")
     lists: dict[str, list[dict]] = {}
@@ -92,6 +97,38 @@ def _member_problems(name: str, entry: dict, chock: set[str], manifest: dict) ->
     return out
 
 
+def _group_problems(groups: object, guidance: list[str]) -> list[str]:
+    """Each guidance member is in exactly one group, and each group can be a skill."""
+    if not isinstance(groups, list):
+        return [f"{GROUPS}: must be a list"]
+    out: list[str] = []
+    names: Counter[str] = Counter()
+    grouped: Counter[str] = Counter()
+    for group in groups:
+        if not isinstance(group, dict) or set(group) != GROUP_KEYS:
+            out.append(f"{GROUPS}: a group must be a mapping of name, description and ids: {group!r}")
+            continue
+        name, description, ids = group["name"], group["description"], group["ids"]
+        if isinstance(name, str) and len(name) <= NAME_MAX and SKILL_NAME.fullmatch(name):
+            names[name] += 1
+        else:
+            out.append(
+                f"{GROUPS}: {name!r}: not a skill name"
+                f" (lower-case letters, digits and single hyphens, at most {NAME_MAX})"
+            )
+        if not (isinstance(description, str) and description.strip() and len(description) <= DESCRIPTION_MAX):
+            out.append(f"{GROUPS}: {name}: description must be 1 to {DESCRIPTION_MAX} characters")
+        if isinstance(ids, list) and all(isinstance(pid, str) for pid in ids):
+            grouped.update(ids)
+        else:
+            out.append(f"{GROUPS}: {name}: ids must be a list of policy ids")
+    out += [f"{GROUPS}: {name}: the name is used {count} times" for name, count in names.items() if count > 1]
+    out += [f"{pid}: in no guidance group" for pid in guidance if pid not in grouped]
+    out += [f"{pid}: in {count} guidance groups" for pid, count in grouped.items() if count > 1]
+    out += [f"{pid}: in a guidance group, but not a {GUIDANCE} member" for pid in grouped if pid not in guidance]
+    return out
+
+
 def problems(root: Path = ROOT) -> list[str]:
     """Everything wrong with the membership file against the policy folders of `root`."""
     doc = yaml.safe_load((root / MEMBERSHIP).read_text(encoding="utf-8"))
@@ -103,6 +140,7 @@ def problems(root: Path = ROOT) -> list[str]:
     out += [f"{pid}: a policy folder missing from the file" for pid in manifests if pid not in listed]
     out += [f"{pid}: listed {count} times" for pid, count in listed.items() if count > 1]
     out += [f"{pid}: unknown id, no policy folder has it" for pid in listed if pid not in manifests]
+    out += _group_problems(doc.get(GROUPS), [e["id"] for e in lists[GUIDANCE]])
     chock = {e["id"] for e in lists[CHOCK]}
     for name, entries in lists.items():
         for entry in entries:
