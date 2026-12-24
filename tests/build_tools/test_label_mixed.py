@@ -10,7 +10,6 @@ from agentseam import matrix
 from chock.plugin import bundle_grade
 from label_honesty import (
     CANNOT,
-    CANNOT_EITHER,
     CANNOT_SHELL,
     FAIL_OPEN_BASIS,
     FAIL_OPEN_SAYS,
@@ -82,8 +81,9 @@ def test_an_asking_gate_is_not_counted_twice(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("agent", "tail"),
     [
-        ("claude_code", f"{MIXED_SAYS} asks at the write and refuses at turn end, {CANNOT}"),
-        ("codex_cli", f"{MIXED_SAYS} refuses at both points, {CANNOT_EITHER}"),
+        ("claude_code", f"{MIXED_SAYS} asks at the write and warns at turn end"),
+        ("codex_cli", f"{MIXED_SAYS} refuses at the write, {CANNOT}, and warns at turn end"),
+        ("devin", f"{MIXED_SAYS} refuses at the write, {CANNOT}, and shows nothing at turn end"),
     ],
 )
 def test_a_blocking_gates_ask_cases_follow_what_the_client_honours(agent: str, tail: str) -> None:
@@ -97,9 +97,9 @@ def test_a_turn_end_only_gate_says_what_happens_there() -> None:
     grade, says = honest_mixed(bundle_grade.STOP_ONLY, STOP_SAYS, hooks, "devin", Asks(True, False))
     assert (grade, says) == (
         bundle_grade.STOP_ONLY,
-        f"{STOP_SAYS}. Where its description says it asks, it refuses at turn end, {CANNOT}",
+        f"{STOP_SAYS}. Where its description says it asks, it shows nothing at turn end",
     )
-    assert "refuses" in says
+    assert "refuses" not in says
 
 
 def test_a_guards_ask_cases_follow_chock_can_ask() -> None:
@@ -135,7 +135,8 @@ def test_a_guard_beside_a_gate_words_each_half() -> None:
     assert grade == bundle_grade.BLOCKS
     assert says == (
         f"{GUARD_SAYS}. Where its description says it asks, it refuses, {CANNOT_SHELL}."
-        f" {GATE_SAYS[:1].upper()}{GATE_SAYS[1:]}. Where its description says it asks, it refuses at both points, {CANNOT_EITHER}"
+        f" {GATE_SAYS[:1].upper()}{GATE_SAYS[1:]}. Where its description says it asks, it refuses at the write, {CANNOT},"
+        " and warns at turn end"
     )
     only_guard = honest_mixed(bundle_grade.BLOCKS, both, hooks, "codex_cli", Asks(False, True))[1]
     assert (
@@ -145,13 +146,13 @@ def test_a_guard_beside_a_gate_words_each_half() -> None:
 
 
 def test_a_degraded_asking_gate_keeps_honest_asks_words_and_gains_the_guards() -> None:
-    degraded = f"{GUARD_SAYS}. Refuses an agent's file writes and refuses at turn end, {CANNOT_EITHER}"
+    degraded = f"{GUARD_SAYS}. Refuses an agent's file writes, {CANNOT}. It warns at turn end"
     _, says = honest_mixed(
         bundle_grade.BLOCKS, degraded, _hooks("PreToolUse", "Stop", guard=True), "codex_cli", Asks(False, True)
     )
     assert says == (
         f"{GUARD_SAYS}. Where its description says it asks, it refuses, {CANNOT_SHELL}."
-        f" Refuses an agent's file writes and refuses at turn end, {CANNOT_EITHER}"
+        f" Refuses an agent's file writes, {CANNOT}. It warns at turn end"
     )
 
 
