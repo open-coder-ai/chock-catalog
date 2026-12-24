@@ -50,8 +50,27 @@ def test_a_folder_that_cannot_be_listed_is_not_scratch(tmp_path, monkeypatch) ->
     def refuse(_path: Path) -> None:
         raise PermissionError
 
-    monkeypatch.setattr(Path, "iterdir", refuse)
+    monkeypatch.setattr(os, "scandir", refuse)
     check(tmp_path, "here", f"rm -rf {tmp_path.as_posix()}/shut", BLOCK, monkeypatch)
+
+
+@pytest.mark.parametrize("held", ["a/repo/.git", "vendor/m/.git", "a/b/c/d/.git"])
+def test_a_repository_deeper_down_is_found(tmp_path, held, monkeypatch) -> None:
+    write(tmp_path, {f"top/{held}": "x\n", "here/x": ""})
+    check(tmp_path, "here", f"rm -rf {tmp_path.as_posix()}/top", BLOCK, monkeypatch)
+
+
+def test_the_entry_budget_is_one_for_the_line(tmp_path, monkeypatch) -> None:
+    write(tmp_path, {f"{d}/{n}": "" for d in ("one", "two") for n in range(501)} | {"here/x": ""})
+    one, two = (f"{tmp_path.as_posix()}/{d}" for d in ("one", "two"))
+    check(tmp_path, "here", f"rm -rf {one}", OK, monkeypatch)
+    check(tmp_path, "here", f"rm -rf {one} {two}", BLOCK, monkeypatch)
+
+
+def test_a_link_inside_the_target_is_not_followed(tmp_path, monkeypatch) -> None:
+    write(tmp_path, {"top/a": "", "other/repo/.git": "x\n", "here/x": ""})
+    (tmp_path / "top" / "link").symlink_to(tmp_path / "other")
+    check(tmp_path, "here", f"rm -rf {tmp_path.as_posix()}/top", OK, monkeypatch)
 
 
 @pytest.mark.parametrize("below", ["", "/inner", "/.."])

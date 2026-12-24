@@ -4,8 +4,8 @@ A named folder under /tmp, removed before anything else on the line runs, and `f
 files below the folder it starts in. Anything either reader cannot place keeps the verdict it had.
 """
 
+import os
 import re
-from itertools import islice
 from pathlib import Path
 
 from chock_shellparse import Cmd
@@ -14,11 +14,13 @@ _TEMP = ("/tmp/", "/var/tmp/")  # noqa: S108 -- the paths a command names, nothi
 _UNPLACED = re.compile(r"[$`*?\[\]{}\\]")
 #: The line opens with the rm (a plain `cd` or `set` apart), and nothing runs inside it.
 _FIRST = re.compile(
-    r"\s*(?:(?:cd|set)(?![\w-])[^;&|<>$`()\n]*(?:&&|;|\n)\s*)*"
+    # No quote, backslash or comment before the rm: the first separator is then the real one.
+    r"""\s*(?:(?:cd|set)(?![\w-])[^;&|<>$`()'"\\#\n]*(?:&&|;|\n)\s*)*"""
     r"""rm(?=\s)(?:[^;&|<>$`()'"\n]|'[^']*'|"[^"$`]*"|>(?:&\d)?)*(?=[;|\n]|(?<!>)&|$)"""
 )
 _MOST_OPERANDS = 50
-_MOST_ENTRIES = 1000
+_MOST_ENTRIES = 1000  # listed below all the scratch folders of one line together
+_DEPTH = 4
 _REGENERABLE = frozenset(("*.pyc", "*.pyo", "__pycache__", ".DS_Store"))
 _PLAIN = re.compile(r"-type [fd]|-(max|min)depth \d+|-print")
 
@@ -34,17 +36,31 @@ def _repository(path: Path) -> bool:
     return (path / ".git").exists() or ((path / "HEAD").is_file() and (path / "objects").is_dir())
 
 
-def _near_repository(real: Path, temp: Path) -> bool:
-    """A repository at the target, above it below the temp folder, or one level down; too wide to see counts."""
+def _near_repository(real: Path, temp: Path, left: list[int]) -> bool:
+    """A repository at the target, above it below the temp folder, or a few levels down; a spent budget counts."""
     try:
-        below = list(islice(real.iterdir(), _MOST_ENTRIES + 1)) if real.is_dir() else []
-        above = [p for p in (real, *real.parents) if temp in p.parents]
-        return len(below) > _MOST_ENTRIES or any(_repository(p) for p in (*above, *below))
+        if any(_repository(p) for p in (real, *real.parents) if temp in p.parents):
+            return True
+        level = [real] if real.is_dir() and not real.is_symlink() else []
+        for _ in range(_DEPTH):
+            below: list[Path] = []
+            for folder in level:
+                with os.scandir(folder) as entries:
+                    for entry in entries:
+                        left[0] -= 1
+                        if left[0] < 0:
+                            return True
+                        if entry.is_dir(follow_symlinks=False):
+                            if _repository(Path(entry.path)):
+                                return True
+                            below.append(Path(entry.path))
+            level = below
     except OSError:
         return True
+    return False
 
 
-def scratch(path: str) -> bool:
+def scratch(path: str, left: list[int]) -> bool:
     """`/tmp/<name>` or deeper, spelled out, clear of the working tree, HOME and any repository."""
     base = next((t for t in _TEMP if path.startswith(t)), None)
     if base is None or _UNPLACED.search(path):
@@ -58,7 +74,7 @@ def scratch(path: str) -> bool:
     kept = (_working_tree(), Path.home().resolve())
     if temp is None or any(real == k or k in real.parents or real in k.parents for k in kept):
         return False
-    return not _near_repository(real, temp)
+    return not _near_repository(real, temp, left)
 
 
 def relaxed(cmd: Cmd, raw: str, *, first: bool) -> Cmd:
@@ -68,7 +84,8 @@ def relaxed(cmd: Cmd, raw: str, *, first: bool) -> Cmd:
     operands = [a for a in cmd.args if not a.startswith("-")]
     if cmd.name != "rm" or not first or len(operands) > _MOST_OPERANDS or not _FIRST.match(raw):
         return cmd
-    return cmd._replace(args=[a for a in cmd.args if Path(a).name == ".git" or not scratch(a)])
+    left = [_MOST_ENTRIES]
+    return cmd._replace(args=[a for a in cmd.args if Path(a).name == ".git" or not scratch(a, left)])
 
 
 def regenerable_find(args: list[str]) -> bool:

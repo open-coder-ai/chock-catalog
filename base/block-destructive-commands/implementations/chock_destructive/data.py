@@ -11,8 +11,13 @@ _VERBED = frozenset(("pnpm", "yarn", "bun", "poetry", "uv", "pipenv", "pdm", "bu
 _VERBS = frozenset(("exec", "dlx", "run", "x"))
 _VALUES = frozenset(("-p", "--package", "-d", "--schema", "-c", "--config", "-n", "--name", "-x", "--app", "--env"))
 _PYTHON = re.compile(r"python[\d.]*|py")
-_TEST_ENV = (("RAILS_ENV", "test"), ("APP_ENV", "testing"), ("NODE_ENV", "test"))
-_TEST_ARGS = frozenset(("--env=testing", *(f"{k}={v}" for k, v in _TEST_ENV)))
+#: Each tool's own variable and test value; a stack or a hosted database has none.
+_TEST_ENV = {
+    "rails": ("RAILS_ENV", "test"),
+    "rake": ("RAILS_ENV", "test"),
+    "artisan": ("APP_ENV", "testing"),
+    "prisma": ("NODE_ENV", "test"),
+}
 
 
 def _base(word: str) -> str:
@@ -59,11 +64,25 @@ _WIPES: dict[str, Callable[[list[str], list[str]], bool]] = {
 }
 
 
+def _test_database(cmd: Cmd, name: str) -> bool:
+    """The command names the test database, and gives its variable (or artisan's --env) no other value."""
+    if name not in _TEST_ENV:
+        return False
+    key, test = _TEST_ENV[name]
+    keys = (key, "--env") if name == "artisan" else (key,)
+    values = [cmd.env[key]] if key in cmd.env else []
+    for arg, after in zip(cmd.args, [*cmd.args[1:], ""], strict=True):
+        flag, equals, value = arg.partition("=")
+        if flag in keys:
+            values.append(value if equals else after)
+    return set(values) == {test}
+
+
 def _harmless(cmd: Cmd, name: str, args: list[str]) -> bool:
     """Help, a test database named on the command itself, or alembic only printing its SQL."""
     if flags_of(args) & {"--help"} or "-h" in args or (name == "alembic" and "--sql" in args):
         return True
-    return bool(_TEST_ARGS & set(cmd.args)) or any(cmd.env.get(k) == v for k, v in _TEST_ENV)
+    return _test_database(cmd, name)
 
 
 def wipes(cmd: Cmd) -> Hit:
