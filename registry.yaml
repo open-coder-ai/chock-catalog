@@ -802,9 +802,9 @@ policies:
     .git/{hooks,config}, policy implementations/: redirect, rm/mv/tee/sed -i, cp into, git checkout/restore,
     a write through a symlink; CLAUDE_CODE_PLUGIN_DIRS, claude --plugin-dir, chock resume (best effort).
     Any case. An instruction file under docs/ asks a person. Coarse: also eval or sh -c of computed
-    text, shells fed by pipe/variable, interpreter one-liners naming such a path. Reads (also Python
-    that provably only reads), `chock sync` pass. Edit/Write: tool gate, same set and verdicts. Misses:
-    ~/.config/, script writes, a hard link, 7z, cpio, huge archives.'
+    text, shells fed by pipe/variable, one-liners naming such a path (not Python reads). Reads, `chock
+    sync` pass. Edit/Write: tool gate, same set and verdicts. Misses: ~/.config/, script writes, a hard
+    link, 7z, cpio, huge archives.'
 - id: protect-ci-workflows
   path: base/protect-ci-workflows
   version: 0.3.0

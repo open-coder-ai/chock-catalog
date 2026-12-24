@@ -9,8 +9,8 @@ description: >
   plugin roots, project config of Kilo Code, opencode, Factory, Amp, Continue and Goose, .git/{hooks,config}, policy
   implementations/: redirect, rm/mv/tee/sed -i, cp into, git checkout/restore, a write through a symlink;
   CLAUDE_CODE_PLUGIN_DIRS, claude --plugin-dir, chock resume (best effort). Any case. An instruction file under docs/ asks a
-  person. Coarse: also eval or sh -c of computed text, shells fed by pipe/variable, interpreter one-liners naming such
-  a path. Reads (also Python that provably only reads), `chock sync` pass. Edit/Write: tool gate, same set and verdicts. Misses: ~/.config/,
+  person. Coarse: also eval or sh -c of computed text, shells fed by pipe/variable, one-liners naming such
+  a path (not Python reads). Reads, `chock sync` pass. Edit/Write: tool gate, same set and verdicts. Misses: ~/.config/,
   script writes, a hard link, 7z, cpio, huge archives.
 artifact: rule
 enforcement: advise
@@ -72,6 +72,7 @@ changelog:
   date: '2026-12-24'
   changes:
   - "Behaviour change, false positives fixed (tc-1606, tc-1616, tc-1620; tests in test_protect_agent_config_pyread.py). Python that provably only reads passes, whatever protected path it opens or lists, with or without -I, by `-c` or a quoted here-document, beside other commands on the line, with output to the terminal or to a command that only reads. The imports and attributes it may use are allowlists (json, sys, os, os.path, glob, pathlib, re, collections); anything unknown is not read-only."
+  - "Stricter about what counts as reading: only a line read by a POSIX shell is taken apart (not PowerShell or cmd), and code the guard cannot prove to the end is judged as before."
   - "New words: Python the guard cannot tell only reads, where that code alone is the reason, is refused as that instead of as a shell write."
   - "Newly refused: a script that was read-only before and calls an attribute outside the allowlist (for example `write` on a string)."
 - version: 0.8.0

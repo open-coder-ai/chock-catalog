@@ -1,16 +1,19 @@
 """The line less the Python that provably only reads, so each other command on it is judged as before (stdlib only).
 
 This reads a small part of the shell's grammar, far enough to know where each command starts and ends. A line holding
-anything else (an expansion, a group, a loop, a variable set, a builtin that changes the shell) is left as it is.
+anything else (an expansion, a group, a loop, a variable set, a builtin that changes the shell) is left as it is, and
+so is every line of a shell that quotes another way (PowerShell, cmd).
 """
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, field
 
+from chock_shellparse.parse import is_powershell
 from pathopaque import READS
-from pathpy import only_reads
+from pathproof import only_reads
 
 _PYTHON = re.compile(r"(?:(?:/usr(?:/local)?)?/bin/)?python(?:3(?:\.\d+)?)?")
 _FLAGS = re.compile(r"-[IEsSBuqOP]+")
@@ -53,7 +56,8 @@ def _quoted(line: str, at: int) -> tuple[str, int] | None:
     """The text of the quoted string that starts at `at` and where it ends; None when the shell would expand it."""
     if line[at] == "'":
         end = line.find("'", at + 1)
-        return None if end < 0 else (line[at + 1 : end], end + 1)
+        # fish takes `\'` inside single quotes as a quote, so a string ending in a backslash does not end there for it
+        return None if end < 0 or line[end - 1] == "\\" else (line[at + 1 : end], end + 1)
     out: list[str] = []
     at += 1
     while at < len(line):
@@ -141,7 +145,8 @@ class _Line:
     def document(self, at: int) -> int:
         dash = self.line.startswith("<<-", at)
         found = _DELIMITER.match(self.line, at + 2 + dash)
-        if self.line.startswith("<<<", at) or found is None:
+        # `2<<E` feeds another descriptor than the one Python reads its script from
+        if self.line.startswith("<<<", at) or found is None or self.line[at - 1 : at].isdigit():
             return -1
         literal = found.group(3) is None
         delimiter = found.group(1) or found.group(2) or found.group(3)
@@ -232,9 +237,17 @@ def _without(line: str, commands: list[_Command]) -> str:
     return line
 
 
+def _posix(line: str) -> bool:
+    """Whether the shell that runs the line is known, or may be taken, to quote as POSIX does."""
+    tool = os.environ.get("CHOCK_TOOL", "").lower()
+    if tool == "bash":
+        return True
+    return tool not in ("powershell", "pwsh") and os.name == "posix" and not is_powershell(line)
+
+
 def _python(line: str) -> tuple[list[_Command], list[tuple[int, str, bool]]]:
     """The commands of a line this reader follows, and each that runs Python it shows: its index, code, and argv."""
-    if "python" not in line:
+    if "python" not in line or not _posix(line):
         return [], []
     read = _Line(line)
     if not read.ok or not all(_follows(c) for c in read.commands):
@@ -245,13 +258,24 @@ def _python(line: str) -> tuple[list[_Command], list[tuple[int, str, bool]]]:
 
 def lifted(line: str) -> str:
     """The line without the Python that only reads and whose output is only seen or read."""
-    commands, found = _python(line)
-    reads = [commands[k] for k, code, argv in found if only_reads(code, argv=argv) and _seen_only(commands, k)]
-    return _without(line, reads)
+    try:
+        commands, found = _python(line)
+        reads = [commands[k] for k, code, argv in found if only_reads(code, argv=argv) and _seen_only(commands, k)]
+        return _without(line, reads)
+    except (RecursionError, MemoryError):
+        return line  # not proved: the whole line is judged
 
 
 def unread(line: str) -> str | None:
-    """The line without the Python that cannot be shown to only read, or None when it holds none this reader follows."""
-    commands, found = _python(line)
-    others = [commands[k] for k, code, argv in found if not only_reads(code, argv=argv)]
-    return _without(line, others) if others else None
+    """The line without the Python that cannot be shown to only read, or None when there is none to take out.
+
+    Python whose output the shell hands on or writes stays: the refusal may then be the shell's write, not the code's.
+    """
+    try:
+        commands, found = _python(line)
+        others = [
+            commands[k] for k, code, argv in found if not only_reads(code, argv=argv) and _seen_only(commands, k)
+        ]
+        return _without(line, others) if others else None
+    except (RecursionError, MemoryError):
+        return None

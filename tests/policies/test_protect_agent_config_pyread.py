@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -147,6 +148,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("CHOCK_HOOK_CWD", raising=False)
+    monkeypatch.setenv("CHOCK_TOOL", "bash")
     return tmp_path
 
 
@@ -187,3 +189,17 @@ def test_python_the_guard_cannot_tell_only_reads_says_so(raw: str) -> None:
 )
 def test_a_plain_shell_write_keeps_its_words(raw: str) -> None:
     assert GUARD.check(raw) == GUARD.REASON, raw
+
+
+@pytest.mark.parametrize("tool", ["bash", "shell", "unknown", None])
+def test_every_read_of_the_table_passes_for_each_shell_that_reads_posix(
+    tool: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if tool is None:
+        monkeypatch.delenv("CHOCK_TOOL", raising=False)
+    else:
+        monkeypatch.setenv("CHOCK_TOOL", tool)
+    if tool != "bash" and os.name != "posix":
+        pytest.skip("a line from an unnamed shell is read as POSIX only on POSIX")
+    refused = [raw for rows in READS.values() for raw in rows if GUARD.check(raw) is not None]
+    assert refused == []

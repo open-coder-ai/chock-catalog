@@ -9,7 +9,7 @@ from policies import guardkit
 
 GUARD = guardkit.load_guard("protect-agent-config")
 LINES = guardkit.load_guard("protect-agent-config", "pathread")
-PY = guardkit.load_guard("protect-agent-config", "pathpy")
+PY = guardkit.load_guard("protect-agent-config", "pathproof")
 
 S = "/work/clone/.claude/settings.json"
 READ = f"print(open('{S}').read())"
@@ -20,6 +20,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("CHOCK_HOOK_CWD", raising=False)
+    monkeypatch.setenv("CHOCK_TOOL", "bash")
     return tmp_path
 
 
@@ -67,6 +68,10 @@ def test_a_read_on_a_line_the_guard_follows_passes(raw: str) -> None:
         f'python3 -c "{READ}";;',
         f'python3 -c "{READ}" ;& ls',
         f'python3 -c "{READ}" <> f',
+        # a shell that reads a quoted string another way, and a here-document on a descriptor other than the script's
+        f"python3 -c \"{READ}\"; echo 'a\\'",
+        f"python3 2<<'EOF'\n{READ}\nEOF",
+        f"python3 - 3<<'EOF'\n{READ}\nEOF",
     ],
 )
 def test_a_line_the_reader_does_not_follow_is_left_as_it_is(raw: str) -> None:
@@ -77,9 +82,61 @@ def test_only_the_words_and_the_here_document_go() -> None:
     line = f"cd x && python3 - <<'EOF' 2>&1 | head\n{READ}\nEOF\nls"
     assert LINES.lifted(line) == "cd x && true   2>&1 | head\nls"
     assert LINES.unread(line) is None
-    writes = "python3 -c \"open('x','w')\" > out"
+    writes = "python3 -c \"open('x','w')\" 2>&1 | head"
     assert LINES.lifted(writes) == writes
-    assert LINES.unread(writes) == "true   > out"
+    assert LINES.unread(writes) == "true   2>&1 | head"
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [" > out", " | sh", " | xargs rm", " | tee out"],
+)
+def test_python_whose_output_the_shell_uses_keeps_the_old_words(tail: str) -> None:
+    assert LINES.unread("python3 -c \"open('x','w')\"" + tail) is None
+    raw = f"python3 -c \"print('{S}')\"{tail}"
+    assert GUARD.check(raw) not in (None, GUARD.UNREAD), raw
+
+
+DEEP_CODE = {
+    "attributes": "x = a" + ".b" * 1500,
+    "additions": "print(" + "+".join(["'a'"] * 1500) + ")",
+}
+
+
+@pytest.mark.parametrize("code", DEEP_CODE.values(), ids=DEEP_CODE)
+@pytest.mark.parametrize(
+    "frame",
+    ['python3 -c "{c}"', 'python3 -I -c "{c}"', "python3 - <<'EOF'\n{c}\nEOF", "python3 -I - <<'EOF'\n{c}\nEOF"],
+)
+def test_code_too_deep_to_prove_leaves_the_rest_of_the_line_judged(code: str, frame: str) -> None:
+    raw = frame.replace("{c}", code)
+    assert GUARD.check(raw + f"\nrm {S}") == GUARD.REASON
+    assert GUARD.check(f"rm {S}; " + raw) == GUARD.REASON
+
+
+@pytest.mark.parametrize("error", [RecursionError, MemoryError])
+def test_a_proof_that_runs_out_takes_nothing_from_the_line(error: type, monkeypatch: pytest.MonkeyPatch) -> None:
+    def runs_out(_script: str, *, argv: bool) -> bool:
+        raise error
+
+    monkeypatch.setattr(LINES, "only_reads", runs_out)
+    raw = f'python3 -c "{READ}"'
+    assert LINES.lifted(raw) == raw
+    assert LINES.unread(raw) is None
+
+
+@pytest.mark.parametrize("tool", ["powershell", "pwsh"])
+def test_a_line_another_shell_reads_is_not_taken_apart(tool: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CHOCK_TOOL", tool)
+    raw = f'python3 -c "{READ}"'
+    assert LINES.lifted(raw) == raw
+    assert LINES.unread("python3 -c \"open('x','w')\"") is None
+
+
+def test_without_a_named_shell_a_powershell_line_is_not_taken_apart(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CHOCK_TOOL")
+    raw = f'Get-ChildItem; python3 -c "{READ}"'
+    assert LINES.lifted(raw) == raw
 
 
 @pytest.mark.parametrize(
@@ -110,6 +167,12 @@ def test_only_the_words_and_the_here_document_go() -> None:
         ("import os.path\nimport os\nprint(os.sep)", True),
         ("# -*- coding: utf-7 -*-\nprint(1)", False),
         ("\n# vim: set fileencoding=rot13 :\nprint(1)", False),
+        # Python ends a line at a lone carriage return too, and a coding line counts wherever it could be one
+        ("\r# coding: rot13\nprint(1)", False),
+        ("x = 1\r\nprint(x)", False),
+        ("print(1)\x0c", False),
+        ("x = 1\n\n# encoding=rot13", False),
+        ("print(1)\nif 1:\n\tprint(open('a', encoding='utf-8').read())  # text", True),
     ],
 )
 def test_the_widened_subset(script: str, expected: bool) -> None:
