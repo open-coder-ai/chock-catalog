@@ -116,7 +116,7 @@ def test_code_too_deep_to_prove_leaves_the_rest_of_the_line_judged(code: str, fr
 
 @pytest.mark.parametrize("error", [RecursionError, MemoryError])
 def test_a_proof_that_runs_out_takes_nothing_from_the_line(error: type, monkeypatch: pytest.MonkeyPatch) -> None:
-    def runs_out(_script: str, *, argv: bool) -> bool:
+    def runs_out(_script: str, **_flags: bool) -> bool:
         raise error
 
     monkeypatch.setattr(LINES, "only_reads", runs_out)
