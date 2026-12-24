@@ -6,12 +6,12 @@ import contextlib
 import itertools
 import os
 import posixpath
-import re
 from collections.abc import Callable
 
 from chock_shellparse import flags_of
 from chock_shellparse.parse import _SHELLS, _WINPATH, Cmd, _crude, _parse, _resolve, _Scan, is_powershell
 from pathconf import route
+from pathfile import patch
 from pathgit import git
 from pathloop import unrolled
 from pathmatch import DRIVE, DYNAMIC, FRESH, expand, values
@@ -22,7 +22,7 @@ from pathscript import Scripts
 from pathset import PRESENCE
 from pathsubst import PWD, bindings, resolver
 from pathtext import SUBST, braces, scan
-from pathwin import mklink, windows
+from pathwin import closed, mklink, windows
 from pathwords import (
     CD,
     CHILDREN,
@@ -42,14 +42,7 @@ from pathwriters import OUTPUT, awk, dest, find, output, sed
 
 Normalise = Callable[[str], str]
 _DEPTH = 3
-# A Windows path the shell reads as an escape: a `\` that closes a folder name before a space, or follows `%VAR%`.
-_CLOSING = re.compile(r"(?<=[^\s\\])\\(?=\s)|(?<=%)\\(?=\S)")
-_QUOTED_END = re.compile(r'\\(?=")')  # `"C:\build\"`: the `\` closes the folder, it does not escape the quote
 _CD_SWITCH = frozenset(("/d",))
-_DRIVE_IN = re.compile(r"[A-Za-z]:\\")
-_DEVICE_PATH = re.compile(
-    r"(?<![\w\\])\\\\[?.]\\(?=[A-Za-z]:)"
-)  # `\\?\C:\x` before a drive letter: the bash-style reading would eat it
 
 
 class _Walk(Reach, Scripts):
@@ -68,6 +61,7 @@ class _Walk(Reach, Scripts):
         self.base = next((d for d in ancestors(start) if os.path.exists(os.path.join(d, ".git"))), start)
         self.root = self.normal(self.base)
         self.stack: list[str | None] = []
+        self.chdirs, self.reads = [], []  # the `git -C` folders and `<` redirections of the command being judged
         self.docs: dict[str, str] = {}
         self.unsure: set[str] = set()
         self.prev: Cmd | None = None
@@ -106,7 +100,8 @@ class _Walk(Reach, Scripts):
             **dict.fromkeys(("mkdir", "md"), self._mkdir),
             "dd": self._dd,
             "uniq": self._uniq,
-            **dict.fromkeys(("tar", "unzip"), lambda c: archive(self, c.name, c.args, c.env)),
+            **dict.fromkeys(("tar", "bsdtar", "unzip"), lambda c: archive(self, c.name, c.args, c.env)),
+            "patch": lambda c: patch(self, c.args, c.env),
         }
 
     @property
@@ -179,6 +174,7 @@ class _Walk(Reach, Scripts):
             return self._unknown(args, env) or (SUBST in name and self.computed())
         if name in WRAP:
             return self.wrapped(cmd)
+        self.reads, self.chdirs = cmd.reads, []
         handler = self.handlers.get(name) or (self.code if is_interpreter(name) else None)
         return handler is not None and handler(cmd)
 
@@ -269,13 +265,6 @@ class _Walk(Reach, Scripts):
         return False
 
 
-def _closed(raw: str) -> str:
-    """The line with each Windows folder-closing `\\` read as a separator, as Windows reads it."""
-    raw = _DEVICE_PATH.sub("", raw)
-    closed = _CLOSING.sub("/", _QUOTED_END.sub("/", raw) if _DRIVE_IN.search(raw) else raw)
-    return _WINPATH.sub("/", closed)
-
-
 def refuses(raw: str, protected: tuple[str, ...], hit: Callable[[str], bool], normalise: Normalise) -> bool:
     """Whether a command line writes, deletes, moves or links a protected path or a directory holding one, or may."""
     start = os.environ.get("CHOCK_HOOK_CWD") or os.getcwd()
@@ -284,7 +273,7 @@ def refuses(raw: str, protected: tuple[str, ...], hit: Callable[[str], bool], no
     views = (
         [raw.replace("\\", "/").replace("`", "")]
         if ps
-        else list(dict.fromkeys([raw, _WINPATH.sub("/", raw), _closed(raw)]))
+        else list(dict.fromkeys([raw, _WINPATH.sub("/", raw), closed(raw)]))
     )
     def judged(text: str) -> bool:
         walk = _Walk(protected, hit, normalise, start, ps=ps)

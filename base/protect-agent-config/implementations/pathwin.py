@@ -6,13 +6,28 @@ import posixpath
 import re
 from typing import Any
 
+from chock_shellparse.parse import _WINPATH
 from pathwriters import dest
 
+# A Windows path the shell reads as an escape: a `\` that closes a folder name before a space, or follows `%VAR%`.
+_CLOSING = re.compile(r"(?<=[^\s\\])\\(?=\s)|(?<=%)\\(?=\S)")
+_QUOTED_END = re.compile(r'\\(?=")')  # `"C:\build\"`: the `\` closes the folder, it does not escape the quote
+_DRIVE_IN = re.compile(r"[A-Za-z]:\\")
+_DEVICE_PATH = re.compile(
+    r"(?<![\w\\])\\\\[?.]\\(?=[A-Za-z]:)"
+)  # `\\?\C:\x` before a drive letter: the bash-style reading would eat it
 _WINOPT = re.compile(r"/[A-Za-z?]+(?:[:+-].*)?")
 # robocopy options whose values are separate words: /XF files, /XD folders, /IF files
 _LISTS = frozenset(("/xf", "/xd", "/if"))
 _CURRENT = re.compile(r"%CD%", re.IGNORECASE)
 _LOG = re.compile(r"/(?:uni)?log\+?:", re.IGNORECASE)
+
+
+def closed(raw: str) -> str:
+    """The line with each Windows folder-closing `\\` read as a separator, as Windows reads it."""
+    raw = _DEVICE_PATH.sub("", raw)
+    text = _CLOSING.sub("/", _QUOTED_END.sub("/", raw) if _DRIVE_IN.search(raw) else raw)
+    return _WINPATH.sub("/", text)
 
 
 def _read(args: list[str]) -> tuple[list[str], set[str], list[str]]:

@@ -9,6 +9,7 @@ from collections.abc import Callable
 
 from chock_shellparse.parse import Cmd, _parse
 from pathfeed import shown, strings
+from pathfile import module_extract, real
 from pathmatch import DRIVE, DYNAMIC
 from pathpy import judged, one_liner
 from pathtext import matching, scan
@@ -22,18 +23,8 @@ _STDIN = re.compile(r"/dev/(?:stdin|fd/\d+)|/proc/self/fd/\d+")
 
 def isdir(base: str, path: str) -> bool:
     """Whether a lowercased path below `base` is a directory on disk, matching each name without regard to case."""
-    here = base
-    for part in path.split("/"):
-        if part in ("", "."):
-            continue
-        try:
-            found = next((n for n in os.listdir(here) if n.lower() == part), None)
-        except OSError:
-            return False
-        if found is None:
-            return False
-        here = os.path.join(here, found)
-    return os.path.isdir(here)
+    here = real(base, path.lstrip("/"))
+    return here is not None and os.path.isdir(here)
 
 
 class Scripts:
@@ -142,6 +133,8 @@ class Scripts:
         return any(self.sub(text) for text in self.outputs) or (self.unseen and self.hit(self.text))
 
     def code(self, cmd: Cmd) -> bool:
+        if module_extract(self, cmd.args, cmd.env):
+            return True
         scripts = [self.docs[r] for r in cmd.reads if r in self.docs] or self.produced(self.prev)[0]
         # a read-only Python script on stdin is judged without the paths it only opens to read (pathpy.judged),
         # unless the command sets a variable (PYTHONPATH=, LD_PRELOAD=): PWD is the guard's own

@@ -12,13 +12,12 @@ from typing import Any
 from chock_shellparse import flags_of, git_parts
 from chock_shellparse.parse import _ASSIGN, Cmd, _base, _Clause, _inner, _Scan
 from chock_shellparse.wrappers import WRAPPERS, unwrap
-from pathfeed import shown
+from pathfeed import fed_command, shown
+from pathfile import REPORTS, contents, patch_names, patched, unpacks
 from pathmatch import DYNAMIC, values
 from pathwriters import _NO_FILTER, _filter, output
 
 PIPES = ("|", "|&")
-_PATCHED = re.compile(r"^(?:\+\+\+ |--- |rename (?:to|from) |copy to |diff --git a/\S+ )(?:[ab]/)?(\S+)", re.MULTILINE)
-_REPORTS = frozenset(("--check", "--stat", "--numstat", "--summary"))
 _PRODUCE_PATCH = frozenset(("diff", "show", "format-patch", "stash"))
 _PRINTERS = frozenset(("echo", "printf"))
 _TAR_VALUED = "fCTXbIgKNLVF"  # short tar letters that take a value
@@ -52,30 +51,6 @@ def clauses(text: str, fallback: Any) -> list[tuple[_Clause, str]]:
     if not found:
         return [(clause, "") for clause in fallback(text)]
     return list(zip(found, scan.after, strict=True))
-
-
-def _fed_command(words: list[str]) -> tuple[list[str], str] | None:
-    """The command `xargs` runs and the text it replaces with a name (empty: names are appended), or None."""
-    rest = list(words)
-    while rest and (_ASSIGN.match(rest[0]) or (_base(rest[0]) in WRAPPERS and _base(rest[0]) != "xargs")):
-        rest = rest[1:] if _ASSIGN.match(rest[0]) else unwrap(_base(rest[0]), rest[1:])[0]
-    if not rest or _base(rest[0]) != "xargs":
-        return None
-    # `--replace` takes its text only after `=`, and BSD's `-J` is read as `-I`: the shared reader knows neither.
-    given = [{"--replace": "--replace={}", "-J": "-I"}.get(word, word) for word in rest[1:]]
-    inner = unwrap("xargs", given)[0]
-    options = given[: len(given) - len(inner)]
-    mark = ""
-    for at, word in enumerate(options):
-        if word == "-I":
-            mark = (options[at + 1 : at + 2] or ["{}"])[0]
-        elif word.startswith(("-I", "-J")):
-            mark = word[2:]
-        elif word == "-i":
-            mark = "{}"
-        elif word.startswith(("-i", "--replace=")):
-            mark = word.split("=", 1)[1] if "=" in word else word[2:]
-    return inner, mark
 
 
 def _pathspec(w: Any, args: list[str], env: dict[str, str]) -> list[str]:
@@ -137,30 +112,36 @@ def _here(w: Any, reads: list[str]) -> list[str]:
 
 
 def _xargs(w: Any, clause: _Clause, before: list[Cmd]) -> bool:
-    """`… | xargs CMD`: CMD judged once with each protected name the line can feed it."""
-    found = _fed_command(clause.words)
-    if found is None or not found[0]:
-        return False
-    inner, mark = found
-    if inner == ["rmdir"] and before and all(_only_empty(w, cmd) for cmd in before):
+    """`… | xargs CMD`, `xargs -a FILE CMD` and `parallel CMD ::: NAMES`: CMD judged once with each protected name."""
+    found = fed_command(clause.words)
+    if found is None or (found.inner == ["rmdir"] and before and all(_only_empty(w, cmd) for cmd in before)):
         return False  # `rmdir` removes an empty folder alone, and `find -empty` lists no other
+    inner, mark, sources, names = found[:4]
+    for source in sources:
+        texts = contents(w, source, {})
+        if texts is None:
+            return True
+        names = [*names, *(word for text in texts for word in text.split())]
+    if not inner:  # `parallel ::: 'rm x'`: each name is a command line
+        return any(w.sub(name) for name in names)
+    names = [n for n in names if w.reaches(n, {}, parents=True)]
     w.budget -= 100 * len(before)  # reading an earlier stage costs too
     if w.budget < 0:
         return True
-    names = [n for cmd in before for n in _printed(w, cmd)]
+    names += [n for cmd in before for n in _printed(w, cmd)]
     names += [word for text in _here(w, clause.reads) for word in text.split()]
     names = [n for n in dict.fromkeys(names) if "\0" not in n]
     length, marks = len(shlex.join(inner)), sum(a.count(mark) for a in inner) if mark else 1
     w.budget -= sum(length + marks * len(n) for n in names)
     if w.budget < 0:
         return True  # too much to read in time: refused, since a client may let a slow hook's command through
-    return any(
-        w.sub(shlex.join([a.replace(mark, n) for a in inner]) if mark else shlex.join([*inner, n])) for n in names
-    )
+    return any(w.sub(found.line(n)) for n in names)
 
 
 def _patch_fed(w: Any, cmd: Cmd) -> bool:
     """Whether an earlier stage hands `git apply` a patch that may change a protected path."""
+    if cmd.name == "cat" and patched(w, values(cmd.args), cmd.env):
+        return True
     if cmd.name == "git":
         sub, _, rest = git_parts(cmd.args)
         if sub in _PRODUCE_PATCH:
@@ -170,11 +151,11 @@ def _patch_fed(w: Any, cmd: Cmd) -> bool:
 
 
 def _applies(w: Any, cmd: Cmd, before: list[Cmd]) -> bool:
-    """`git apply` of a patch the line shows, in a here-document or through a pipe."""
-    sub, _, rest = git_parts(cmd.args)
-    if sub != "apply" or (_REPORTS & set(rest) and "--apply" not in rest):
+    """`git apply`, `git am` or `patch` of a patch the line shows, in a here-document or through a pipe."""
+    sub, _, rest = git_parts(cmd.args) if cmd.name == "git" else ("apply", [], cmd.args)
+    if sub not in ("apply", "am") or (REPORTS & set(rest) and "--apply" not in rest) or "--dry-run" in rest:
         return False
-    named = [p for text in _here(w, cmd.reads) for p in _PATCHED.findall(text) if p != "/dev/null"]
+    named = [p for text in _here(w, cmd.reads) for p in patch_names(text)]
     return any(w.reaches(p, cmd.env, parents=True) for p in named) or any(_patch_fed(w, c) for c in before)
 
 
@@ -246,15 +227,21 @@ def archive(w: Any, name: str, args: list[str], env: dict[str, str]) -> bool:
     """`tar -x` and `unzip` into a protected folder, or of a member that names a protected path."""
     if output(w, name, args, env):  # `-C DIR`, `-d DIR`
         return True
-    found = _tar(args) if name == "tar" else _unzip(args)
+    found = _unzip(args) if name == "unzip" else _tar(args)
     if found is None:
         return False
     dest, members = found
     if _outside(w, dest, env):
         return False
-    return w.reaches(dest, env, parents=dest != ".") or any(
+    if w.reaches(dest, env, parents=dest != ".") or any(
         w.reaches(posixpath.join(dest, m), env, parents=True) for m in members
-    )
+    ):
+        return True
+    old = args[0] if args and name != "unzip" and not args[0].startswith("-") else ""
+    if (name != "unzip" and flags_of(args) & {"-O", "--to-stdout"}) or "O" in old:
+        return False  # the members are printed, not written
+    named = [a.removeprefix("--file=") for a in args if a.startswith("--file=") or not a.startswith("-")]
+    return unpacks(w, [*named, *w.reads], env, dest, members)
 
 
 def _script(words: list[str]) -> str:
@@ -271,9 +258,9 @@ def fed(w: Any, clause: _Clause, cmds: list[Cmd], before: list[Cmd]) -> bool:
     if _xargs(w, clause, before) or ((script := _script(clause.words)) and w.sub(script)):
         return True
     for cmd in cmds:
-        if cmd.name == "git" and _applies(w, cmd, before):
+        if cmd.name in ("git", "patch") and _applies(w, cmd, before):
             return True
-        found = _tar(cmd.args) if cmd.name == "tar" else None
+        found = _tar(cmd.args) if cmd.name in ("tar", "bsdtar") else None
         if (
             found
             and not _outside(w, found[0], cmd.env)

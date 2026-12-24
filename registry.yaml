@@ -778,7 +778,7 @@ policies:
     MCP gateway: never.'
 - id: protect-agent-config
   path: base/protect-agent-config
-  version: 0.7.9
+  version: 0.8.0
   artifact: rule
   enforcement: advise
   status: production
@@ -793,7 +793,7 @@ policies:
     codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it refuses, because this client cannot prompt before a shell command. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it asks in VS Code and refuses in Copilot CLI, because it cannot prompt there. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
     devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it refuses, because this client cannot prompt before a shell command. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
-    misses: "user config under ~/.config/, writes a script makes, an existing hard link."
+    misses: "~/.config/, script writes, a hard link, 7z, cpio, same-line patches."
   description: 'Stops an agent editing its guardrails (MITRE ATLAS AML.T0081). Shell guard refuses writes
     to AGENTS.md, whole agent folders (.claude/, .cursor/, .codex/, .gemini/, .agents/, .chock/, ...),
     MCP/hook client configs (.mcp.json, ...), guardrails toggles, plugin install markers, chock.lock,
@@ -803,8 +803,8 @@ policies:
     a write through a symlink; CLAUDE_CODE_PLUGIN_DIRS, claude --plugin-dir, chock resume (best effort).
     Any case. An instruction file under docs/ asks a person. Coarse: also eval or sh -c of computed
     text, shells fed by pipe/variable, interpreter one-liners naming such a path. Reads, `chock sync`
-    pass. Edit/Write: tool gate, same set and verdicts. Misses: user config under ~/.config/, writes
-    a script makes, an existing hard link.'
+    pass. Edit/Write: tool gate, same set and verdicts. Misses: ~/.config/, script writes, a hard link,
+    7z, cpio, same-line patches.'
 - id: protect-ci-workflows
   path: base/protect-ci-workflows
   version: 0.3.0
