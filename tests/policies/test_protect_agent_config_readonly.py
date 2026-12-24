@@ -120,7 +120,7 @@ def test_a_write_or_a_script_not_provably_read_only_is_still_refused(raw: str) -
     [
         ("python3", ["-I", "-"], "import json; print(json.loads('1'))", True),
         ("/usr/bin/python3.12", ["-I"], "print(open('a').read())", True),
-        ("python3", ["-I", "-"], "import sys; print(sys.argv)", True),
+        ("python3", ["-I", "-"], "import sys; print(sys.argv)", False),
         ("python3", ["-"], "print(open('a').read())", False),
         ("python3", ["-P", "-"], "print(open('a').read())", False),
         ("python3", ["-EsP", "-"], "print(open('a').read())", False),
@@ -204,7 +204,7 @@ def test_a_read_only_one_liner_does_not_launder_a_shell_write(raw: str) -> None:
         (["-c", "print(1)"], None),
         (["-I", "-c"], None),
         (["-I", "-c", "print(1)", "x"], None),
-        (["-I", "-c", "import sys"], ["-I", "-c", "import sys"]),
+        (["-I", "-c", "import sys"], None),
         (["-I", "-c", "print('$HOME')"], None),
         (["-I", "-m", "json"], None),
     ],

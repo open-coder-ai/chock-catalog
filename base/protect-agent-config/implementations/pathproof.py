@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import re
 
+from pathpy import provable
 from pathset import hit
 
 # What each importable module may be used for; anything else it holds is unknown, so not read-only.
@@ -48,10 +49,6 @@ _METHODS = frozenset(
     )
 )
 _REPLACE_ARGS = 2  # str.replace(old, new); Path.replace takes one argument and renames
-# Python can read other text than `ast` is given here: a lone carriage return ends a line for it, and a coding line
-# changes how the bytes are read. Either makes a script one this proof does not cover.
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
-_CODING = re.compile(r"#[^\n]*coding[:=]")
 _BANNED = frozenset(
     (
         *("exec", "eval", "compile", "getattr", "setattr", "delattr", "globals", "locals", "vars"),
@@ -181,8 +178,8 @@ class _Tree:
 
 
 def parsed(script: str) -> ast.Module | None:
-    """The tree of a script that stays inside the read-only subset, else None (also for one too deep to prove)."""
-    if _CONTROL.search(script) or _CODING.search(script):
+    """The tree of a script that stays inside the read-only subset, else None (also for one too long or deep to prove)."""
+    if not provable(script):
         return None
     try:
         tree = ast.parse(script)

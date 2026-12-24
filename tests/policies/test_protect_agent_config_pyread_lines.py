@@ -185,6 +185,72 @@ def test_words_after_the_code_need_the_code_to_read_them() -> None:
     assert not PY.only_reads("print(1)", argv=True)
 
 
+OLD = guardkit.load_guard("protect-agent-config", "pathpy")
+
+
+# The older single-command check keeps the json-only subset: the wider one belongs to the line reader alone.
+@pytest.mark.parametrize(
+    "script",
+    [
+        "import sys; print(sys.argv)",
+        "import os; print(os.listdir('.'))",
+        "from pathlib import Path; print(Path('a').read_text())",
+        "\r# coding: rot13\nprint(1)",
+        "# coding: rot13\nprint(1)",
+        "print(1)\x0c",
+        "print(open('a').read())  # \\",
+        "print('a\\n')",
+    ],
+)
+def test_the_older_check_takes_json_only_and_text_the_shell_leaves_alone(script: str) -> None:
+    assert OLD.read_only("python3", ["-I", "-"], [script]) is False, script
+    assert OLD.inline("python3", ["-I", "-c", script]) is None, script
+    assert OLD.one_liner("python3", ["-c", script]) is None, script
+
+
+def test_the_older_check_still_takes_what_it_took() -> None:
+    script = "from json import loads\nimport json\nprint(loads(open('a').read()), json.dumps(1))"
+    assert OLD.read_only("python3", ["-I", "-"], [script])
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        f"python3 -I -c \"import os; print(open('{S}').read())\"",
+        f"python3 -I - <<'EOF'\nimport sys; print(open('{S}').read())\nEOF",
+        f"python3 -I - <<EOF\nprint(open('{S}').read()) \\\n\nEOF",
+    ],
+)
+def test_the_older_check_alone_passes_no_more_than_it_did(raw: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CHOCK_TOOL", "powershell")
+    assert GUARD.check(raw) is not None, raw
+
+
+@pytest.mark.parametrize("tail", [" \\", " # \\\nprint(1)", " + '\\\n'"])
+def test_an_unquoted_here_document_with_a_backslash_is_left_as_it_is(tail: str) -> None:
+    raw = f"python3 - <<EOF\n{READ}{tail}\nEOF"
+    assert LINES.lifted(raw) == raw, raw
+
+
+@pytest.mark.parametrize(
+    "frame",
+    ['python3 -c "{c}"', 'python3 -I -c "{c}"', "python3 - <<'EOF'\n{c}\nEOF", "python3 -I - <<'EOF'\n{c}\nEOF"],
+)
+@pytest.mark.parametrize("tool", ["bash", "powershell"])
+def test_a_very_long_script_is_not_proved(frame: str, tool: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CHOCK_TOOL", tool)
+    long = "x=1\n" * 25000
+    raw = frame.replace("{c}", long)
+    assert GUARD.check(raw + f"\nrm {S}") == GUARD.REASON
+    assert not PY.only_reads(long, argv=False)
+    assert not OLD.read_only("python3", ["-I", "-"], [long])
+
+
+def test_the_length_limit_is_on_the_script() -> None:
+    assert PY.only_reads("#" * 20000, argv=False)
+    assert not PY.only_reads("#" * 20001, argv=False)
+
+
 def test_a_protected_name_printed_as_its_own_text_is_not_a_read() -> None:
     assert not PY.only_reads("print('.mcp.json')", argv=False)
     assert not PY.only_reads("import sys\nsys.stdout.write('a ' + '.mcp.json')", argv=False)

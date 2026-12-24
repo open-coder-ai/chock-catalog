@@ -74,7 +74,7 @@ changelog:
   - "Behaviour change, false positives fixed (tc-1606, tc-1616, tc-1620; tests in test_protect_agent_config_pyread.py). Python that provably only reads passes, whatever protected path it opens or lists, with or without -I, by `-c` or a quoted here-document, beside other commands on the line, with output to the terminal or to a command that only reads. The imports and attributes it may use are allowlists (json, sys, os, os.path, glob, pathlib, re, collections); anything unknown is not read-only."
   - "Stricter about what counts as reading: only a line read by a POSIX shell is taken apart (not PowerShell or cmd), and code the guard cannot prove to the end is judged as before."
   - "New words: Python the guard cannot tell only reads, where that code alone is the reason, is refused as that instead of as a shell write."
-  - "Newly refused: a script that was read-only before and calls an attribute outside the allowlist (for example `write` on a string)."
+  - "Stricter than before: a script with a backslash, a coding comment, a control character other than newline and tab, or more than 20,000 characters is no longer taken as read-only by the older single-command check, and is judged by what it names."
 - version: 0.8.0
   date: '2026-12-24'
   changes:
