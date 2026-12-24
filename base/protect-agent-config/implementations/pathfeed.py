@@ -1,12 +1,20 @@
-"""The script text a producer (`echo`, `printf`, `cat <<DOC`) hands a shell, and whether the line shows all of it (stdlib only)."""
+"""What a line hands another command: a producer's script text, and the command `xargs` or `parallel` runs (stdlib only)."""
 
 from __future__ import annotations
 
 import re
+import shlex
 from collections import deque
+from typing import NamedTuple
 
-from chock_shellparse.parse import Cmd
+from chock_shellparse.parse import _ASSIGN, Cmd, _base
+from chock_shellparse.wrappers import WRAPPERS, unwrap
 from pathescape import decode
+from pathfile import option_values
+
+_PARALLEL_VALUED = frozenset(
+    ("-j", "--jobs", "-n", "-N", "-a", "--arg-file", "-I", "--delay", "-S", "-P", "--max-procs", "--timeout", "--joblog")
+)
 
 _DIRECTIVE = re.compile(r"%(?:%|[-+ #0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?[A-Za-z])")
 _ECHO_FLAGS = re.compile(r"-[neE]+")
@@ -77,6 +85,64 @@ def shown(cmd: Cmd, docs: dict[str, str]) -> tuple[list[str], bool]:
         return [text], exact
     found, sure = _echoed(text)
     return found, exact and sure
+
+
+class Fed(NamedTuple):
+    """What `xargs` or `parallel` runs: the command, the text a name replaces (empty: appended), and the names' sources."""
+
+    inner: list[str]
+    mark: str
+    files: list[str]
+    names: list[str]
+    scripted: bool = False  # `parallel` hands its words to a shell, which reads them again
+
+    def line(self, name: str) -> str:
+        """The command run for one name."""
+        given = shlex.quote(name) if self.scripted else name
+        words = [a.replace(self.mark, given) for a in self.inner] if self.mark else [*self.inner, given]
+        return " ".join(words) if self.scripted else shlex.join(words)
+
+
+def _parallel(rest: list[str]) -> Fed:
+    """`parallel [options] COMMAND ::: NAMES :::: FILES`; with no command, each name is one."""
+    at, files = 0, []
+    while at < len(rest) and rest[at].startswith("-"):
+        if rest[at] in ("-a", "--arg-file"):
+            files += rest[at + 1 : at + 2]
+        at += 2 if rest[at] in _PARALLEL_VALUED else 1
+    inner, names, into = [], [], None
+    for word in rest[at:]:
+        if word in (":::", ":::+", "::::", "::::+"):
+            into = files if word.startswith("::::") else names
+        else:
+            (inner if into is None else into).append(word)
+    return Fed(inner, "{}" if any("{}" in word for word in inner) else "", files, names, scripted=True)
+
+
+def fed_command(words: list[str]) -> Fed | None:
+    """What `xargs` or `parallel` runs, or None."""
+    rest = list(words)
+    while rest and (_ASSIGN.match(rest[0]) or (_base(rest[0]) in WRAPPERS and _base(rest[0]) != "xargs")):
+        rest = rest[1:] if _ASSIGN.match(rest[0]) else unwrap(_base(rest[0]), rest[1:])[0]
+    if rest and _base(rest[0]) == "parallel":
+        return _parallel(rest[1:])
+    if not rest or _base(rest[0]) != "xargs":
+        return None
+    # `--replace` takes its text only after `=`, and BSD's `-J` is read as `-I`: the shared reader knows neither.
+    given = [{"--replace": "--replace={}", "-J": "-I"}.get(word, word) for word in rest[1:]]
+    inner = unwrap("xargs", given)[0]
+    options = given[: len(given) - len(inner)]
+    mark = ""
+    for at, word in enumerate(options):
+        if word == "-I":
+            mark = (options[at + 1 : at + 2] or ["{}"])[0]
+        elif word.startswith(("-I", "-J")):
+            mark = word[2:]
+        elif word == "-i":
+            mark = "{}"
+        elif word.startswith(("-i", "--replace=")):
+            mark = word.split("=", 1)[1] if "=" in word else word[2:]
+    return Fed(inner, mark, option_values(options, "a", ("--arg-file",)), [])
 
 
 def strings(cmds: list[Cmd], docs: dict[str, str]) -> list[str]:

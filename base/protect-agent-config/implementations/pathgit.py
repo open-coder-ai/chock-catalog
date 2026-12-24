@@ -8,6 +8,8 @@ from typing import Any
 
 from chock_shellparse import abbreviates, flags_of, git_parts
 from pathconf import _LONG_RISKY, code_key, config
+from pathfile import apply, read_tree, restored, tree
+from pathfile import option_values as _values
 from pathmatch import DYNAMIC, expand, values
 
 # Every git command (porcelain and plumbing, as `git help -a` lists them); any other word is a user alias, or `git-NAME` from the PATH.
@@ -56,7 +58,6 @@ _PROGRAM_ENV = frozenset(
 ) | frozenset(("GIT_PROXY_COMMAND", "EDITOR", "VISUAL", "PAGER", "SSH_ASKPASS"))
 _FILTERS = ("--env-filter", "--tree-filter", "--index-filter", "--parent-filter", "--msg-filter", "--commit-filter")
 _DIFFERS = frozenset(("log", "diff", "show", "whatchanged", "diff-tree", "diff-index", "diff-files"))
-_FLOOR = 3  # `--` and one letter
 _DIRECT = {  # the program options a command takes on its own line, as an alias value is judged (a template is a folder, a config value is handled apart)
     sub: tuple(o for o in longs if o not in ("--template", "--config"))
     for sub, longs in _LONG_RISKY.items()
@@ -74,6 +75,7 @@ def git(w: Any, args: list[str], env: dict[str, str]) -> bool:
         bool(sub) and sub not in _BUILTIN and _reaches_any(w, args, env)
     )  # an alias the line does not define may run anything
     fused = [a[2:] for a in args[: len(args) - len(rest)] if a.startswith("-c") and "=" in a]  # `-ckey=value`
+    w.chdirs = [expand(args[k + 1], env) for k, a in enumerate(args[: len(args) - len(rest) - 1]) if a == "-C"]
     if (
         alias
         or any(code_key(c.split("=", 1)[0]) for c in (*conf, *fused))
@@ -81,51 +83,39 @@ def git(w: Any, args: list[str], env: dict[str, str]) -> bool:
         or _writes_output(w, sub, rest, env)
     ):
         return True
-    if judge := {"config": config, "clean": clean, "apply": _apply, "stash": _stash}.get(sub):
+    judges = {"config": config, "clean": clean, "apply": apply, "am": apply, "stash": _stash, "read-tree": read_tree}
+    if judge := judges.get(sub):
         return judge(w, rest, env)
     if sub not in ("checkout", "restore", "rm", "mv") or (sub == "restore" and _index_only(rest)):
         return False
     paths = rest[rest.index("--") + 1 :] if "--" in rest else []
     static = [t for t in values(rest) if sub != "checkout" or t in paths or not DYNAMIC.search(t)]
-    return any(w.reaches(t, env, parents=True, whole=sub in ("rm", "mv")) for t in static)
-
-
-def _apply(w: Any, args: list[str], env: dict[str, str]) -> bool:
-    """`git apply --include=PATH` and `--directory=DIR` say where the patch lands; its content is not read here."""
-    named = _values(args, "", ("--include", "--directory"))
-    return any(w.reaches(t, env, parents=True) for t in named)
+    if any(w.reaches(t, env, parents=True, whole=sub in ("rm", "mv")) for t in static):
+        return True
+    return sub in ("checkout", "restore") and restored(w, sub, [expand(a, env) for a in rest])
 
 
 def _stash(w: Any, args: list[str], env: dict[str, str]) -> bool:
-    """`git stash [push] [--] PATHS` puts those paths back as the last commit has them."""
-    if args[:1] and not args[0].startswith("-") and args[0] != "push":
-        return False  # pop, apply, show, list, drop ... name no path; `save` takes a message
+    """`git stash [push] [--] PATHS` puts those paths back as the last commit has them; `-u` and `-a` also take
+    the untracked (and ignored) files away."""
+    if args[:1] and not args[0].startswith("-") and args[0] not in ("push", "save"):
+        return False  # pop, apply, show, list, drop ... name no path
     paths, skip = [], False
-    for at, arg in enumerate(args[args[:1] == ["push"] :]):
+    for at, arg in enumerate(args[args[:1] == ["push"] :] if args[:1] != ["save"] else []):
         if arg == "--":
             paths += args[at + 1 + (args[:1] == ["push"]) :]
             break
         if not (skip or arg.startswith("-")):
             paths.append(arg)
         skip = arg == "--message" or bool(re.fullmatch(r"-[A-Za-z]*m", arg))
-    return any(w.reaches(t, env, parents=True, whole=True) for t in paths)
-
-
-def _values(args: list[str], short: str, longs: tuple[str, ...]) -> list[str]:
-    """The values given to a short option (`-x CMD`, `-xCMD`, `-ix CMD`) and to long options by any prefix (`--exec=CMD`, `--exec CMD`)."""
-    found, at = [], 0
-    while at < len(args):
-        arg, at = args[at], at + 1
-        name, equals, value = arg.partition("=")
-        if arg.startswith("--"):
-            if any(abbreviates(name, full, _FLOOR) for full in longs):
-                found.append(value if equals else (args[at : at + 1] or [""])[0])
-                at += not equals
-        elif short and arg.startswith("-") and short in arg[1:]:
-            tail = arg[1:].partition(short)[2]
-            found.append(tail or (args[at : at + 1] or [""])[0])
-            at += not tail
-    return found
+    if any(w.reaches(t, env, parents=True, whole=True) for t in paths):
+        return True
+    flags = flags_of(args)
+    ignored = bool(flags & {"-a", "--all"})
+    if not (ignored or flags & {"-u", "--include-untracked"}):
+        return False
+    spare = [] if ignored else ["--exclude-standard"]
+    return tree(w, "ls-files", "--others", "--full-name", "-z", *spare, "--", *(paths or [":/"]))
 
 
 def _programs(sub: str, args: list[str], env: dict[str, str]) -> list[str]:
