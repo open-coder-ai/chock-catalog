@@ -165,7 +165,8 @@ def tree(w: Any, *argv: str) -> bool:
             capture_output=True,
             timeout=left(),
             check=False,
-            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1"},
+            # no lazy fetch, and no transport at all: a partial clone's remote may be a program
+            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""},
         )
     except (OSError, subprocess.TimeoutExpired):
         return False
@@ -177,7 +178,8 @@ def differs(w: Any, ref: str, paths: list[str]) -> bool:
     """Whether writing `paths` as `ref` has them changes a protected file the index holds another way."""
     if ref.startswith("-") or not paths:
         return False
-    return tree(w, "diff", "--cached", "--name-only", "--no-renames", "--no-relative", "-z", ref, "--", *paths)
+    quiet = ("--cached", "--no-ext-diff", "--no-textconv", "--name-only", "--no-renames", "--no-relative", "-z")
+    return tree(w, "diff", *quiet, ref, "--", *paths)
 
 
 def committed(w: Any, args: list[str]) -> bool:
@@ -187,7 +189,9 @@ def committed(w: Any, args: list[str]) -> bool:
     revs = [a for a in args[:dash] if not a.startswith("-")]
     if not count and len(revs) == 1 and ".." not in revs[0] and "--root" not in args:
         revs = [f"{revs[0]}..HEAD"]
-    return tree(w, "log", "--name-only", "--no-renames", "--format=", "-z", *count, *revs, "--", *args[dash + 1 :])
+    # nothing the repository configures may run: no signature check, outside diff or merge driver (`format-patch` skips merges)
+    quiet = ("--no-show-signature", "--no-ext-diff", "--no-textconv", "--no-merges", "--no-renames")
+    return tree(w, "log", *quiet, "--name-only", "--format=", "-z", *count, *revs, "--", *args[dash + 1 :])
 
 
 def restored(w: Any, sub: str, args: list[str]) -> bool:
@@ -224,7 +228,7 @@ def members(path: str) -> list[str]:
         if zipfile.is_zipfile(path):
             with zipfile.ZipFile(path) as packed:
                 return packed.namelist()
-        with Timed(path) as raw, tarfile.open(fileobj=raw, mode="r|*") as held:
+        with Timed(path) as raw, tarfile.open(fileobj=raw, mode="r|") as held:
             names.extend(info.name for info in held)
     except Exception:  # noqa: BLE001 -- a damaged or foreign file, or time up: what was listed is judged
         return names
@@ -233,11 +237,17 @@ def members(path: str) -> list[str]:
 
 def _excluded(name: str, patterns: list[str] | tuple[str, ...], *, anywhere: bool) -> bool:
     """`unzip -x` matches a whole name; `tar --exclude` any run of its folders, and what is below."""
+    if not patterns:
+        return False
     parts = name.split("/")
-    spans = (
-        ["/".join(parts[i:j]) for i in range(len(parts)) for j in range(i + 1, len(parts) + 1)] if anywhere else [name]
-    )
-    return any(fnmatchcase(span, p) for p in patterns for span in spans)
+    size = len(parts)
+    spans = ((a, b) for a in range(size) for b in range(a + 1, size + 1)) if anywhere else iter([(0, size)])
+    for i, j in spans:
+        if late():
+            return True  # past the budget nothing more is judged
+        if any(fnmatchcase("/".join(parts[i:j]), p) for p in patterns):
+            return True
+    return False
 
 
 class Extract(NamedTuple):

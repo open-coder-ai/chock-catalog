@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import bz2
+import gzip
 import io
+import lzma
 import os
 import time
 from typing import Any
@@ -10,6 +13,9 @@ from typing import Any
 _SECONDS = 5.0
 _TEXT = 1_000_000  # bytes of patches and names lists
 _ARCHIVE = 64_000_000
+_UNPACKED = 256_000_000  # bytes one compressed archive is read out to
+_PIECE = 65_536
+_PACKINGS = ((b"\x1f\x8b", gzip.GzipFile), (b"BZh", bz2.BZ2File), (b"\xfd7zXZ\x00", lzma.LZMAFile))
 _STATE: dict[str, Any] = {"on": False, "wanted": False}
 
 
@@ -49,10 +55,24 @@ def take(kind: str, path: str) -> bool:
     return _STATE["seen"][path] and not late()
 
 
-class Timed(io.FileIO):
-    """A file that stops being read when the time is up, so a listing stops with it."""
+class Timed:
+    """A file read unpacked, a small piece at a time, until the time or the unpacked bytes run out."""
 
-    def read(self, size: int = -1) -> bytes:
-        if late():
+    def __init__(self, path: str) -> None:
+        with open(path, "rb") as head:
+            magic = head.read(6)
+        opener = next((unpack for mark, unpack in _PACKINGS if magic.startswith(mark)), io.FileIO)
+        self.held, self.room = opener(path, "rb"), _UNPACKED
+
+    def read(self, size: int) -> bytes:
+        if late() or self.room <= 0:
             raise TimeoutError
-        return super().read(size)
+        data = self.held.read(min(size, _PIECE))  # these readers unpack no more than they are asked for
+        self.room -= len(data)
+        return data
+
+    def __enter__(self) -> Timed:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.held.close()
