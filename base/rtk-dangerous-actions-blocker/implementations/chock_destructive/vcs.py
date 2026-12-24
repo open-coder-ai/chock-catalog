@@ -43,6 +43,10 @@ def worktree(sub: str, rest: list[str]) -> Hit:
     flags, target = flags_of(rest), _whole_tree(operands(rest))
     if sub == "checkout" and target:
         return "checkout-all", target
+    # -f throws local changes away on a switch; with paths after `--` it restores only those.
+    one_path = "--" in rest and bool(rest[rest.index("--") + 1 :])
+    if sub == "checkout" and not one_path and any(f == "-f" or abbreviates(f, "--force", 3) for f in flags):
+        return "checkout-force", ""
     staged_only = bool(flags & {"-S", "--staged"}) and not flags & {"-W", "--worktree"}
     return ("restore-all", target) if sub == "restore" and target and not staged_only else None
 

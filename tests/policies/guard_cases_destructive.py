@@ -7,6 +7,10 @@ the adversarial forms the parser unwraps (sudo, env, bash -c, xargs, cd chains) 
 from __future__ import annotations
 
 CASES: list[tuple[str, str | None]] = [
+    ("git checkout -f main", "checkout-force"),
+    ("git checkout -f -- src/app.py", None),
+    ("npx prisma migrate reset --force", "data-wipe"),
+    ("prisma migrate deploy", None),
     # rm: force on a dangerous target blocks; -r alone on a root blocks; off the safe list asks
     ("rm -rf /", "rm-rf"),
     ("rm -rf ./", "rm-rf"),

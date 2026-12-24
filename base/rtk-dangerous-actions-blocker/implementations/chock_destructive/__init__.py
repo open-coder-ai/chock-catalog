@@ -7,9 +7,12 @@ from collections.abc import Callable
 
 from chock_shellparse import POWERSHELL_REMOVERS, Cmd, commands, positionals
 
+from .data import wipes
 from .files import HOST_RULES, keys, mkfs, powershell_remove
 from .infra import DOCKER_VALUES, KUBECTL_VALUES, RAW_RULES, RULES
+from .scratch import relaxed
 from .table import ASK, BLOCK, TABLE, TABLE_VERSION
+from .unheld import uncopied
 from .vcs import git
 
 __all__ = ["ASK", "BLOCK", "TABLE", "TABLE_VERSION", "Extra", "Verdict", "check", "raw_command"]
@@ -32,7 +35,7 @@ def _host(cmd: Cmd, raw: str) -> tuple[str, str] | None:
     """Rows about paths on this machine; a container exec's paths are the container's, so they are skipped there."""
     rule = HOST_RULES.get(cmd.name) or (mkfs if cmd.name.startswith("mkfs.") else None)
     removal = powershell_remove(cmd) if cmd.name in POWERSHELL_REMOVERS else None
-    return keys(cmd, raw) or removal or (rule(cmd) if rule else None)
+    return keys(cmd, raw) or removal or (rule(relaxed(cmd, raw)) if rule else None) or uncopied(cmd)
 
 
 def judge(cmd: Cmd, raw: str, *, container: bool) -> Verdict:
@@ -44,7 +47,7 @@ def judge(cmd: Cmd, raw: str, *, container: bool) -> Verdict:
         hit = RULES[cmd.name](cmd)
     if hit is None and cmd.name in RAW_RULES:
         hit = RAW_RULES[cmd.name](cmd, raw)
-    return _verdict(hit)
+    return _verdict(hit or wipes(cmd))
 
 
 def inner_command(cmd: Cmd) -> list[str]:
