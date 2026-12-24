@@ -67,9 +67,15 @@ def _forms(target: str) -> list[str]:
     return forms
 
 
+UNREAD_PYTHON = (
+    "python3 -c \"open('.cursor/x/../mcp.json','w')\"",
+    "cd .cursor && python3 -c \"open('mcp.json','w')\"",
+)
+
+
 @pytest.mark.parametrize("raw", REFUSED)
 def test_a_command_that_resolves_to_a_protected_path_is_refused(raw: str) -> None:
-    assert guard.check(raw) == guard.REASON
+    assert guard.check(raw) == (guard.UNREAD if raw in UNREAD_PYTHON else guard.REASON)
 
 
 @pytest.mark.parametrize("raw", ALLOWED)

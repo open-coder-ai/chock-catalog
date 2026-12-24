@@ -136,7 +136,7 @@ WRITES = [
     code(f"print(open('{F}').read(), '$(rm {S})')"),
     code(f"print(open('{F}').read())", tail=' "$(rm AGENTS.md)"'),
     f"echo 'python3 -c' 'x'; echo x > {S}",
-    f"echo \"a\n\" ; rm {S} ; echo \"b\"",
+    f'echo "a\n" ; rm {S} ; echo "b"',
     f"cat <<'EOF'\n'\nEOF\nrm {S}\necho '",
     f"echo a # '\nrm {S} # '",
 ]

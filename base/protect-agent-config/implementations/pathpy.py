@@ -17,14 +17,18 @@ _MODULES = {
     "sys": frozenset(("argv", "stdin", "stdout", "stderr", "exit")),
     "os": frozenset(("listdir", "path", "sep")),
     "os.path": frozenset(
-        ("abspath", "basename", "dirname", "exists", "expanduser", "getmtime", "getsize", "isdir", "isfile")
-        + ("join", "realpath", "relpath", "sep", "split", "splitext")
+        (
+            *("abspath", "basename", "dirname", "exists", "expanduser", "getmtime", "getsize", "isdir", "isfile"),
+            *("join", "realpath", "relpath", "sep", "split", "splitext"),
+        )
     ),
     "glob": frozenset(("glob", "iglob")),
     "pathlib": frozenset(("Path",)),
     "re": frozenset(
-        ("DOTALL", "I", "IGNORECASE", "M", "MULTILINE", "S", "escape", "findall", "finditer", "fullmatch")
-        + ("match", "search", "split", "sub")
+        (
+            *("DOTALL", "I", "IGNORECASE", "M", "MULTILINE", "S", "escape", "findall", "finditer", "fullmatch"),
+            *("match", "search", "split", "sub"),
+        )
     ),
     "collections": frozenset(("Counter", "OrderedDict", "defaultdict")),
 }
@@ -35,15 +39,17 @@ _REFS = _STREAMS | {"os.path", "sys.argv", _CLASS}  # imported names whose use s
 # Attributes allowed on a value whose type the tree does not show: reads of str, bytes, list, dict, set, Counter,
 # re matches, open files and Path objects. None of these writes a file on any of them.
 _METHODS = frozenset(
-    ("add", "append", "as_posix", "capitalize", "casefold", "center", "count", "decode", "difference", "encode")
-    + ("end", "endswith", "exists", "expanduser", "extend", "find", "format", "get", "glob", "group", "groupdict")
-    + ("groups", "index", "insert", "intersection", "is_dir", "is_file", "isalnum", "isalpha", "isdigit")
-    + ("islower", "isspace", "isupper", "items", "iterdir", "join", "joinpath", "keys", "ljust", "lower", "lstrip")
-    + ("most_common", "name", "parent", "parents", "partition", "parts", "pop", "read", "read_bytes", "read_text")
-    + ("readline", "readlines", "relative_to", "removeprefix", "removesuffix", "resolve", "reverse", "rfind")
-    + ("rglob", "rjust", "rpartition", "rsplit", "rstrip", "setdefault", "sort", "split", "splitlines", "st_mtime")
-    + ("st_size", "start", "startswith", "stat", "stem", "strip", "suffix", "title", "union", "update", "upper")
-    + ("values", "zfill")
+    (
+        *("add", "append", "as_posix", "capitalize", "casefold", "center", "count", "decode", "difference", "encode"),
+        *("end", "endswith", "exists", "expanduser", "extend", "find", "format", "get", "glob", "group", "groupdict"),
+        *("groups", "index", "insert", "intersection", "is_dir", "is_file", "isalnum", "isalpha", "isdigit"),
+        *("islower", "isspace", "isupper", "items", "iterdir", "join", "joinpath", "keys", "ljust", "lower", "lstrip"),
+        *("most_common", "name", "parent", "parents", "partition", "parts", "pop", "read", "read_bytes", "read_text"),
+        *("readline", "readlines", "relative_to", "removeprefix", "removesuffix", "resolve", "reverse", "rfind"),
+        *("rglob", "rjust", "rpartition", "rsplit", "rstrip", "setdefault", "sort", "split", "splitlines", "st_mtime"),
+        *("st_size", "start", "startswith", "stat", "stem", "strip", "suffix", "title", "union", "update", "upper"),
+        *("values", "zfill"),
+    )
 )
 _REPLACE_ARGS = 2  # str.replace(old, new); Path.replace takes one argument and renames
 # A coding line makes Python read the file as other text than `ast` is given here.
@@ -82,29 +88,33 @@ def _open(call: ast.Call) -> bool:
     )
 
 
+def _aliases(node: ast.AST) -> list[tuple[str, str]] | None:
+    """Each name one import statement binds, with what it stands for; None for an import outside the lists."""
+    if isinstance(node, ast.Import):
+        if any(a.name not in _MODULES for a in node.names):
+            return None
+        firsts = [a.name if a.asname else a.name.split(".")[0] for a in node.names]
+        return [(a.asname or first, first) for a, first in zip(node.names, firsts, strict=True)]
+    if isinstance(node, ast.ImportFrom):
+        allowed = None if node.level else _MODULES.get(node.module or "")
+        if allowed is None or any(a.name not in allowed for a in node.names):
+            return None
+        return [(a.asname or a.name, f"{node.module}.{a.name}") for a in node.names]
+    return []
+
+
 def _imports(tree: ast.Module) -> tuple[dict[str, str], bool] | None:
-    """The module, stream or class each imported name stands for, and whether pathlib came in; None for any other import."""
-    bound: dict[str, str] = {}
-    pathlib = False
+    """The module, stream or class each imported name stands for, and whether pathlib came in.
+
+    None for any other import, and for a name imported as two things: the tree does not show which it holds.
+    """
+    found: dict[str, str] = {}
     for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name not in _MODULES:
-                    return None
-                bound[alias.asname or alias.name.split(".")[0]] = (
-                    alias.name if alias.asname else alias.name.split(".")[0]
-                )
-                pathlib |= alias.name == "pathlib"
-        elif isinstance(node, ast.ImportFrom):
-            allowed = None if node.level else _MODULES.get(node.module or "")
-            if allowed is None or any(a.name not in allowed for a in node.names):
-                return None
-            for alias in node.names:
-                full = f"{node.module}.{alias.name}"
-                if full in _REFS:
-                    bound[alias.asname or alias.name] = full
-            pathlib |= node.module == "pathlib"
-    return bound, pathlib
+        aliases = _aliases(node)
+        if aliases is None or any(found.setdefault(name, full) != full for name, full in aliases):
+            return None
+    bound = {name: full for name, full in found.items() if full in _REFS or full in _MODULES}
+    return bound, any(full.split(".")[0] == "pathlib" for full in found.values())
 
 
 def _ref(node: ast.AST, bound: dict[str, str]) -> str | None:
@@ -131,8 +141,9 @@ def _names(node: ast.AST) -> list[str]:
 class _Tree:
     """What one script's imports and calls say about each of its nodes."""
 
-    def __init__(self, tree: ast.Module, bound: dict[str, str], pathlib: bool) -> None:
+    def __init__(self, tree: ast.Module, found: tuple[dict[str, str], bool]) -> None:
         nodes = list(ast.walk(tree))
+        bound, pathlib = found
         called = [n for n in nodes if isinstance(n, ast.Call)]
         self.bound = bound
         self.banned = _BANNED | {"type"} if pathlib else _BANNED  # `type(p).replace` is Path.replace
@@ -153,8 +164,10 @@ class _Tree:
             return False
         if isinstance(node, ast.Call):
             return not (isinstance(node.func, ast.Name) and node.func.id == "open") or _open(node)
-        if not isinstance(node, (ast.Name, ast.Attribute)):
-            return True
+        return not isinstance(node, (ast.Name, ast.Attribute)) or self.used(node)
+
+    def used(self, node: ast.Name | ast.Attribute) -> bool:
+        """Whether a name or attribute is used in a way that shows what it can do."""
         if isinstance(node, ast.Attribute) and not (isinstance(node.ctx, ast.Load) and self.attribute(node)):
             return False
         if isinstance(node, ast.Name):
@@ -201,10 +214,8 @@ def _parsed(script: str) -> ast.Module | None:
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return None
     found = _imports(tree)
-    if found is None:
-        return None
-    seen = _Tree(tree, *found)
-    return tree if all(seen.stays(n) for n in ast.walk(tree)) else None
+    seen = None if found is None else _Tree(tree, found)
+    return tree if seen is not None and all(seen.stays(n) for n in ast.walk(tree)) else None
 
 
 def _subset(scripts: list[str]) -> bool:
@@ -221,7 +232,7 @@ def _written_out(node: ast.AST) -> list[str]:
     return [s for child in ast.iter_child_nodes(node) for s in _written_out(child)]
 
 
-def only_reads(script: str, argv: bool) -> bool:
+def only_reads(script: str, *, argv: bool) -> bool:
     """Whether a script provably only reads, so the line may be judged without it.
 
     `argv` says words follow it on the line: it must use sys.argv for them. A protected name the script prints as its

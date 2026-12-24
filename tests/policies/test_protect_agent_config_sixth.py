@@ -51,9 +51,16 @@ def test_its_windows_twin_is_allowed(raw: str, monkeypatch: pytest.MonkeyPatch) 
     assert guard.check(raw) is None, raw
 
 
+UNREAD_PYTHON = (
+    "python3 -c 'import os; os.system(\"echo y > .mcp.json\")'",
+    'python3 <<E\nopen(".mcp.json","w").write("x")\nE',
+)
+
+
 @pytest.mark.parametrize("raw", REFUSED)
 def test_a_form_the_sixth_review_found_is_refused(raw: str) -> None:
-    assert guard.check(raw) in (guard.REASON, guard.BLIND), raw
+    expected = (guard.UNREAD,) if raw in UNREAD_PYTHON else (guard.REASON, guard.BLIND)
+    assert guard.check(raw) in expected, raw
 
 
 @pytest.mark.parametrize("raw", ALLOWED)

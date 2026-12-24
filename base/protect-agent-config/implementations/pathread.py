@@ -22,12 +22,21 @@ _SEPARATOR = re.compile(r"&&|\|\||\||;(?![;&])|\n")
 _NAME = re.compile(r"[\w./+-]+|\[")
 # Words that change what the shell does with a later command or with its output, or open a construct not read here.
 _STATE = frozenset(
-    (".", "!", "alias", "builtin", "case", "command", "coproc", "declare", "do", "done", "elif", "else", "enable")
-    + ("esac", "eval", "exec", "export", "fi", "for", "function", "getopts", "hash", "if", "let", "local", "mapfile")
-    + ("printf", "read", "readarray", "readonly", "select", "set", "shopt", "source", "then", "time", "trap")
-    + ("typeset", "unalias", "unset", "until", "while")
+    (
+        *(".", "!", "alias", "builtin", "case", "command", "coproc", "declare", "do", "done", "elif", "else", "enable"),
+        *("esac", "eval", "exec", "export", "fi", "for", "function", "getopts", "hash", "if", "let", "local", "mapfile"),
+        *("printf", "read", "readarray", "readonly", "select", "set", "shopt", "source", "then", "time", "trap"),
+        *("typeset", "unalias", "unset", "until", "while"),
+    )
 )
 _REFUSED = frozenset("$`(){}\\\r\0")  # unquoted, none of these is read here
+
+
+@dataclass
+class _Doc:
+    delimiter: str
+    dash: bool  # `<<-`: leading tabs of each line go
+    literal: bool  # a quoted delimiter: the shell expands nothing in the body
 
 
 @dataclass
@@ -86,7 +95,7 @@ class _Line:
     def __init__(self, line: str) -> None:
         self.line = line
         self.commands = [_Command()]
-        self.pending: list[tuple[_Command, str, bool, bool]] = []  # here-documents whose body follows this line
+        self.pending: list[tuple[_Command, _Doc]] = []  # here-documents whose body follows this line
         self.ok = self.read()
 
     def read(self) -> bool:
@@ -113,7 +122,7 @@ class _Line:
 
     def word(self, at: int) -> int:
         found = _word(self.line, at)
-        if found is None:
+        if found is None or found[1] == at:  # `;;`, `<>`: an operator this reader does not know, where no word starts
             return -1
         self.commands[-1].words.append(found[0])
         self.commands[-1].spans.append((at, found[1]))
@@ -126,9 +135,6 @@ class _Line:
         target = _word(self.line, at)
         if target is None or not target[0]:
             return -1
-        # `2>&1` is one word to the eye; a digit that ends a word before it (`x2>f`) is not a descriptor
-        if found.group()[0].isdigit() and self.line[found.start() - 1 : found.start()] not in ("", " ", "\t", "\n"):
-            return -1
         self.commands[-1].redirects.append(found.group() + target[0])
         return target[1]
 
@@ -138,7 +144,8 @@ class _Line:
         if self.line.startswith("<<<", at) or found is None:
             return -1
         literal = found.group(3) is None
-        self.pending.append((self.commands[-1], found.group(1) or found.group(2) or found.group(3), dash, literal))
+        delimiter = found.group(1) or found.group(2) or found.group(3)
+        self.pending.append((self.commands[-1], _Doc(delimiter, dash=dash, literal=literal)))
         self.commands[-1].doc_spans.append((at, found.end()))
         return found.end()
 
@@ -149,8 +156,8 @@ class _Line:
             self.commands[-1].piped = separator == "|"
             self.commands.append(_Command())
             return at
-        for command, delimiter, dash, literal in self.pending:
-            at = self.body(command, delimiter, dash, literal, at)
+        for command, doc in self.pending:
+            at = self.body(command, doc, at)
             if at < 0:
                 return -1
         self.pending = []
@@ -158,16 +165,16 @@ class _Line:
             self.commands.append(_Command())
         return at
 
-    def body(self, command: _Command, delimiter: str, dash: bool, literal: bool, at: int) -> int:
+    def body(self, command: _Command, doc: _Doc, at: int) -> int:
         start, lines = at, []
         while at < len(self.line):
             end = self.line.find("\n", at)
             end = len(self.line) if end < 0 else end
-            text = self.line[at:end].lstrip("\t") if dash else self.line[at:end]
+            text = self.line[at:end].lstrip("\t") if doc.dash else self.line[at:end]
             at = end + 1
-            if text == delimiter:
+            if text == doc.delimiter:
                 body = "\n".join(lines)
-                if not literal and any(c in body for c in "$`\\"):
+                if not doc.literal and any(c in body for c in "$`\\"):
                     return -1
                 command.docs.append(body)
                 command.doc_spans.append((start, min(at, len(self.line))))
@@ -239,12 +246,12 @@ def _python(line: str) -> tuple[list[_Command], list[tuple[int, str, bool]]]:
 def lifted(line: str) -> str:
     """The line without the Python that only reads and whose output is only seen or read."""
     commands, found = _python(line)
-    reads = [commands[k] for k, code, argv in found if only_reads(code, argv) and _seen_only(commands, k)]
+    reads = [commands[k] for k, code, argv in found if only_reads(code, argv=argv) and _seen_only(commands, k)]
     return _without(line, reads)
 
 
 def unread(line: str) -> str | None:
     """The line without the Python that cannot be shown to only read, or None when it holds none this reader follows."""
     commands, found = _python(line)
-    others = [commands[k] for k, code, argv in found if not only_reads(code, argv)]
+    others = [commands[k] for k, code, argv in found if not only_reads(code, argv=argv)]
     return _without(line, others) if others else None
