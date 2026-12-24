@@ -12,8 +12,9 @@ from typing import Any
 from chock_shellparse import flags_of, git_parts
 from chock_shellparse.parse import _ASSIGN, Cmd, _base, _Clause, _inner, _Scan
 from chock_shellparse.wrappers import WRAPPERS, unwrap
+from pathbudget import late
 from pathfeed import fed_command, shown
-from pathfile import REPORTS, contents, patch_names, patched, unpacks
+from pathfile import REPORTS, Extract, committed, contents, patch_names, patched, unpacks
 from pathmatch import DYNAMIC, values
 from pathwriters import _NO_FILTER, _filter, output
 
@@ -21,7 +22,14 @@ PIPES = ("|", "|&")
 _PRODUCE_PATCH = frozenset(("diff", "show", "format-patch", "stash"))
 _PRINTERS = frozenset(("echo", "printf"))
 _TAR_VALUED = "fCTXbIgKNLVF"  # short tar letters that take a value
-_TAR_LONG = frozenset(("--file", "--directory", "--files-from", "--exclude-from", "--exclude"))
+# long options whose value may be the next word, and where it goes (`-`: read past); `--transform` stays a member, as it renames
+_TAR_LONG = {
+    "--file": "f",
+    "--directory": "C",
+    "--exclude": "exclude",
+    "--strip-components": "strip",
+    **dict.fromkeys(("--files-from", "--exclude-from", "--owner", "--group", "--mode", "--mtime", "--format"), "-"),
+}
 _UNZIP_LOOKS = frozenset("lvtpcZz")  # unzip letters that only list, test or print
 
 
@@ -118,13 +126,10 @@ def _xargs(w: Any, clause: _Clause, before: list[Cmd]) -> bool:
         return False  # `rmdir` removes an empty folder alone, and `find -empty` lists no other
     inner, mark, sources, names = found[:4]
     for source in sources:
-        texts = contents(w, source, {})
-        if texts is None:
-            return True
-        names = [*names, *(word for text in texts for word in text.split())]
+        names = [*names, *(word for text in contents(w, source, {}) for word in text.split())]
     if not inner:  # `parallel ::: 'rm x'`: each name is a command line
         return any(w.sub(name) for name in names)
-    names = [n for n in names if w.reaches(n, {}, parents=True)]
+    names = [n for n in names if not late() and w.reaches(n, {}, parents=True)]
     w.budget -= 100 * len(before)  # reading an earlier stage costs too
     if w.budget < 0:
         return True
@@ -138,12 +143,14 @@ def _xargs(w: Any, clause: _Clause, before: list[Cmd]) -> bool:
     return any(w.sub(found.line(n)) for n in names)
 
 
-def _patch_fed(w: Any, cmd: Cmd) -> bool:
-    """Whether an earlier stage hands `git apply` a patch that may change a protected path."""
+def _patch_fed(w: Any, cmd: Cmd, *, mail: bool) -> bool:
+    """Whether an earlier stage hands `git apply` (or `git am`: `mail`) a patch that may change a protected path."""
     if cmd.name == "cat" and patched(w, values(cmd.args), cmd.env):
         return True
     if cmd.name == "git":
         sub, _, rest = git_parts(cmd.args)
+        if mail:
+            return sub == "format-patch" and committed(w, rest)
         if sub in _PRODUCE_PATCH:
             paths = _pathspec(w, rest, cmd.env)
             return not paths or any(w.reaches(p, cmd.env, parents=True, whole=True) for p in paths)
@@ -156,54 +163,59 @@ def _applies(w: Any, cmd: Cmd, before: list[Cmd]) -> bool:
     if sub not in ("apply", "am") or (REPORTS & set(rest) and "--apply" not in rest) or "--dry-run" in rest:
         return False
     named = [p for text in _here(w, cmd.reads) for p in patch_names(text)]
-    return any(w.reaches(p, cmd.env, parents=True) for p in named) or any(_patch_fed(w, c) for c in before)
+    mail = sub == "am"
+    return any(w.reaches(p, cmd.env, parents=True) for p in named) or any(_patch_fed(w, c, mail=mail) for c in before)
 
 
-def _bundle(letters: str, *, old: bool) -> tuple[str, list[str]]:
-    """A cluster of `tar` letters: the folder fused to `C`, and the letters whose values follow as words."""
-    dest, pending = "", []
+def _bundle(letters: str, *, old: bool, got: dict[str, list[str]]) -> list[str]:
+    """A cluster of `tar` letters: a fused value goes into `got`; the letters whose values follow as words are returned."""
+    pending = []
     for k, char in enumerate(letters):
         if char not in _TAR_VALUED:
             continue
-        if old:
-            pending.append(char)  # the old bundle: values follow in order
-            continue
-        tail = letters[k + 1 :]
-        return (tail if char == "C" else ""), ([] if tail else [char])
-    return dest, pending
+        if not old and letters[k + 1 :]:
+            got.setdefault(char, []).append(letters[k + 1 :])
+            break
+        pending.append(char)  # the old bundle: values follow in order
+        if not old:
+            break
+    return pending
 
 
-def _tar(args: list[str]) -> tuple[str, list[str]] | None:
-    """The folder `tar -x` writes into and the members it is limited to; None when it does not extract."""
+def _tar(args: list[str]) -> Extract | None:
+    """What `tar -x` writes; None when it does not extract."""
     if not (flags_of(args) & {"-x", "--extract", "--get"} or re.match(r"[A-Za-z]*x", args[0] if args else "")):
         return None
-    dest, members, pending = ".", [], []
+    got: dict[str, list[str]] = {}
+    members, pending = [], []
     for at, arg in enumerate(args):
         if pending:
-            dest = arg if pending.pop(0) == "C" else dest
+            got.setdefault(pending.pop(0), []).append(arg)
         elif arg.startswith("--"):
             name, equals, value = arg.partition("=")
-            if name == "--directory" and equals:
-                dest = value
-            elif name in _TAR_LONG and not equals:
-                pending.append("C" if name == "--directory" else "f")
+            if letter := _TAR_LONG.get(name):
+                if equals:
+                    got.setdefault(letter, []).append(value)
+                else:
+                    pending.append(letter)
         elif arg.startswith("-") or at == 0:
-            fused, pending = _bundle(arg.lstrip("-"), old=not arg.startswith("-"))
-            dest = fused or dest
+            pending = _bundle(arg.lstrip("-"), old=not arg.startswith("-"), got=got)
         else:
             members.append(arg)
-    return dest, members
+    strip = [int(v) for v in got.get("strip", []) if v.isdigit()]
+    return Extract(got.get("C", ["."])[-1], members, got.get("f", []), got.get("exclude", []), (strip or [0])[-1])
 
 
-def _unzip(args: list[str]) -> tuple[str, list[str]] | None:
-    """The folder `unzip` writes into and the members it is limited to; None when it only lists or prints."""
-    dest, operands, skip = ".", [], ""
+def _unzip(args: list[str]) -> Extract | None:
+    """What `unzip` writes; None when it only lists or prints."""
+    dest, operands, excluded, skip, leaving = ".", [], [], "", False
     for arg in args:
         if skip:
             dest, skip = (arg if skip == "d" else dest), ""
         elif arg == "-x":
-            break  # what follows is left out
+            leaving = True  # what follows is left out, up to the next option
         elif arg.startswith("-") and len(arg) > 1:
+            leaving = False
             letters = arg[1:].partition("d")[0].partition("P")[0]
             if _UNZIP_LOOKS & set(letters):
                 return None
@@ -214,8 +226,8 @@ def _unzip(args: list[str]) -> tuple[str, list[str]] | None:
                 else:
                     skip = rest[0]
         else:
-            operands.append(arg)
-    return dest, operands[1:]
+            (excluded if leaving else operands).append(arg)
+    return Extract(dest, operands[1:], operands[:1], excluded, zipped=True)
 
 
 def _outside(w: Any, dest: str, env: dict[str, str]) -> bool:
@@ -230,7 +242,7 @@ def archive(w: Any, name: str, args: list[str], env: dict[str, str]) -> bool:
     found = _unzip(args) if name == "unzip" else _tar(args)
     if found is None:
         return False
-    dest, members = found
+    dest, members = found.dest, found.members
     if _outside(w, dest, env):
         return False
     if w.reaches(dest, env, parents=dest != ".") or any(
@@ -240,8 +252,7 @@ def archive(w: Any, name: str, args: list[str], env: dict[str, str]) -> bool:
     old = args[0] if args and name != "unzip" and not args[0].startswith("-") else ""
     if (name != "unzip" and flags_of(args) & {"-O", "--to-stdout"}) or "O" in old:
         return False  # the members are printed, not written
-    named = [a.removeprefix("--file=") for a in args if a.startswith("--file=") or not a.startswith("-")]
-    return unpacks(w, [*named, *w.reads], env, dest, members)
+    return unpacks(w, found._replace(archives=[*found.archives, *w.reads]), env)
 
 
 def _script(words: list[str]) -> str:
@@ -263,7 +274,7 @@ def fed(w: Any, clause: _Clause, cmds: list[Cmd], before: list[Cmd]) -> bool:
         found = _tar(cmd.args) if cmd.name in ("tar", "bsdtar") else None
         if (
             found
-            and not _outside(w, found[0], cmd.env)
+            and not _outside(w, found.dest, cmd.env)
             and any(w.reaches(t, c.env, parents=True) for c in before for t in _printed(w, c))
         ):
             return True

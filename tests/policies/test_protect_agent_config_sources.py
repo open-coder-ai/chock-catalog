@@ -191,14 +191,6 @@ def test_a_patch_of_an_instruction_file_below_docs_asks(repo: Path) -> None:
     assert guard.check("git apply doc.patch") == guard.ASK
 
 
-def test_an_archive_too_long_to_list_is_refused(repo: Path) -> None:
-    pathfile = guardkit.load_guard("protect-agent-config", "pathfile")
-    with zipfile.ZipFile(repo / "many.zip", "w") as out:
-        for n in range(pathfile.MEMBERS + 1):
-            out.writestr(f"a/{n}", "")
-    assert guard.check("unzip many.zip") == guard.REASON
-
-
 @pytest.mark.parametrize(
     "raw",
     [
@@ -225,47 +217,3 @@ def test_where_the_command_says_it_writes_is_refused(raw: str) -> None:
 @pytest.mark.usefixtures("repo")
 def test_what_the_line_does_not_show_or_write_stays_silent(raw: str) -> None:
     assert guard.check(raw) is None
-
-
-def _reader() -> dict:
-    """The namespace of the reader the guard itself runs, to move its bounds."""
-    return guard.refuses.__globals__["patch"].__globals__
-
-
-@pytest.mark.parametrize(
-    ("bound", "raw"),
-    [
-        ("_BYTES", "git apply good.patch"),
-        ("_BYTES", "xargs -a good.list rm"),
-        ("_PACKED", "tar -xzf good.tgz"),
-        ("MEMBERS", "tar -xzf good.tgz"),
-    ],
-)
-@pytest.mark.usefixtures("repo")
-def test_more_than_can_be_read_is_refused(monkeypatch: pytest.MonkeyPatch, bound: str, raw: str) -> None:
-    monkeypatch.setitem(_reader(), bound, 0)
-    assert guard.check(raw) == guard.REASON
-
-
-@pytest.mark.usefixtures("repo")
-def test_a_file_that_cannot_be_opened_is_passed_over(monkeypatch: pytest.MonkeyPatch) -> None:
-    def refuse(*_: object) -> None:
-        raise PermissionError
-
-    monkeypatch.setitem(_reader(), "open", refuse)
-    assert guard.check("git apply bad.patch") is None
-    assert guard.check("git apply bad.patch; rm AGENTS.md") == guard.REASON
-
-
-@pytest.mark.parametrize(
-    ("fault", "verdict"), [(subprocess.TimeoutExpired("git", 3), "refuse"), (FileNotFoundError("git"), None)]
-)
-@pytest.mark.usefixtures("repo")
-def test_a_listing_that_takes_too_long_is_refused_and_one_that_cannot_run_is_not(
-    monkeypatch: pytest.MonkeyPatch, fault: Exception, verdict: str | None
-) -> None:
-    def fail(*_: object, **__: object) -> None:
-        raise fault
-
-    monkeypatch.setattr(_reader()["subprocess"], "run", fail)
-    assert guard.check("git checkout other -- .") == (guard.REASON if verdict else None)

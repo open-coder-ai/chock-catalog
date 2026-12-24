@@ -9,9 +9,11 @@ import os
 import re
 import shlex
 import sys
+from collections.abc import Callable
 
 from chock_shellparse import commands, writes_files
 from chock_shellparse.parse import Cmd, _Scan
+from pathbudget import begin, wanted
 from pathguard import refuses
 from pathload import loads_plugin
 from pathopaque import refuses as opaque
@@ -121,13 +123,22 @@ def check(raw: str) -> str | None:
             asked.append(path)
         return kind == BLOCK
 
+    begin(reading=False)  # the line is judged first with nothing read, so that no source can delay what it says itself
     if any(writes_files(cmd, firm) for cmd in _written(raw)) or refuses(raw, PROTECTED, firm, normalise):
         return REASON
     if loads_plugin(raw):
         return LOADS
     if opaque(raw, firm):
         return BLIND
-    return ASK if asked else None
+    return _sources(raw, firm) or (ASK if asked else None)
+
+
+def _sources(raw: str, firm: Callable[[str], bool]) -> str | None:
+    """The line judged again with what it names read, when it names something to read."""
+    if not wanted():
+        return None
+    begin(reading=True)
+    return REASON if refuses(raw, PROTECTED, firm, normalise) else None
 
 
 def run(argv: list[str]) -> int:
