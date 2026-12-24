@@ -481,11 +481,11 @@ policies:
   eval_cases: 20
   eval_executed: 19
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: "a name lost in a move to another file, weak names (these warn), Thymeleaf th:attr, constant JSX expressions, a wrapper name shared by two inputs, Tooltip props read as a name, elements with no id or data-testid (they cannot be waived), a renamed file's waiver path, and file types it does not read (ERB, JSP, MDX, Jinja, Twig, Liquid, Razor, Lit, Pug); full list: known_misses in data/element_requirements.json."
   description: 'trigger: remediating accessibility, editing markup, emptying or removing an alt, aria-label,
     label or lang that an element already had, deleting a flagged element. avoid: breaking a requirement
@@ -788,11 +788,11 @@ policies:
   eval_cases: 1635
   eval_executed: 1635
   label:
-    claude-code: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it asks. Blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it asks. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it refuses, because this client cannot prompt before a shell command. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it asks in VS Code and refuses in Copilot CLI, because it cannot prompt there. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it refuses, because this client cannot prompt before a shell command. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it asks. Blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it asks. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it refuses, because this client cannot prompt before a shell command. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it asks in VS Code and refuses in Copilot CLI, because it cannot prompt there. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Where its description says it asks, it refuses, because this client cannot prompt before a shell command. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: "~/.config/, script writes, a hard link, 7z, cpio, huge archives."
   description: 'Stops an agent editing its guardrails (MITRE ATLAS AML.T0081). Shell guard refuses writes
     to AGENTS.md, whole agent folders (.claude/, .cursor/, .codex/, .gemini/, .agents/, .chock/, ...),
@@ -817,11 +817,11 @@ policies:
   eval_cases: 75
   eval_executed: 75
   label:
-    claude-code: {"keyword": "ask", "says": "refuses a matched shell command before it runs. Asks on an agent's file writes. It refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "ask", "says": "refuses a matched shell command before it runs. Asks on an agent's file writes. It warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses an agent's file writes, because this client cannot prompt there. It shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. Refuses an agent's file writes, because this client cannot prompt there. It warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. Checks at turn end only, not a file write when it happens. It warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Checks at turn end only, not a file write when it happens. It shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'Asks a person before an agent weakens the checks that review its work. Shell guard refuses
     writes to CI files (GitHub workflows, actions, dependabot, GitLab, Jenkinsfile, CircleCI, more);
@@ -909,11 +909,11 @@ policies:
   eval_cases: 94
   eval_executed: 94
   label:
-    claude-code: {"keyword": "ask", "says": "asks on an agent's file writes. It refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "ask", "says": "asks on an agent's file writes. It warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "refuses an agent's file writes, because this client cannot prompt there. It shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "refuses an agent's file writes, because this client cannot prompt there. It warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "warn", "says": "checks at turn end only, not a file write when it happens. It warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "advise", "says": "checks at turn end only, not a file write when it happens. It shows nothing at turn end"}
     misses: "passwords under 12 characters outside commands and credential files, XML elements, entropy, checksums, cards, JSON and kubeconfig structure, Stripe test keys, a harmless .env (asked), ALL_CAPS or stock-word credential-file values, fc/xai keys in a path, split or encoded values, unlisted names, spaces in quotes, headerless .pem, references, placeholders, expressions."
   description: 'Asks while you work, fails the check on GitHub: vendor tokens, JWTs, private keys, named
     key/token/secret/password values, URI and Authorization literals, Azure keys, CLI password flags,
@@ -957,11 +957,11 @@ policies:
   eval_cases: 61
   eval_executed: 61
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'Allowlist gate for new dependencies; no registry lookup. Reads Python, Node, Rust, Ruby,
     PHP, JVM, .NET, Go, Elixir, Dart and Swift manifests (read, never run); blocks an added name missing
@@ -1148,11 +1148,11 @@ policies:
   eval_cases: 45
   eval_executed: 44
   label:
-    claude-code: {"keyword": "ask", "says": "asks on an agent's file writes. It refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "ask", "says": "asks on an agent's file writes. It warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "refuses an agent's file writes, because this client cannot prompt there. It shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "refuses an agent's file writes, because this client cannot prompt there. It warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "warn", "says": "checks at turn end only, not a file write when it happens. It warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "advise", "says": "checks at turn end only, not a file write when it happens. It shows nothing at turn end"}
     misses: null
   description: 'Asks a person before a change adds a scanner suppression: inline ignore markers (bandit,
     gosec, ruff S codes, Sonar, Semgrep, ESLint security, Checkov, tfsec, Trivy, KICS, hadolint, cfn_nag,
@@ -1216,11 +1216,11 @@ policies:
   eval_cases: 64
   eval_executed: 64
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo
     does not declare), run encoded text or another agent folder's script; asks for other self-run commands
@@ -1239,11 +1239,11 @@ policies:
   eval_cases: 43
   eval_executed: 43
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: "step outputs, composite internals, custom runner labels."
   description: 'Friction, not a security boundary: refuses or asks (each rule''s tier) on GitHub Actions
     weaknesses a change adds to workflows, composite actions and dependabot.yml: event text in run/script,
@@ -1262,11 +1262,11 @@ policies:
   eval_cases: 37
   eval_executed: 37
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: "digest pinning, build args overriding defaults, ADD of an ARG with no default, an unlisted cap_add, commands in variables, aliases or $'' quoting, bake and k8s files, extends or include, other file names, a self-added profiles:."
   description: 'Blocks (some rules ask) when a change to a Dockerfile, Containerfile or compose file
     adds: an untagged, floating or unresolvable base image; a root final stage; TLS or signature checks
@@ -1291,11 +1291,11 @@ policies:
   eval_cases: 65
   eval_executed: 65
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'Script gate (commit, agent write, CI) over npm, yarn, pnpm, bun, poetry, uv, Pipfile,
     Cargo, go.sum, Gemfile, composer and NuGet locks. Blocks: source off the registry list or not https,
@@ -1314,11 +1314,11 @@ policies:
   eval_cases: 28
   eval_executed: 28
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'Blocks fetch-exec class hooks and asks about other new ones when a change adds or edits
     code that runs at install or build time: npm install/prepare/pack scripts, gypfile without native
@@ -1362,11 +1362,11 @@ policies:
   eval_cases: 33
   eval_executed: 33
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: "renamed binary stores other than PKCS#12/JKS/DER, unlisted secret names, values split or encoded."
   description: 'Friction, not a security boundary, flags files that are secrets by name or content:
     private keys and key stores, Google service-account/OAuth JSON, kubeconfig users, AWS, npm, PyPI,
@@ -1456,11 +1456,11 @@ policies:
   eval_cases: 23
   eval_executed: 22
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'trigger: a change that removes a check, auth decorator, middleware registration, sanitizer
     call or path check with none of its kind in the same hunk (ask), or removes a hardening flag, security
@@ -1479,11 +1479,11 @@ policies:
   eval_cases: 36
   eval_executed: 36
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'Blocks added settings that weaken compiler, linker, Rust or kernel hardening, in CMake,
     Make, meson, configure.ac, Cargo, build.rs, Go release scripts, Dockerfiles and kernel config: no
@@ -1573,11 +1573,11 @@ policies:
   eval_cases: 32
   eval_executed: 31
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'Asks a person before a change adds injection text to an agent instruction file (AGENTS.md,
     CLAUDE.md, GEMINI.md, Cursor/Windsurf/Cline/Roo/Kiro rules, Copilot instructions and prompts, SKILL.md,
@@ -1596,11 +1596,11 @@ policies:
   eval_cases: 69
   eval_executed: 69
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'Reads IAM, RBAC and role documents whole (JSON, YAML, Terraform, ARM, Bicep, k8s). Refuses
     Action star, an inverted key, a service wildcard or iam:PassRole on every resource; AdministratorAccess;
@@ -1644,11 +1644,11 @@ policies:
   eval_cases: 27
   eval_executed: 27
   label:
-    claude-code: {"keyword": "ask", "says": "asks on an agent's file writes. It refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "refuses an agent's file writes and refuses at turn end, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "refuses at turn end only, because this client cannot prompt there. It does not check a file write when it happens. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "ask", "says": "asks on an agent's file writes. It warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "refuses an agent's file writes, because this client cannot prompt there. It shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "refuses an agent's file writes, because this client cannot prompt there. It warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "warn", "says": "checks at turn end only, not a file write when it happens. It warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "advise", "says": "checks at turn end only, not a file write when it happens. It shows nothing at turn end"}
     misses: "values split across lines, over 150 chars, cut by # or & when unquoted, under other key names, written like code (a.b(), ALL_CAPS, words, URLs, paths), wrapped in a call, parens or concatenation, in XML, or padded with control characters."
   description: 'Friction, not a security boundary: asks a person before a write adds secrets scan-secrets
     misses -- high-entropy values (16-150 chars) by secret-like keys, GitHub/npm tokens with valid checksums,
@@ -1668,11 +1668,11 @@ policies:
   eval_cases: 61
   eval_executed: 61
   label:
-    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: null
   description: 'Refuses package-manager config that redirects installs or weakens them: literal tokens,
     http or unlisted registry hosts (parsed, so lookalike and userinfo spellings fail), TLS or checksum
@@ -1760,11 +1760,11 @@ policies:
   eval_cases: 18
   eval_executed: 16
   label:
-    claude-code: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (measured)"}
-    cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point"}
-    codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at both points, because this client cannot prompt at either point. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
-    devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it refuses at turn end, because this client cannot prompt there. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
+    claude-code: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it asks at the write and warns at turn end. If the hook errors, the action goes through (measured)"}
+    cursor: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and shows nothing at turn end"}
+    codex: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks on an agent's file writes and at turn end. Where its description says it asks, it refuses at the write, because this client cannot prompt there, and warns at turn end. If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    copilot: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it warns at turn end in VS Code (Copilot CLI: not witnessed). If the hook errors, the action goes through (not witnessed; the vendor's row is only partly live-run)"}
+    devin: {"keyword": "block", "says": "refuses a matched shell command before it runs. Blocks at turn end only. It does not check a file write when it happens. Where its description says it asks, it shows nothing at turn end. If the hook errors, the action goes through (vendor docs only, not witnessed)"}
     misses: "writes a script makes, a hard link, a file changed and reverted within one turn, a changed binary file at the turn's end, CI (event scripts do not run there)."
   description: 'Keeps an agent inside the task. A person commits .chock/task-scope, one glob per line,
     read from HEAD only. No file means no task and all is allowed. A shell guard (best effort) and an

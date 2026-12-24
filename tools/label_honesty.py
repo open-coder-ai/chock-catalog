@@ -43,41 +43,39 @@ FAIL_OPEN_BASIS = {
     "vendor-docs": " (vendor docs only, not witnessed)",
 }
 CANNOT = "because this client cannot prompt there"
-CANNOT_EITHER = "because this client cannot prompt at either point"
 CANNOT_SHELL = "because this client cannot prompt before a shell command"
 #: The engine's own words for a refusing guard (chock.plugin.bundle_grade); a test pins them.
 GUARD_SAYS = "refuses a matched shell command before it runs"
 #: Where the engine's asking gate text starts, after any guard text: joined with "; " (before VOICE-3a) or ". ".
 GATE_ASKS = re.compile(r"(?:^|; |\. )[Aa]sks ")
-#: An asking gate wired at the write and at turn end, keyed (honours at the write, honours at turn end).
+#: At turn end nobody can be asked, so the engine turns every ask into a warning, whatever the gate's kind.
+#: Keyed by whether the client's hook shows that warning (tests/build_tools/test_label_turn_end.py runs each).
+TURN_END = {True: "warns at turn end", False: "shows nothing at turn end"}
+#: The clients whose turn-end warning the engine sends (chock.gate.runtime_bundle, `_STOP_WARN_AGENTS`).
+TURN_END_SHOWN = {
+    "claude_code": TURN_END[True],
+    "codex_cli": TURN_END[True],
+    "vscode_copilot": f"{TURN_END[True]} in VS Code (Copilot CLI: not witnessed)",
+}
+#: An asking gate wired at the write and at turn end, keyed by whether the client honours an ask at the write.
 ASK_TAILS = {
-    (True, True): "asks on an agent's file writes and at turn end",
-    (True, False): f"asks on an agent's file writes. It refuses at turn end, {CANNOT}",
-    (False, True): f"refuses an agent's file writes, {CANNOT}. It asks at turn end",
-    (False, False): f"refuses an agent's file writes and refuses at turn end, {CANNOT_EITHER}",
+    True: "asks on an agent's file writes. It {end}",
+    False: f"refuses an agent's file writes, {CANNOT}. It {{end}}",
 }
-#: An asking gate wired at turn end only, keyed by whether the client honours an ask there.
-ASK_STOP_ONLY = {
-    True: "asks at turn end only. It does not check a file write when it happens",
-    False: f"refuses at turn end only, {CANNOT}. It does not check a file write when it happens",
-}
+#: An asking gate wired at turn end only.
+ASK_STOP_ONLY = "checks at turn end only, not a file write when it happens. It {end}"
 #: One bundle read by two products that spell the wired event differently, one able to prompt and one not.
 GUARD_SPLIT = {
     "vscode_copilot": f"{GUARD_ASKS} in VS Code. Not enforced in Copilot CLI, because it cannot prompt there",
 }
 #: A blocking gate with cases it answers ask (the description's "asks"), keyed like ASK_TAILS: the ask
-#: degrades to a refusal where the client cannot prompt, so the label says which it is at each point.
+#: degrades to a refusal at a write the client cannot prompt at, and to a warning at turn end.
 MIXED_SAYS = "where its description says it asks, it"
 MIXED_TAILS = {
-    (True, True): f"{MIXED_SAYS} asks at the write and at turn end",
-    (True, False): f"{MIXED_SAYS} asks at the write and refuses at turn end, {CANNOT}",
-    (False, True): f"{MIXED_SAYS} refuses at the write, {CANNOT}, and asks at turn end",
-    (False, False): f"{MIXED_SAYS} refuses at both points, {CANNOT_EITHER}",
+    True: f"{MIXED_SAYS} asks at the write and {{end}}",
+    False: f"{MIXED_SAYS} refuses at the write, {CANNOT}, and {{end}}",
 }
-MIXED_STOP_ONLY = {
-    True: f"{MIXED_SAYS} asks at turn end",
-    False: f"{MIXED_SAYS} refuses at turn end, {CANNOT}",
-}
+MIXED_STOP_ONLY = f"{MIXED_SAYS} {{end}}"
 #: A refusing guard with cases it answers ask, by CHOCK_CAN_ASK at the events it is wired at.
 GUARD_MIXED = {True: f"{MIXED_SAYS} asks", False: f"{MIXED_SAYS} refuses, {CANNOT_SHELL}"}
 GUARD_MIXED_SPLIT = {
@@ -181,23 +179,30 @@ def _honours(agent: str, event: str) -> bool:
     return bool(VENDOR_CONFIG[agent]["verdicts"]["gates"].get(event, {}).get("honours_escalate"))
 
 
-def honest_asks(grade: int, says: str, hooks: Hooks, agent: str) -> tuple[int, str]:
-    """Regrade an asking gate by what each wired event honours (agentseam `verdicts.gates`).
+def _turn_end(agent: str) -> str:
+    return TURN_END_SHOWN.get(agent, TURN_END[False])
 
-    A client that cannot prompt at an event degrades the engine's `ask` to a block there, so the
-    label says "refuses" for that event and keeps "asks" only where `honours_escalate` is true.
+
+def honest_asks(grade: int, says: str, hooks: Hooks, agent: str) -> tuple[int, str]:
+    """Regrade an asking gate by what each wired event does with the ask.
+
+    At a write, a client that cannot prompt (agentseam `verdicts.gates`) gets a block, so the label says
+    "refuses". At turn end the engine only ever warns, and a client without that channel shows nothing.
     """
     if grade != bundle_grade.ASKS:
         return grade, says
-    pre_tool, stop = vendors.pre_tool_event(agent), vendors.stop_event(agent)
+    pre_tool = vendors.pre_tool_event(agent)
     writes = pre_tool in bundle_grade.events_for(hooks.doc(), "--gate", hooks.read)
-    tail = (
-        ASK_TAILS[_honours(agent, pre_tool), _honours(agent, stop)] if writes else ASK_STOP_ONLY[_honours(agent, stop)]
-    )
-    if not _honours(agent, pre_tool if writes else stop):
-        grade = bundle_grade.BLOCKS if writes else bundle_grade.STOP_ONLY
     # A guard's half comes first: the engine joins it with "; " (before VOICE-3a) or ". ".
     guard = says[: GATE_ASKS.search(says).start()]
+    end = _turn_end(agent)
+    if writes:
+        tail = ASK_TAILS[_honours(agent, pre_tool)].format(end=end)
+        grade = grade if _honours(agent, pre_tool) else bundle_grade.BLOCKS
+    else:
+        tail = ASK_STOP_ONLY.format(end=end)
+        unguarded = bundle_grade.WARNS if agent in TURN_END_SHOWN else bundle_grade.ADVISORY
+        grade = bundle_grade.BLOCKS if guard else unguarded
     return grade, f"{guard}. {_sentence(tail)}" if guard else tail
 
 
@@ -246,10 +251,10 @@ def _halves(says: str) -> tuple[str, str]:
 
 
 def _mixed_gate(hooks: Hooks, agent: str) -> str:
-    pre_tool, stop = vendors.pre_tool_event(agent), vendors.stop_event(agent)
+    pre_tool = vendors.pre_tool_event(agent)
     if pre_tool in bundle_grade.events_for(hooks.doc(), "--gate", hooks.read):
-        return MIXED_TAILS[_honours(agent, pre_tool), _honours(agent, stop)]
-    return MIXED_STOP_ONLY[_honours(agent, stop)]
+        return MIXED_TAILS[_honours(agent, pre_tool)].format(end=_turn_end(agent))
+    return MIXED_STOP_ONLY.format(end=_turn_end(agent))
 
 
 def honest_mixed(grade: int, says: str, hooks: Hooks, agent: str, asks: Asks) -> tuple[int, str]:

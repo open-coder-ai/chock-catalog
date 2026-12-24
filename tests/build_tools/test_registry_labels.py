@@ -100,9 +100,9 @@ def test_a_fail_open_client_says_a_hook_error_lets_the_action_through_and_how_th
 
 def test_a_blocking_units_ask_cases_are_refused_where_the_client_cannot_prompt() -> None:
     """Catalog review M1: guard-deletion asks on a removed check, and codex and devin cannot ask."""
-    for key in ("codex", "devin"):
-        says = ROWS["guard-deletion"]["label"][key]["says"]
-        assert says.startswith("blocks") and "it refuses" in says and "cannot prompt" in says
+    codex, devin = (ROWS["guard-deletion"]["label"][key]["says"] for key in ("codex", "devin"))
+    assert codex.startswith("blocks") and "it refuses at the write" in codex and "cannot prompt" in codex
+    assert devin.startswith("blocks") and "it shows nothing at turn end" in devin
     assert "it asks at the write" in ROWS["guard-deletion"]["label"]["claude-code"]["says"]
     assert (
         "it refuses, because this client cannot prompt before a shell command"
@@ -274,8 +274,7 @@ GUARD_AND_GATE = Hooks(
 )
 ASKED = (
     bundle_grade.ASKS,
-    "refuses a matched shell command before it runs. Asks on an agent's file writes."
-    " It refuses at turn end, because this client cannot prompt there",
+    "refuses a matched shell command before it runs. Asks on an agent's file writes. It warns at turn end",
 )
 
 
