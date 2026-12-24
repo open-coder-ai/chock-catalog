@@ -11,6 +11,8 @@ _VERBED = frozenset(("pnpm", "yarn", "bun", "poetry", "uv", "pipenv", "pdm", "bu
 _VERBS = frozenset(("exec", "dlx", "run", "x"))
 _VALUES = frozenset(("-p", "--package", "-d", "--schema", "-c", "--config", "-n", "--name", "-x", "--app", "--env"))
 _PYTHON = re.compile(r"python[\d.]*|py")
+_TEST_ENV = (("RAILS_ENV", "test"), ("APP_ENV", "testing"), ("NODE_ENV", "test"))
+_TEST_ARGS = frozenset(("--env=testing", *(f"{k}={v}" for k, v in _TEST_ENV)))
 
 
 def _base(word: str) -> str:
@@ -57,11 +59,18 @@ _WIPES: dict[str, Callable[[list[str], list[str]], bool]] = {
 }
 
 
+def _harmless(cmd: Cmd, name: str, args: list[str]) -> bool:
+    """Help, a test database named on the command itself, or alembic only printing its SQL."""
+    if flags_of(args) & {"--help"} or "-h" in args or (name == "alembic" and "--sql" in args):
+        return True
+    return bool(_TEST_ARGS & set(cmd.args)) or any(cmd.env.get(k) == v for k, v in _TEST_ENV)
+
+
 def wipes(cmd: Cmd) -> Hit:
-    """A command that empties a database or tears a stack down; asking for help runs nothing."""
+    """A command that empties a database or tears a stack down."""
     name, args = unwrapped(cmd.name, cmd.args)
     test = _WIPES.get(name)
-    if test is None or flags_of(args) & {"--help"} or "-h" in args:
+    if test is None or _harmless(cmd, name, args):
         return None
     words = positionals(args, _VALUES)
     return ("data-wipe", " ".join((name, *words[:2]))) if test(words, args) else None

@@ -1,34 +1,38 @@
-"""truncate, shred, rsync --delete and PowerShell removals aimed at a file git holds no copy of (shared byte for byte).
+"""truncate, shred, rsync --delete and wide PowerShell removals of a file git holds no copy of (shared byte for byte).
 
 Words resolve against the folder the guard starts in; a `cd` on the line is not followed. A target the line does not
-show, a folder outside a repository and a git that fails all stay silent: these verbs were allowed before.
+show, a folder outside a repository, a git that fails and a spent budget all stay silent: these were allowed before.
 """
 
 import os
 import subprocess
+import time
 
 from chock_shellparse import POWERSHELL_REMOVERS, Cmd, abbreviates, flags_of, operands, positionals
 
 Hit = tuple[str, str] | None
-_TIMEOUT = 10
+_SECONDS = 5.0  # for every git call of one line together
+_MOST_TARGETS = 50
 _SIZE = frozenset(("-s", "--size", "-r", "--reference", "-n", "--iterations", "--random-source"))
 _PS_PATHS = ("-path", "-literalpath")
 _PS_VALUES = ("-include", "-exclude", "-filter", "-erroraction")
 
 
-def unheld(path: str) -> bool:
+def unheld(path: str, timeout: float) -> bool:
     """Whether git sees an untracked or modified file at or under `path`; ignored files are not seen."""
     if not path or "$" in path or "`" in path:
         return False
     path = os.path.expanduser(path)
     git = ["git", "-c", "core.fsmonitor=false", "status", "--porcelain", "--untracked-files=all", "--", path]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     try:
+        # `git status` may run the repository's own clean filters, as any `git status` of the agent's does.
         done = subprocess.run(  # noqa: S603 -- a fixed argv; the path is an argument after `--`, never a shell word
             git,
             capture_output=True,
-            timeout=_TIMEOUT,
+            timeout=timeout,
             check=False,
-            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+            env={**env, "GIT_OPTIONAL_LOCKS": "0"},
         )
     except (OSError, subprocess.SubprocessError):
         return False
@@ -69,13 +73,20 @@ def _targets(cmd: Cmd) -> list[str]:
         return _rsync(cmd)
     if cmd.name not in POWERSHELL_REMOVERS or any(abbreviates(a.lower(), "-whatif", 3) for a in cmd.args):
         return []
-    # Unix rmdir removes only an empty folder.
+    # One named file passes, as `rm <file>` does.
+    paths = _removed(cmd.args)
     recursive = any(a.lower() == "/s" or abbreviates(a.lower(), "-recurse", 2) for a in cmd.args)
-    return [] if cmd.name == "rmdir" and not recursive else _removed(cmd.args)
+    return paths if recursive or any(c in p for p in paths for c in "*?[") else []
 
 
-def uncopied(cmd: Cmd) -> Hit:
-    if flags_of(cmd.args) & {"--help"}:
-        return None
-    hit = next((t for t in _targets(cmd) if unheld(t)), None)
-    return None if hit is None else ("unheld", f"{cmd.name} on '{hit}'")
+def uncopied(cmds: list[Cmd]) -> Hit:
+    """The first target git holds no copy of, within one time budget and one target budget for the line."""
+    deadline, seen = time.monotonic() + _SECONDS, 0
+    for cmd in cmds:
+        for target in [] if flags_of(cmd.args) & {"--help"} else _targets(cmd):
+            seen, left = seen + 1, deadline - time.monotonic()
+            if seen > _MOST_TARGETS or left <= 0:
+                return None
+            if unheld(target, left):
+                return "unheld", f"{cmd.name} on '{target}'"
+    return None

@@ -1,20 +1,24 @@
 """The two removals that are routine although they look like the dangerous ones (shared byte for byte).
 
-A named folder under /tmp that the agent does not work in, and `find` removing only regenerable files below the
-folder it starts in. Anything either reader cannot place keeps the verdict it had.
+A named folder under /tmp, removed before anything else on the line runs, and `find` removing only regenerable
+files below the folder it starts in. Anything either reader cannot place keeps the verdict it had.
 """
 
 import re
+from itertools import islice
 from pathlib import Path
 
 from chock_shellparse import Cmd
 
 _TEMP = ("/tmp/", "/var/tmp/")  # noqa: S108 -- the paths a command names, nothing is created here
 _UNPLACED = re.compile(r"[$`*?\[\]{}\\]")
-#: A command on the same line that can put a link where the removal will later walk.
-_LINKERS = re.compile(r"(?<![\w.-])(ln|mv|cp|rsync|tar|unzip|git)(?![\w.-])")
-#: xargs hands the removal more paths than the line shows.
-_FED = re.compile(r"(?<![\w.-])xargs(?![\w.-])")
+#: The line opens with the rm (a plain `cd` or `set` apart), and nothing runs inside it.
+_FIRST = re.compile(
+    r"\s*(?:(?:cd|set)(?![\w-])[^;&|<>$`()\n]*(?:&&|;|\n)\s*)*"
+    r"""rm(?=\s)(?:[^;&|<>$`()'"\n]|'[^']*'|"[^"$`]*"|>(?:&\d)?)*(?=[;|\n]|(?<!>)&|$)"""
+)
+_MOST_OPERANDS = 50
+_MOST_ENTRIES = 1000
 _REGENERABLE = frozenset(("*.pyc", "*.pyo", "__pycache__", ".DS_Store"))
 _PLAIN = re.compile(r"-type [fd]|-(max|min)depth \d+|-print")
 
@@ -25,30 +29,46 @@ def _working_tree() -> Path:
     return next((p for p in (here, *here.parents) if (p / ".git").exists()), here)
 
 
-def scratch(path: str, raw: str) -> bool:
-    """`/tmp/<name>` or deeper, spelled out, outside and not around the working tree, with no link leading out."""
+def _repository(path: Path) -> bool:
+    """A clone or worktree (`.git`), or a bare repository."""
+    return (path / ".git").exists() or ((path / "HEAD").is_file() and (path / "objects").is_dir())
+
+
+def _near_repository(real: Path, temp: Path) -> bool:
+    """A repository at the target, above it below the temp folder, or one level down; too wide to see counts."""
+    try:
+        below = list(islice(real.iterdir(), _MOST_ENTRIES + 1)) if real.is_dir() else []
+        above = [p for p in (real, *real.parents) if temp in p.parents]
+        return len(below) > _MOST_ENTRIES or any(_repository(p) for p in (*above, *below))
+    except OSError:
+        return True
+
+
+def scratch(path: str) -> bool:
+    """`/tmp/<name>` or deeper, spelled out, clear of the working tree, HOME and any repository."""
     base = next((t for t in _TEMP if path.startswith(t)), None)
-    if base is None or _UNPLACED.search(path) or _FED.search(raw):
+    if base is None or _UNPLACED.search(path):
         return False
-    parts = path[len(base) :].removesuffix("/").split("/")
-    if any(p in ("", ".", "..") for p in parts):
-        return False
-    slashed = path.endswith("/")
-    if (len(parts) > 1 or slashed) and _LINKERS.search(raw):
+    if any(p in ("", ".", "..") for p in path[len(base) :].removesuffix("/").split("/")):
         return False
     named = Path(path)
     # Without a slash the last part is only unlinked when it is itself a link, so only its parent is followed.
-    real = named.resolve() if slashed or not named.is_symlink() else named.parent.resolve() / named.name
-    roots = [Path(t).resolve() for t in _TEMP]
-    work = _working_tree()
-    return any(r in real.parents for r in roots) and not (real == work or work in real.parents or real in work.parents)
+    real = named.resolve() if path.endswith("/") or not named.is_symlink() else named.parent.resolve() / named.name
+    temp = next((r for r in (Path(t).resolve() for t in _TEMP) if r in real.parents), None)
+    kept = (_working_tree(), Path.home().resolve())
+    if temp is None or any(real == k or k in real.parents or real in k.parents for k in kept):
+        return False
+    return not _near_repository(real, temp)
 
 
-def relaxed(cmd: Cmd, raw: str) -> Cmd:
-    """The command as the file rows judge it: an rm without its scratch folders (a `.git` stays), a safe find bare."""
-    if cmd.name == "rm":
-        return cmd._replace(args=[a for a in cmd.args if Path(a).name == ".git" or not scratch(a, raw)])
-    return cmd._replace(args=[]) if cmd.name == "find" and regenerable_find(cmd.args) else cmd
+def relaxed(cmd: Cmd, raw: str, *, first: bool) -> Cmd:
+    """The command as the file rows judge it: a leading rm without its scratch folders, a safe find bare."""
+    if cmd.name == "find" and regenerable_find(cmd.args):
+        return cmd._replace(args=[])
+    operands = [a for a in cmd.args if not a.startswith("-")]
+    if cmd.name != "rm" or not first or len(operands) > _MOST_OPERANDS or not _FIRST.match(raw):
+        return cmd
+    return cmd._replace(args=[a for a in cmd.args if Path(a).name == ".git" or not scratch(a)])
 
 
 def regenerable_find(args: list[str]) -> bool:
