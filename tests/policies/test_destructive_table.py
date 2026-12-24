@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import hashlib
 import re
+from pathlib import Path
 
 import pytest
 from policies import guard_cases_destructive as authored
 from policies import guard_cases_destructive_dryrun as dryrun
 from policies import guard_cases_destructive_review as review
 from policies import guardkit
+from policies.scriptkit import init_repo, write
 
 CASES = authored.CASES + review.CASES + dryrun.CASES
 FALLBACK = authored.FALLBACK + review.FALLBACK
@@ -31,7 +33,7 @@ def test_both_policies_ship_the_same_table() -> None:
     assert digest(POLICIES[0]) == digest(POLICIES[1])
     assert len(digest(POLICIES[0])) >= 6
     tables = {policy: guard.chock_destructive for policy, guard in GUARDS.items()}
-    assert {t.TABLE_VERSION for t in tables.values()} == {"1.1.0"}
+    assert {t.TABLE_VERSION for t in tables.values()} == {"1.2.0"}
     assert tables[POLICIES[0]].TABLE == tables[POLICIES[1]].TABLE
     for policy, table in tables.items():
         assert f"base/{policy}/implementations/chock_destructive" in table.__file__.replace("\\", "/")
@@ -44,8 +46,21 @@ def test_only_the_two_destructive_guards_ship_the_table() -> None:
     assert shipping == set(POLICIES)
 
 
+@pytest.mark.parametrize("policy", POLICIES)
+def test_the_unheld_row_decides(
+    policy: str, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its verdict depends on what git holds, so it needs a repository of its own."""
+    write(init_repo(tmp_path / "repo", {"kept": "k\n"}), {"loose": "l\n"})
+    monkeypatch.chdir(tmp_path / "repo")
+    code, err = run(policy, "truncate -s 0 loose", capsys)
+    want, prefix = expected("unheld")
+    assert (code, err.startswith(prefix)) == (want, True), err
+    assert run(policy, "truncate -s 0 kept", capsys) == (0, "")
+
+
 def test_every_row_is_proven_and_every_case_names_a_row() -> None:
-    hit = {row for _, row in [*CASES, *FALLBACK] if row}
+    hit = {row for _, row in [*CASES, *FALLBACK] if row} | {"unheld"}
     assert hit == set(TABLE), sorted(set(TABLE) ^ hit)
 
 

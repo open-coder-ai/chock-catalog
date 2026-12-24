@@ -19,7 +19,7 @@
 
 ## What it is about
 
-Deprecated: use block-destructive-commands, which shares this policy's destructive-command table. rtk#1007. Same table as block-destructive-commands: blocks root/home/.git deletes, force/delete/mirror pushes, reset --hard, clean -f, switch --discard, IaC destroy, cloud deletes, DB drops, lockouts; asks rm -rf off rtk's safe list, one named kubectl delete, bare lease, stash drop, prunes; dry-run flags pass. Own rows block credential-file reads (.env, keys, ~/.ssh) and echo or inline *_API_KEY/_SECRET/_TOKEN. Skips file rows in container exec.
+Deprecated: use block-destructive-commands, which shares this policy's destructive-command table. rtk#1007. Blocks root/home/.git deletes, force/delete/mirror pushes, reset --hard, clean -f, checkout -f, IaC destroy, cloud deletes, DB drops, format, lockouts; asks rm -rf off rtk's safe list, DB/stack wipes, deletes of uncommitted files, kubectl delete, stash drop, prunes; dry runs pass. Own rows block credential-file reads (.env, keys, ~/.ssh) and echo or inline *_API_KEY/_SECRET/_TOKEN. Skips file rows in container exec.
 
 ## What it solves
 
@@ -47,7 +47,7 @@ chock add rtk-dangerous-actions-blocker
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmODhiZjIyOTBiM2UzNjljYTYxZTJjZWEyMmFlNTE4ZDEyNjgzZGYyIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicnRrLWRhbmdlcm91cy1hY3Rpb25zLWJsb2NrZXIiLCJ2ZXJzaW9uIjoiMC4zLjIiLCJzaGEyNTYiOiI0ODNmOGQ0NDYxZTQ4NjBjMmRlMWJjOTYyMDkxYTE3NGQzMDBkMGI5NWRiZjNkYzI5MDYzY2ZiNjM5OTI4ZDlmIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJlOTYzNTA0MTMwZGEyNjdlMTAyNDA3NzQwZWI3NWI1ODg5OWM1ZmQ2In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicnRrLWRhbmdlcm91cy1hY3Rpb25zLWJsb2NrZXIiLCJ2ZXJzaW9uIjoiMC40LjAiLCJzaGEyNTYiOiIyMjkxOTlmZDQ5MjlmNzE4NjlhNDAzZWI4NGM5YTFmMzFhMDJmYTY3MjczODJhYzIzODdiOTFiNzU5MzljNzAxIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 

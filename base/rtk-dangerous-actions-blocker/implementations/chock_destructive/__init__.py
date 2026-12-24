@@ -7,9 +7,12 @@ from collections.abc import Callable
 
 from chock_shellparse import POWERSHELL_REMOVERS, Cmd, commands, positionals
 
+from .data import wipes
 from .files import HOST_RULES, keys, mkfs, powershell_remove
 from .infra import DOCKER_VALUES, KUBECTL_VALUES, RAW_RULES, RULES
+from .scratch import relaxed
 from .table import ASK, BLOCK, TABLE, TABLE_VERSION
+from .unheld import uncopied
 from .vcs import git
 
 __all__ = ["ASK", "BLOCK", "TABLE", "TABLE_VERSION", "Extra", "Verdict", "check", "raw_command"]
@@ -28,23 +31,23 @@ def _verdict(hit: tuple[str, str] | None) -> Verdict:
     return row.verdict, ("BLOCKED: " if row.verdict == BLOCK else "CONFIRM: ") + row.text.format(hit[1])
 
 
-def _host(cmd: Cmd, raw: str) -> tuple[str, str] | None:
+def _host(cmd: Cmd, raw: str, *, first: bool) -> tuple[str, str] | None:
     """Rows about paths on this machine; a container exec's paths are the container's, so they are skipped there."""
     rule = HOST_RULES.get(cmd.name) or (mkfs if cmd.name.startswith("mkfs.") else None)
     removal = powershell_remove(cmd) if cmd.name in POWERSHELL_REMOVERS else None
-    return keys(cmd, raw) or removal or (rule(cmd) if rule else None)
+    return keys(cmd, raw) or removal or (rule(relaxed(cmd, raw, first=first)) if rule else None)
 
 
-def judge(cmd: Cmd, raw: str, *, container: bool) -> Verdict:
-    """One simple command's verdict from the table, or None."""
-    hit = None if container else _host(cmd, raw)
+def judge(cmd: Cmd, raw: str, *, container: bool, first: bool) -> Verdict:
+    """One simple command's verdict from the table, or None; git is not asked here."""
+    hit = None if container else _host(cmd, raw, first=first)
     if hit is None and cmd.name == "git":
         hit = git(cmd)
     if hit is None and cmd.name in RULES:
         hit = RULES[cmd.name](cmd)
     if hit is None and cmd.name in RAW_RULES:
         hit = RAW_RULES[cmd.name](cmd, raw)
-    return _verdict(hit)
+    return _verdict(hit or wipes(cmd))
 
 
 def inner_command(cmd: Cmd) -> list[str]:
@@ -66,16 +69,22 @@ def inner_command(cmd: Cmd) -> list[str]:
     return words
 
 
-def judge_all(cmds: list[Cmd], raw: str, *, container: bool, extra: Extra | None) -> Verdict:
-    """A block wins over an ask; the first ask wins over the rest."""
+def judge_all(cmds: list[Cmd], raw: str, *, at: str, extra: Extra | None, host: list[Cmd]) -> Verdict:
+    """A block wins over an ask; the first ask wins over the rest. `at` is "line", "script" or "container";
+    commands on this machine are added to `host`."""
     asked: Verdict = None
+    container = at == "container"
+    lead = next((c for c in cmds if c.name not in ("cd", "set")), None) if at == "line" else None
     for cmd in cmds:
         words = inner_command(cmd)
-        inner = judge_all(commands(shlex.join(words)), raw, container=True, extra=extra) if words else None
+        inner = judge_all(commands(shlex.join(words)), raw, at="container", extra=extra, host=host) if words else None
         body = cmd.doc if cmd.name in _SHELLS else ""
-        script = judge_all(commands(body), raw, container=container, extra=extra) if body else None
+        nested = "container" if container else "script"
+        script = judge_all(commands(body), raw, at=nested, extra=extra, host=host) if body else None
         own = extra(cmd, container) if extra else None
-        for verdict in (own, judge(cmd, raw, container=container), inner, script):
+        if not container:
+            host.append(cmd)
+        for verdict in (own, judge(cmd, raw, container=container, first=cmd is lead), inner, script):
             if verdict and verdict[0] == BLOCK:
                 return verdict
             asked = asked or verdict
@@ -104,5 +113,8 @@ def check(raw: str, extra: Extra | None = None) -> Verdict:
     on one guess."""
     quote = re.compile(r"[\"'\\]")
     readings = [raw, quote.sub("", raw), quote.sub(" ", raw)] if unreadable(raw) else [raw]
-    found = [judge_all(commands(text), text, container=False, extra=extra) for text in readings]
-    return next((v for v in found if v and v[0] == BLOCK), None) or next((v for v in found if v), None)
+    host: list[Cmd] = []
+    found = [judge_all(commands(t), t, at="line", extra=extra, host=host) for t in readings]
+    # git is asked only once every rule of the whole line has been judged, and only when none of them spoke.
+    spoken = next((v for v in found if v and v[0] == BLOCK), None) or next((v for v in found if v), None)
+    return spoken or _verdict(uncopied(host))

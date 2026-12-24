@@ -1,13 +1,13 @@
 id: block-destructive-commands
 name: "Block Destructive Commands"
-version: "0.3.2"
+version: "0.4.0"
 description: >
-  Best-effort, on parsed commands (echo ignored); one verdict table shared with
-  rtk-dangerous-actions-blocker. Blocks recursive deletes of root, home, abs paths or .git;
-  mv/chmod/chown -R of system dirs; dd to devices, mkfs; lockouts; force, delete, mirror pushes;
-  history rewrites; switch --discard; IaC destroy; cloud deletes; DB drops. Asks: rm -rf off a safe
-  list, one named kubectl delete, bare lease, stash drop, -auto-approve, drain, prunes, API deletes.
-  Dry runs pass. Pre-push: no non-ff.
+  Best-effort, on parsed commands; table shared with rtk-dangerous-actions-blocker. Blocks rm -r
+  of root, home, abs paths, .git (not /tmp/name or cache finds); chmod -R of system dirs; dd, mkfs,
+  format; lockouts; force/delete/mirror push; history rewrites; checkout -f, switch --discard;
+  IaC/cloud/DB drops. Asks: unlisted rm -rf, DB/stack wipes, truncate/shred/rsync/Remove-Item on
+  uncommitted files, kubectl delete one, stash drop, auto-approve, drain, prunes, API deletes. Dry
+  runs pass. Pre-push: ff only.
 artifact: rule
 enforcement: advise
 compliance:
@@ -19,8 +19,8 @@ compliance:
   - ASI02
 rule:
   text: |
-    block: rm|mv|chmod|chown_-R(root|home|sys),rm_-rf(abs|.|$PWD|.git),dd_of=/dev|mkfs|wipefs|shred,lockout(authkeys|usermod|passwd|chattr_+i|kill_-1|crontab),git(push_-f|+ref|-d|:ref|--mirror,reset_--hard,clean_-f,checkout|restore_.|switch_--discard,reflog|gc|filter),iac_destroy,cloud|k8s|helm_delete,sql_drop
-    ask: rm_-rf(off safe_list),kubectl_delete(1_named),lease_bare,stash_drop,branch_-D,-auto-approve,drain,prune,pkill_-f,systemctl_disable,api_DELETE;allow: tool_dry_run;push: refuse_non_ff
+    block: rm|mv|chmod|chown_-R(root|home|sys),rm_-rf(abs|.|.git),dd|mkfs|format|wipefs|shred,lockout,git(push_-f|+ref|-d|--mirror,reset_--hard,clean_-f,checkout_-f|.,restore_.,switch_--discard,history),iac_destroy,cloud|k8s|helm_delete,sql_drop
+    ask: rm_-rf(unlisted),db|stack_wipe,truncate|shred|rsync|Remove-Item(uncommitted),kubectl_delete(1),lease_bare,stash_drop,branch_-D,auto-approve,drain,prune,api_DELETE;pass: dry_run,/tmp/name,cache_find;push: ff_only
 hook:
   script:
     "on": [push]
@@ -32,7 +32,7 @@ approval:
 provenance:
   author: "chock-core"
   created_at: "2026-07-12T00:00:00Z"
-  updated_at: "2026-10-24T00:00:00Z"
+  updated_at: "2026-12-23T00:00:00Z"
   source_repo: "https://github.com/open-coder-ai/chock-catalog"
   license: "Apache-2.0"
   trust_tier: "community"
@@ -46,6 +46,11 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.4.0
+  date: '2026-12-23'
+  changes:
+  - "Table 1.2.0, shared with rtk-dangerous-actions-blocker. New block: git checkout -f (a switch that drops local changes) and cmd's format of a drive. New asks: database and stack wipes (prisma migrate reset and db push --force-reset, artisan migrate:fresh and db:wipe, rails or rake db:drop, manage.py flush, alembic downgrade base, cdk destroy, wrangler d1 delete), also behind npx, pnpm, yarn, bunx, bundle, poetry, uv, php and python runners; and truncate, shred, rsync --delete, or a recursive or wildcard PowerShell or cmd removal, aimed at a file git holds no copy of (untracked or modified, read with git status without GIT_* variables, after every other rule of the line, within 5 seconds and 50 targets; ignored and unchanged files pass). A wipe whose command names the tool's own test database, and no other value for it (RAILS_ENV=test for rails and rake, APP_ENV=testing or --env=testing for artisan, NODE_ENV=test for prisma; never cdk or wrangler), or only prints SQL (alembic --sql) passes. Now passing: rm -rf of up to 50 spelled-out paths under /tmp or /var/tmp, only when the rm is the first thing on the line (a plain cd or set apart) with no substitution in it and no quote, backslash or comment before it, and no target is, holds or sits in the working tree, HOME or a git repository (looked for above and four levels down, within 1,000 entries for the line) or leads out through a link; and find removing only *.pyc, *.pyo, __pycache__ or .DS_Store below the folder it starts in."
+  - "Not caught: a repository more than four levels below a /tmp target is not looked for; a PowerShell or cmd removal of one named file is not asked about; a cd on the line is not followed, so relative words resolve against the folder the guard starts in; a path held in a variable or substitution is not read; files outside a repository are not asked about; an rsync to a remote host is not read; a wipe behind a package script (npm run), an alias or another tool is not seen; rm, mv, cp and git checkout or restore of an uncommitted file are ask-uncommitted-deletes' job."
 - version: 0.3.2
   date: '2026-11-09'
   changes:
