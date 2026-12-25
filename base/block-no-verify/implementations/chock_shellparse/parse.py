@@ -71,9 +71,12 @@ class _Scan:
         self.text, self.pos, self.done, self.cur = text, 0, [], _Clause()
         self.redir, self.docs, self.arith, self.square = "", [], 0, False
 
+    def _match(self, at: int) -> re.Match[str] | None:
+        return _TOKEN.match(self.text, at)
+
     def run(self) -> list[_Clause] | None:
         while self.pos < len(self.text):
-            match = _TOKEN.match(self.text, self.pos)
+            match = self._match(self.pos)
             if match is None:
                 return None
             self.pos = match.end()
@@ -116,7 +119,7 @@ class _Scan:
         if not words or self.redir or self.text[self.pos - 2 : self.pos - 1] != "=" or not _ASSIGN.fullmatch(words[-1]):
             return False
         at, found = self.pos, []
-        while match := _TOKEN.match(self.text, at):
+        while match := self._match(at):
             at, kind = match.end(), match.lastgroup
             if kind == "word":
                 found.append(_unquote(match.group()))
@@ -216,8 +219,9 @@ def _assign(env: dict[str, str], key: str, value: str) -> None:
         env[name] = value
 
 
-def _resolve(clause: _Clause, env: dict[str, str], *, ps: bool, depth: int) -> tuple[list[Cmd], dict[str, str]]:
-    words, local, marked = list(clause.words), dict(env), False
+def _unwrapped(words: list[str], env: dict[str, str]) -> tuple[list[str], dict[str, str], bool]:
+    """The words past assignments and wrappers, what they bind, and whether `env -i` wiped the environment."""
+    words, local, marked = list(words), dict(env), False
     while words:
         name = _base(words[0])
         if _ASSIGN.match(words[0]):
@@ -229,9 +233,15 @@ def _resolve(clause: _Clause, env: dict[str, str], *, ps: bool, depth: int) -> t
             marked = marked or wiped
         else:
             break
+    return words, local, marked
+
+
+def _resolve(clause: _Clause, env: dict[str, str], *, ps: bool, depth: int) -> tuple[list[Cmd], dict[str, str]]:
+    words, local, marked = _unwrapped(clause.words, env)
     carry = [Cmd("", [], local, clause.writes, clause.reads, clause.doc)] if clause.writes or clause.reads else []
     if not words:
         return carry, local
+    name = _base(words[0])
     if marked:
         local = {**local, WIPED: "1"}
     script = _inner(name, words[1:])

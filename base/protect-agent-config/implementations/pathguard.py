@@ -254,7 +254,7 @@ class _Walk(Reach, Scripts):
             return True
         after = self.cwd, self.stack
         # A substitution runs wherever the line has got to: judge it from the start and from where the line ends.
-        for body, (cwd, held) in itertools.product(scanned.bodies, ((start, stack), after)):
+        for body, (cwd, held) in itertools.product([*scanned.bodies, *scanned.held], ((start, stack), after)):
             self.cwd, self.stack = cwd, list(held)
             if depth < _DEPTH and self.script(body, depth + 1):
                 return True

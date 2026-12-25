@@ -1,6 +1,6 @@
 id: protect-ci-workflows
 name: "Protect CI Workflows"
-version: "0.3.0"
+version: "0.3.1"
 description: >
   Asks a person before an agent weakens the checks that review its work. Shell guard refuses writes to CI files
   (GitHub workflows, actions, dependabot, GitLab, Jenkinsfile, CircleCI, more); reads and `chock sync` pass.
@@ -55,6 +55,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.3.1
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
 - version: 0.3.0
   date: '2026-11-29'
   changes:

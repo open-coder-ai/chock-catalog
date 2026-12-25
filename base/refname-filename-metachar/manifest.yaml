@@ -1,6 +1,6 @@
 id: refname-filename-metachar
 name: "Block Risky Characters in File and Branch Names"
-version: "0.1.5"
+version: "0.1.6"
 description: >
   Refuses names a shell, CI step or git can misread. Paths a change adds or renames into (commit,
   agent writes), and branches and tags pushed (pre-push), with command substitution, an IFS
@@ -47,6 +47,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.1.6
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
 - version: 0.1.5
   date: '2026-10-27'
   changes:

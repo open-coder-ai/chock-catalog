@@ -51,7 +51,7 @@ chock add block-persistence-shapes
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiIzZmZkYmNhMDZlZmI5NGNiMThkODc4NmZmZjQ4MjdhNWMxZGI2YzFlIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYmxvY2stcGVyc2lzdGVuY2Utc2hhcGVzIiwidmVyc2lvbiI6IjAuMC43Iiwic2hhMjU2IjoiZWEwYzkyYWY3ZDc1NThiMmZkOWNmNjNjMjI1YzM5MzQ1YWMwMGE4YzM5NDZlYzgyMDgzODdkZDM1Mzk0ODQ4YyJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmMmUwMWEyZDAwMjJiNWJlNDlmZmM4ZWVkMjBkN2VkMTgxZWFiZjExIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYmxvY2stcGVyc2lzdGVuY2Utc2hhcGVzIiwidmVyc2lvbiI6IjAuMC44Iiwic2hhMjU2IjoiODI3MmMxMzdhMmI2Nzc4ODI0MjBiNTJmZTAxOTE1YTFmOWRiYzA3NjFjNjRjMmQ3MDk4NTQ3NGQ2MDAzNWMwYiJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
