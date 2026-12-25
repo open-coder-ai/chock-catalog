@@ -52,9 +52,9 @@ RUN = [
     ('echo "$(cat <<-EOF\n\tx\n\tEOF)" ; mark', ["cat", "echo", "mark"]),
     ('cd a && echo "$(mark)"; cd b', ["cd", "mark", "echo", "cd"]),
     ('v="$(cd a && mark)"; echo', ["echo", "cd", "mark"]),
-    ("trap 'mark a' EXIT", ["mark"]),
-    ("trap -- 'mark' INT TERM", ["mark"]),
-    ("coproc mark a", ["mark"]),
+    ("trap 'mark a' EXIT", ["trap", "mark"]),
+    ("trap -- 'mark' INT TERM", ["trap", "mark"]),
+    ("coproc mark a", ["coproc", "mark"]),
     ("bash -c 'echo \"$(mark)\"'", ["mark", "echo"]),
 ]
 

@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable
 from typing import NamedTuple
 
-from chock_shellparse.parse import _QUOTED, _unquote, substitutions
+from chock_shellparse.parse import _QUOTED, _unquote, is_text_end, substitutions
 from pathescape import decode
 from pathmatch import FRESH
 
@@ -192,7 +192,8 @@ class _Text:
     def document(self, found: re.Match[str]) -> None:
         key = f"__doc_{len(self.docs)}__"
         self.docs[key] = ""
-        self.waiting.append((key, found[3], not found[2] and "\\" not in found[3]))
+        end = _WORD.match(self.text, found.start(2))  # the whole end word, `E''` too
+        self.waiting.append((key, found[3], not (end and is_text_end(end[0]))))
         self.emit(f" < {key} ", found.end() - self.at)
 
     def bodies_of_documents(self) -> None:

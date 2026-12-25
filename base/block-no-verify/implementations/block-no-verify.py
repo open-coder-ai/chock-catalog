@@ -113,17 +113,20 @@ def overrides_set(raw: str) -> list[str]:
     text = raw
     for pattern, repl in REWRITES:
         text = pattern.sub(repl, text)
-    cmds = ended(text, "true")
+    cmds = ended(text, END)
     return [name.upper() for cmd, after in pairwise([*cmds, None]) for name in set_by(cmd, after)]
 
 
 def ended(text: str, word: str) -> list[Cmd]:
     """The line's commands with `word` run last, so it shows what the line leaves set. A here-document left open
     swallows a next line, so `word` also goes on the last line; [] when neither reaches it."""
-    for joined in (f"{text}\n{word}", f"{text} ;{word}"):
+    mark = word
+    while mark in text.lower():  # never a command the line itself holds
+        mark += "_"
+    for joined in (f"{text}\n{mark}", f"{text} ;{mark}"):
         cmds = commands(joined)
-        if any(cmd.name == word for cmd in cmds):  # commands of a substitution that moves folder may follow it
-            return cmds
+        if any(cmd.name == mark for cmd in cmds):  # commands that run apart from the line may follow it
+            return [cmd._replace(name=word) if cmd.name == mark else cmd for cmd in cmds]
     return []
 
 

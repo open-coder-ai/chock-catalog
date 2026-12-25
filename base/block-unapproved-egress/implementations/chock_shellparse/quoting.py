@@ -2,6 +2,7 @@
 
 import re
 import shlex
+from dataclasses import dataclass, field
 from functools import lru_cache
 
 # One piece of a segment as the shell reads quoting: plain text, an escaped character, a quoted string.
@@ -30,3 +31,35 @@ def split_words(part: str) -> tuple[str, ...]:
     if at is None:
         return tuple(part.split())
     return (*shlex.split(part[:at]), part[at + 1 :])
+
+
+@dataclass
+class Clause:
+    """One simple command as written: words, redirections, here-document and the scripts bash runs from them."""
+
+    words: list[str] = field(default_factory=list)
+    writes: list[str] = field(default_factory=list)
+    reads: list[str] = field(default_factory=list)
+    doc: str = ""
+    subs: list[str] = field(default_factory=list)
+
+
+def crude(text: str) -> list[Clause]:
+    """Fallback when quoting does not balance: split on separators, then words; redirections are still seen."""
+    found = []
+    for part in re.split(r"&&|\|\||[;&|\n()`]", text):
+        clause, words = Clause(), iter(split_words(part))
+        for word in words:
+            redirect = re.fullmatch(r"([^<>]*)(>>|>\||>|<)(.*)", word, re.DOTALL)
+            if redirect is None:
+                clause.words.append(word)
+                continue
+            head, op, tail = redirect.groups()
+            if head and not head.isdigit():
+                clause.words.append(head)
+            target = tail or next(words, "")
+            if target:
+                (clause.reads if op == "<" else clause.writes).append(target)
+        if clause.words or clause.writes or clause.reads:
+            found.append(clause)
+    return found

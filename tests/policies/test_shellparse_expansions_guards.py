@@ -127,6 +127,11 @@ TRAPS = {
     'trap "echo $(git reset --hard)" EXIT': 1,
     **{f"tmp=$(mktemp -d); trap 'rm -rf \"$tmp\"' {signals}": 0 for signals in SIGNALS},
     **{f"trap 'rm -f /tmp/x.log' {signals}": 0 for signals in SIGNALS},
+    # A folder under /tmp is exempt only when nothing on the line runs before its removal; a trap runs last.
+    **{f"trap 'rm -rf /tmp/build' {signals}": 1 for signals in SIGNALS},
+    "trap 'docker compose down -v' EXIT": 1,
+    "trap 'rm -rf build' EXIT": 0,
+    "trap 'rm -rf node_modules' EXIT": 0,
     "trap - EXIT": 0,
     "trap '' INT": 0,
     "trap -p": 0,

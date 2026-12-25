@@ -24,7 +24,6 @@ WRAPPERS = {
 } | dict.fromkeys(
     (
         "command",
-        "coproc",
         "builtin",
         "nohup",
         "setsid",
@@ -53,14 +52,17 @@ def script_at(rest: list[str], *, options: bool = True, skip: int = 0) -> int:
     return at + ended
 
 
+def trap_action(name: str, args: list[str]) -> str | None:
+    """The action a `trap` sets, when it is plain text all through; else None."""
+    rest = args[script_at(args, options=False) :]  # one word alone, `-`, `''` or an option sets no action
+    plain = name == "trap" and len(rest) > 1 and not rest[0].startswith("-") and set(rest[0]).isdisjoint("$`")
+    return rest[0] if plain else None
+
+
 def inner(name: str, args: list[str]) -> str | None:
-    """The script a command runs (bash -c, pwsh -Command, cmd /c, eval, a trap's action), or None."""
+    """The script a shell-like command runs (bash -c, pwsh -Command, cmd /c, eval), or None."""
     if name == "eval":
         return " ".join(args[script_at(args, options=False) :])
-    if name == "trap":
-        rest = args[script_at(args, options=False) :]  # one word alone, `-`, `''` or an option sets no action
-        plain = len(rest) > 1 and rest[0] and not rest[0].startswith("-") and set(rest[0]).isdisjoint("$`")
-        return rest[0] if plain else None  # an action that expands something is left as the trap's argument
     for i, arg in enumerate(args):
         low = arg.lower()
         shell = name in SHELLS and arg[:1] == "-" and arg[1:2] != "-" and "c" in arg

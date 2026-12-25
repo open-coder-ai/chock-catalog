@@ -4,14 +4,24 @@ import re
 from collections.abc import Callable
 from itertools import accumulate
 
-# A word up to its next double quote: plain text, an escaped character, a single-quoted string.
-_PLAIN = re.compile(r"""(?:[^\s;&|()<>'"\\`]|\\.|'[^']*')+""", re.DOTALL)
+# A word up to its next double quote: a `${...}` of one piece, plain text, an escaped or a single-quoted one.
+_PLAIN = re.compile(r"""(?:\$\{[^\s{}'"`$;&|<>\\]*\}|[^\s;&|()<>'"\\`]|\\.|'[^']*')+""", re.DOTALL)
+_STRING = re.compile(r'"((?:[^"\\]|\\.)*)"', re.DOTALL)  # a double-quoted string that holds no substitution
 _STOPS = re.compile(r"""\\.|\$\(|`|\"""", re.DOTALL)
 _BACKTICKS = re.compile(r"`((?:[^`\\]|\\.)*)`", re.DOTALL)
 _UNESCAPE = {'"': re.compile(r'\\([$`\\"])'), "": re.compile(r"\\([$`\\])")}
 
 # The index past the `)` closing the substitution whose text starts at the given index, or None.
 Closing = Callable[[str, int], "int | None"]
+
+
+class Crude(str):
+    """The content of a quoted string whose substitutions could not be read: to be split crudely."""
+
+
+def is_text_end(word: str) -> bool:
+    """Whether a here-document with this end word, as written, is text: any quote or backslash in it."""
+    return not set(word).isdisjoint("'\"\\")
 
 
 def backticked(text: str, at: int) -> tuple[int, list[str]]:
@@ -60,16 +70,26 @@ def expansions(text: str, at: int, stop: str, closing: Closing) -> tuple[int, li
 
 
 def read_word(text: str, at: int, closing: Closing) -> tuple[int, list[str]] | None:
-    """(index past the shell word starting at `at`, the scripts in its double quotes), or None when no word can be read."""
+    """(index past the shell word starting at `at`, the scripts in its double quotes), or None when no word can be read.
+
+    A word with a substitution that does not close is read as written: each string ends at its next quote.
+    """
+    return _word(text, at, closing) or _word(text, at, None)
+
+
+def _word(text: str, at: int, closing: Closing | None) -> tuple[int, list[str]] | None:
     start, found = at, []
     while at < len(text):
         if plain := _PLAIN.match(text, at):
             at = plain.end()
-        elif text[at] == '"':
+        elif text[at] == '"' and closing:
             quoted = expansions(text, at + 1, '"', closing)
             if quoted is None:
                 return None
             at, found = quoted[0], found + quoted[1]
+        elif string := _STRING.match(text, at):
+            at = string.end()
+            found += [Crude(string[1])] if "$(" in string[1] or "`" in string[1] else []
         else:
             break
     return (at, found) if at > start else None

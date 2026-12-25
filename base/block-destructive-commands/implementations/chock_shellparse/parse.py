@@ -2,13 +2,13 @@
 
 import os
 import re
-from dataclasses import dataclass, field
 from functools import reduce
 from typing import NamedTuple
 
-from .expand import backticked, expansions, read_word
-from .quoting import split_words
-from .wrappers import PS_SHELLS, SHELLS, WIPED, WRAPPERS, unwrap
+from .expand import Crude, backticked, expansions, is_text_end, read_word
+from .quoting import Clause as _Clause
+from .quoting import crude as _crude
+from .wrappers import PS_SHELLS, SHELLS, WIPED, WRAPPERS, trap_action, unwrap
 from .wrappers import inner as _inner
 from .wrappers import script_at as _script_at
 
@@ -22,15 +22,6 @@ class Cmd(NamedTuple):
     writes: list[str]
     reads: list[str]
     doc: str
-
-
-@dataclass
-class _Clause:
-    words: list[str] = field(default_factory=list)
-    writes: list[str] = field(default_factory=list)
-    reads: list[str] = field(default_factory=list)
-    doc: str = ""
-    subs: list[str] = field(default_factory=list)  # scripts bash runs from its quoted words and here-document
 
 
 _QUOTED = r"""(?:[^\s;&|()<>'"\\`]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")"""
@@ -56,6 +47,7 @@ _MOVES = frozenset({"cd", "pushd", "popd"})
 # PowerShell has no here-documents, and `\$(` or an escaped `$(` stays text when its separators are rewritten.
 _PS_TEXT = (("<<\\", "<<''"), ("\\$(", "/$ ("), ("`$(", "$ ("), ("\\", "/"), ("`", ""))
 _ARITH_AFTER = frozenset({"for", "if", "elif", "while", "until", "then", "do", "else", "!", "{"})
+_BEFORE_CASE, _FAILURES = _ARITH_AFTER | {"time", "-p"}, 16
 
 
 def _unquote(word: str) -> str:
@@ -72,6 +64,7 @@ class _Scan:
         self.text, self.pos, self.done, self.cur = text, pos, [], _Clause()
         self.redir, self.docs, self.arith, self.square = "", [], 0, False
         self.nest, self.parens, self.cases, self.literal, self.ticked = nest, 0, 0, False, 0
+        self.failed = [0]  # substitutions that did not close, counted over the whole line
 
     def run(self) -> list[_Clause] | None:
         while self.pos < len(self.text):
@@ -80,7 +73,7 @@ class _Scan:
                 return None
             self.pos += len(raw)
             if kind == "word":
-                self.literal = not set(raw).isdisjoint("'\"\\")  # a here-document with such an end word is text
+                self.literal = is_text_end(raw)
                 self.cur.subs += [] if self.redir in ("<<", "<<-") else subs
                 self._word(_unquote(raw))
                 bare = _QUOTES.sub("", raw)  # a quoted `$[` is text, not arithmetic
@@ -112,10 +105,14 @@ class _Scan:
 
     def _closing(self, text: str, start: int) -> int | None:
         """The index past the `)` that closes the substitution starting at `start`, within the depth limit."""
-        if self.nest >= _DEPTH:
+        if self.nest >= _DEPTH or self.failed[0] >= _FAILURES:
             return None
         nested = _Scan(text, start, self.nest + 1)
-        return None if nested.run() is None else nested.pos
+        nested.failed = self.failed
+        if nested.run() is not None:
+            return nested.pos
+        self.failed[0] += 1
+        return None
 
     def _closes(self, mark: str) -> bool:
         """At the `)` that ends this substitution: not a `case` pattern's, not a subshell's."""
@@ -173,7 +170,7 @@ class _Scan:
             self.cur.writes.append(text)
 
     def _end(self) -> None:
-        first = next((w for w in self.cur.words if w not in _ARITH_AFTER), "")
+        first = next((w for w in self.cur.words if w not in _BEFORE_CASE), "")
         self.cases = max(self.cases + (first == "case") - (first == "esac"), 0)
         if self.cur.words or self.cur.writes or self.cur.reads or self.cur.subs:
             self.done.append(self.cur)
@@ -201,27 +198,6 @@ class _Scan:
                 clause.subs += unread if found is None else found[1]
                 if clause.subs and not any(each is clause for each in self.done):
                     self.done.append(clause)  # a here-document with no command still expands
-
-
-def _crude(text: str) -> list[_Clause]:
-    """Fallback when quoting does not balance: split on separators, then words; redirections are still seen."""
-    found = []
-    for part in re.split(r"&&|\|\||[;&|\n()`]", text):
-        clause, words = _Clause(), iter(split_words(part))
-        for word in words:
-            redirect = re.fullmatch(r"([^<>]*)(>>|>\||>|<)(.*)", word, re.DOTALL)
-            if redirect is None:
-                clause.words.append(word)
-                continue
-            head, op, tail = redirect.groups()
-            if head and not head.isdigit():
-                clause.words.append(head)
-            target = tail or next(words, "")
-            if target:
-                (clause.reads if op == "<" else clause.writes).append(target)
-        if clause.words or clause.writes or clause.reads:
-            found.append(clause)
-    return found
 
 
 def _base(word: str) -> str:
@@ -271,18 +247,32 @@ def _resolve(clause: _Clause, env: dict[str, str], *, ps: bool, depth: int) -> t
 
 
 def _parse(text: str, env: dict[str, str], *, ps: bool, depth: int) -> tuple[list[Cmd], dict[str, str]]:
-    """A script's commands, each after those its substitutions run; ones that change directory go last, to move none."""
+    """A script's commands, with what runs apart from the line (substitutions, traps, coprocs) added to them."""
     out, later = [], []
     for clause in _Scan(text).run() or _crude(text):
         for script in clause.subs:
-            if depth < _DEPTH:
-                ran = _parse(script, env, ps=ps, depth=depth + 1)[0]
-            else:
-                ran = [cmd for part in _crude(script) for cmd in _resolve(part, env, ps=ps, depth=depth)[0]]
-            (later if any(cmd.name in _MOVES for cmd in ran) else out).extend(ran)
+            ran = _ran(script, env, ps=ps, depth=depth)  # one that changes folder or binds goes last, to touch none
+            (later if any(cmd.name in _MOVES or cmd.env != env for cmd in ran) else out).extend(ran)
         cmds, env = _resolve(clause, env, ps=ps, depth=depth)
         out += cmds
+        for cmd in cmds:  # never part of the line: what they change stays theirs
+            if cmd.name == "coproc":
+                later += _resolve(_Clause(words=cmd.args), cmd.env, ps=ps, depth=depth)[0]
+            elif action := trap_action(cmd.name, cmd.args):
+                later += _ran(action, cmd.env, ps=ps, depth=depth)
     return out + later, env
+
+
+def _ran(script: str, env: dict[str, str], *, ps: bool, depth: int) -> list[Cmd]:
+    """A script apart from the line: its commands, then what it leaves bound; split crudely if too deep or unread."""
+    if depth < _DEPTH and not isinstance(script, Crude):
+        cmds, after = _parse(script, env, ps=ps, depth=depth + 1)
+    else:
+        cmds, after = [], env
+        for part in _crude(script):
+            found, after = _resolve(part, after, ps=ps, depth=depth)
+            cmds += found
+    return cmds if after == env else [*cmds, Cmd("", [], after, [], [], "")]
 
 
 def is_powershell(raw: str) -> bool:
