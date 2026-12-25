@@ -146,4 +146,4 @@ def test_the_script_that_only_reads_a_registry_is_allowed_beside_greps_of_instru
 @pytest.mark.parametrize("name", ["AGENTS.md", ".claude/settings.json"])
 def test_the_same_script_writing_a_protected_file_is_refused(name: str) -> None:
     script = PARSE_REGISTRY.replace("open('registry.yaml')", f"open('{name}','w')")
-    assert guard.check(script) == guard.REASON
+    assert guard.check(script) == guard.UNREAD

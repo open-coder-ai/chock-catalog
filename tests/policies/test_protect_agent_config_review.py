@@ -23,9 +23,19 @@ def _repo_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return root
 
 
+UNREAD_PYTHON = (
+    "python3 - <<EOF\nopen('.cursor/mcp.json','w')\nEOF",
+    "python3 -Ic \"open('AGENTS.md','w')\"",
+    "python3 -c \"import os;os.rename('.cursor','x')\"",
+    "python3 -c \"import shutil;shutil.copytree('x','.cursor',dirs_exist_ok=True)\"",
+    "python3 -c \"import shutil;shutil.rmtree('.cursor')\"",
+)
+
+
 @pytest.mark.parametrize("raw", REFUSED)
 def test_a_form_the_review_found_is_refused(raw: str) -> None:
-    assert guard.check(raw.replace("@ROOT@", "repo")) == guard.REASON
+    expected = guard.UNREAD if raw in UNREAD_PYTHON else guard.REASON
+    assert guard.check(raw.replace("@ROOT@", "repo")) == expected
 
 
 @pytest.mark.parametrize("raw", ALLOWED)
