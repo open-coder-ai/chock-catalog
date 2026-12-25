@@ -16,7 +16,8 @@ TRIES = 5
 
 
 class Searcher(Protocol):
-    def search(self, text: str, /) -> object: ...
+    def search(self, text: str, /) -> object:
+        """What a compiled pattern offers."""
 
 
 def cpu_seconds(pattern: Searcher, text: str) -> float:
