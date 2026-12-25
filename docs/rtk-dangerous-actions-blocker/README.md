@@ -47,7 +47,7 @@ chock add rtk-dangerous-actions-blocker
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJlNTgxZmQ2YWY0Y2M0ZTk4MWY5OGI1YjE4YjM2MGQ1OWM2YjcxNDg0In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicnRrLWRhbmdlcm91cy1hY3Rpb25zLWJsb2NrZXIiLCJ2ZXJzaW9uIjoiMC40LjEiLCJzaGEyNTYiOiI2ZmNiM2M2Y2UxYTRmMTExN2U1ODBhMTllZWE2NDllMjJmNmZkZjIyZWI1ZjM5OTViMDI3MDczNjA1ZDVkM2VhIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmMmUwMWEyZDAwMjJiNWJlNDlmZmM4ZWVkMjBkN2VkMTgxZWFiZjExIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicnRrLWRhbmdlcm91cy1hY3Rpb25zLWJsb2NrZXIiLCJ2ZXJzaW9uIjoiMC40LjEiLCJzaGEyNTYiOiIyYzQ4MzRhMTQwMGE4NDIwNTM2ZDg3NGY4YzFhNjE5N2ZiMGFjOTJjM2RhYTEyYTNjOTEwMDI1N2QxYzEyMzFjIn1dfQ): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 

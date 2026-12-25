@@ -47,7 +47,7 @@ chock add block-pip-system-override
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJlNTgxZmQ2YWY0Y2M0ZTk4MWY5OGI1YjE4YjM2MGQ1OWM2YjcxNDg0In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYmxvY2stcGlwLXN5c3RlbS1vdmVycmlkZSIsInZlcnNpb24iOiIwLjEuMSIsInNoYTI1NiI6ImE1NTEyYTgxNjdkNmRhNjk5YzVjYjYwMzhlZTcxY2ExNzFmZTM0YjczMDFlYmE4YmRkYzI1Yzk3MzQzOTkxMjAifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmMmUwMWEyZDAwMjJiNWJlNDlmZmM4ZWVkMjBkN2VkMTgxZWFiZjExIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYmxvY2stcGlwLXN5c3RlbS1vdmVycmlkZSIsInZlcnNpb24iOiIwLjEuMSIsInNoYTI1NiI6IjQwMGIxYjM2OWUxM2MyOGQ3N2NmNWMzMTYyZDg0NjQzYjk1MzhjNWZhZDdjZTBlN2IxZjI3ZmNkZGQyNzI4NGMifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
