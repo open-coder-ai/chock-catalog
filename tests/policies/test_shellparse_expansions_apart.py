@@ -70,6 +70,21 @@ def test_a_quoted_end_word_makes_the_body_text(monkeypatch: pytest.MonkeyPatch, 
     assert verdict(AGENT, f"cat <<{end}\n$(rm -r .chock)\nE", monkeypatch) == 0
 
 
+@pytest.mark.usefixtures("workspace")
+@pytest.mark.parametrize(
+    ("raw", "code"),
+    [
+        ("gh --help", 0),
+        ("trap 'gh' EXIT", 0),
+        ("trap 'gh' EXIT; gh issue close 5", 3),
+        ("gh -R a/b; gh issue close 5", 3),
+    ],
+)
+def test_a_bare_gh_is_no_fault(monkeypatch: pytest.MonkeyPatch, raw: str, code: int) -> None:
+    monkeypatch.setenv("CHOCK_RAW_COMMAND", raw)
+    assert guardkit.load_guard("block-unapproved-egress").run([]) == code
+
+
 @pytest.mark.parametrize("policy", guardkit.policies_with_shellparse())
 def test_an_apart_command_stays_on_the_line_too(policy: str) -> None:
     sp = guardkit.load_shellparse(policy)
