@@ -18,7 +18,7 @@ _STRING = re.compile(r'"((?:[^"\\]|\\.)*)"', re.DOTALL)  # a double-quoted strin
 _STOPS = re.compile(r"""\\.|\$\(|`|\"""", re.DOTALL)
 _BACKTICKS = re.compile(r"`((?:[^`\\]|\\.)*)`", re.DOTALL)
 _UNESCAPE = {'"': re.compile(r'\\([$`\\"])'), "": re.compile(r"\\([$`\\])")}
-_BEFORE_CASE, _FAILURES = parse._ARITH_AFTER | {"time", "-p"}, 16
+_BEFORE_CASE, _FAILURES = parse._ARITH_AFTER | {"time", "-p"}, 8
 # PowerShell has no here-documents, and `\$(` or an escaped `$(` stays text when its separators are rewritten.
 _PS_TEXT = (("<<\\", "<<''"), ("\\$(", "/$ ("), ("`$(", "$ ("), ("\\", "/"), ("`", ""))
 
@@ -81,7 +81,8 @@ def _read_word(text: str, at: int, closing: Closing | None) -> tuple[int, list[s
             quoted = _expansions(text, at + 1, '"', closing)
             if quoted is None:
                 return None
-            at, found = quoted[0], found + quoted[1]
+            at = quoted[0]
+            found += quoted[1]
         elif string := _STRING.match(text, at):
             at = string.end()
             found += [Crude(string[1])] if "$(" in string[1] or "`" in string[1] else []
@@ -156,7 +157,9 @@ class _Apart(_Scan):
         clause = self.cur
         first = next((w for w in clause.words if w not in _BEFORE_CASE), "")
         self.cases = max(self.cases + (first == "case") - (first == "esac"), 0)
+        held = len(self.done)
         super()._end()
+        clause.kept = len(self.done) > held
         if self.pending:
             self._keep(clause, self.pending)
             self.pending = []
@@ -175,8 +178,10 @@ class _Apart(_Scan):
         return False
 
     def _keep(self, clause: _Clause, scripts: list[str]) -> None:
-        clause.subs = [*getattr(clause, "subs", []), *scripts]
-        if not any(each is clause for each in self.done):
+        clause.subs = getattr(clause, "subs", [])
+        clause.subs += scripts
+        if not getattr(clause, "kept", False):  # noted on the clause: searching `done` for it each time grows too fast
+            clause.kept = True
             self.done.append(clause)
 
     def _bodies(self) -> None:
@@ -186,8 +191,8 @@ class _Apart(_Scan):
             self.docs = [doc]
             super()._bodies()
             delim, _, clause = doc
-            end = re.compile(rf"^\t*{re.escape(delim)}(?=\))", re.MULTILINE).search(self.text, start)
-            if self.nest and end and self.pos >= len(self.text):  # bash ends it here too: `EOF)`
+            unended = self.nest and self.pos >= len(self.text)  # bash ends it at `EOF)` too
+            if unended and (end := re.compile(rf"^\t*{re.escape(delim)}(?=\))", re.MULTILINE).search(self.text, start)):
                 clause.doc, self.pos = self.text[start : end.start()], end.end()
             if not literal:
                 found = _expansions(clause.doc, 0, "", self._closing)

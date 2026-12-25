@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 
 import pytest
-from policies import guardkit
+from policies import guardkit, linearkit
+from policies.linearkit import assert_linear
 
 AGENT, CI, HOOKS, DESTRUCTIVE = (
     "protect-agent-config",
@@ -83,6 +84,14 @@ def test_a_quoted_end_word_makes_the_body_text(monkeypatch: pytest.MonkeyPatch, 
 def test_a_bare_gh_is_no_fault(monkeypatch: pytest.MonkeyPatch, raw: str, code: int) -> None:
     monkeypatch.setenv("CHOCK_RAW_COMMAND", raw)
     assert guardkit.load_guard("block-unapproved-egress").run([]) == code
+
+
+@pytest.mark.parametrize("tail", ["", "\ngit reset --hard"], ids=["alone", "then-command"])
+def test_the_slowest_long_line_is_read_in_linear_time(monkeypatch: pytest.MonkeyPatch, tail: str) -> None:
+    monkeypatch.setattr(linearkit, "SHORT", 5_000)
+    monkeypatch.setattr(linearkit, "LONG", 20_000)
+    sp = guardkit.load_shellparse("block-destructive-commands")
+    assert_linear(SimpleNamespace(search=sp.commands), lambda size: '"$(' * (size // 3) + tail)
 
 
 @pytest.mark.parametrize("policy", guardkit.policies_with_shellparse())
