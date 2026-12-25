@@ -67,8 +67,8 @@ def _unquote(word: str) -> str:
 class _Scan:
     """Split a command line into clauses at unquoted separators, collecting redirections and heredocs."""
 
-    def __init__(self, text: str, pos: int = 0) -> None:
-        self.text, self.pos, self.done, self.cur = text, pos, [], _Clause()
+    def __init__(self, text: str) -> None:
+        self.text, self.pos, self.done, self.cur = text, 0, [], _Clause()
         self.redir, self.docs, self.arith, self.square = "", [], 0, False
 
     def _match(self, at: int) -> re.Match[str] | None:
