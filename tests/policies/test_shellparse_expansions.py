@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 from policies import guardkit
 
@@ -15,56 +17,56 @@ def sp(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch):
 
 
 def names(sp, raw: str) -> list[str]:
-    return [c.name for c in sp.commands(raw)]
+    """What the line runs apart from itself; the line's own reading is test_shellparse.py's."""
+    return [c.name for c in sp.added(raw) if c.name]
 
 
 RUN = [
     ('v="x $(mark a)"', ["mark"]),
-    ('echo "a `mark` b"', ["mark", "echo"]),
-    ('echo "$(echo "x y"; mark ")")"', ["echo", "mark", "echo"]),
-    ('echo "$(echo "$(mark)")"', ["mark", "echo", "echo"]),
-    ('echo "`echo \\`mark\\``"', ["echo", "mark", "echo"]),
-    ('echo a > "$(mark)"', ["mark", "echo"]),
+    ('echo "a `mark` b"', ["mark"]),
+    ('echo "$(echo "x y"; mark ")")"', ["echo", "mark"]),
+    ('echo "$(echo "$(mark)")"', ["echo", "mark"]),
+    ('echo "`echo \\`mark\\``"', ["echo", "mark"]),
+    ('echo a > "$(mark)"', ["mark"]),
     ("echo `echo \\`mark\\``", None),
     ("v=`echo \\`mark\\``", None),
     ("echo `echo \\`echo \\\\\\`mark\\\\\\`\\``", None),
     ("`echo \\`mark\\``", None),
     ("echo `a` b `echo \\`mark\\``", None),
-    ('cat <<<"$(mark)"', ["mark", "cat"]),
+    ('cat <<<"$(mark)"', ["mark"]),
     ('<<<"$(mark)"', ["mark"]),
     ('a=("$(mark)" b)', ["mark"]),
-    ('echo "${v:-$(mark)}"', ["mark", "echo"]),
-    ('echo "$((1 + $(mark)))"', ["mark", "echo"]),
-    ('echo "$((a[$((1))] + $(mark)))"', ["mark", "echo"]),
-    ('echo "$((mark); (echo))"', ["mark", "echo", "echo"]),
-    ('echo "$((mark) && (echo))"', ["mark", "echo", "echo"]),
-    ('echo "$(case x in x) mark ;; esac)"', ["case", "mark", "esac", "echo"]),
-    ('echo "$(case x in (x) mark ;; esac; (echo))"', ["case", "x", "mark", "esac", "echo", "echo"]),
+    ('echo "${v:-$(mark)}"', ["mark"]),
+    ('echo "$((1 + $(mark)))"', ["mark"]),
+    ('echo "$((a[$((1))] + $(mark)))"', ["mark"]),
+    ('echo "$((mark); (echo))"', ["mark", "echo"]),
+    ('echo "$((mark) && (echo))"', ["mark", "echo"]),
+    ('echo "$(case x in x) mark ;; esac)"', ["case", "mark", "esac"]),
+    ('echo "$(case x in (x) mark ;; esac; (echo))"', ["case", "x", "mark", "esac", "echo"]),
     ('echo "$(if true; then case x in x) mark ;; esac; fi)"', None),
-    ('echo "$(echo case) $(mark)"', ["echo", "mark", "echo"]),
-    ('echo "$(mark # )\n)"', ["mark", "echo"]),
-    ("cat <<EOF\n$(mark) 'q' \"\nEOF", ["mark", "cat"]),
-    ("cat <<EOF\n`mark`\nEOF", ["mark", "cat"]),
-    ("cat <<-EOF\n\t$(mark)\n\tEOF", ["mark", "cat"]),
+    ('echo "$(echo case) $(mark)"', ["echo", "mark"]),
+    ('echo "$(mark # )\n)"', ["mark"]),
+    ("cat <<EOF\n$(mark) 'q' \"\nEOF", ["mark"]),
+    ("cat <<EOF\n`mark`\nEOF", ["mark"]),
+    ("cat <<-EOF\n\t$(mark)\n\tEOF", ["mark"]),
     ("<<EOF\n$(mark)\nEOF", ["mark"]),
-    ('echo "$(cat <<EOF\n)"\nEOF\nmark)"', ["cat", "mark", "echo"]),
-    ('echo "$(cat <<EOF\n$(mark)\nEOF)"', ["mark", "cat", "echo"]),
-    ('echo "$(cat <<-EOF\n\tx\n\tEOF)" ; mark', ["cat", "echo", "mark"]),
-    ('cd a && echo "$(mark)"; cd b', ["cd", "mark", "echo", "cd"]),
-    ('v="$(cd a && mark)"; echo', ["echo", "cd", "mark"]),
-    ("trap 'mark a' EXIT", ["trap", "mark"]),
-    ("trap -- 'mark' INT TERM", ["trap", "mark"]),
-    ("coproc mark a", ["coproc", "mark"]),
-    ("bash -c 'echo \"$(mark)\"'", ["mark", "echo"]),
+    ('echo "$(cat <<EOF\n)"\nEOF\nmark)"', ["cat", "mark"]),
+    ('echo "$(cat <<EOF\n$(mark)\nEOF)"', ["cat", "mark"]),
+    ('echo "$(cat <<-EOF\n\tx\n\tEOF)" ; mark', ["cat"]),
+    ('cd a && echo "$(mark)"; cd b', ["mark"]),
+    ('v="$(cd a && mark)"; echo', ["cd", "mark"]),
+    ("trap 'mark a' EXIT", ["mark"]),
+    ("trap -- 'mark' INT TERM", ["mark"]),
+    ("coproc mark a", ["mark"]),
+    ("bash -c 'echo \"$(mark)\"'", ["mark"]),
 ]
 
 
 @pytest.mark.parametrize(("raw", "expected"), RUN)
 def test_what_bash_runs_is_read(sp, raw: str, expected: list[str] | None) -> None:
-    found = names(sp, raw)
-    assert "mark" in found
+    assert "mark" in [c.name for c in sp.commands(raw)]
     if expected is not None:
-        assert found == expected
+        assert names(sp, raw) == expected
 
 
 @pytest.mark.parametrize(
@@ -92,14 +94,14 @@ def test_text_is_not_read_as_a_command(sp, raw: str) -> None:
 
 
 def test_the_word_keeps_the_text_it_had(sp) -> None:
-    cmd = sp.commands("git commit -m \"a $(mark 'b c') d\"")[-1]
+    cmd = sp.commands("git commit -m \"a $(mark 'b c') d\"")[0]
     assert cmd.args == ["commit", "-m", "a $(mark 'b c') d"]
 
 
 def test_a_substitution_sees_the_values_bound_before_it(sp) -> None:
     found = sp.commands('p=x; echo "$(mark "$p")"; p=y')
     assert [c.env["p"] for c in found if c.name == "mark"] == ["x"]
-    assert names(sp, 'a="$(mark)" tool') == ["mark", "tool"]
+    assert [c.name for c in sp.commands('a="$(mark)" tool')] == ["tool", "mark"]
 
 
 def test_powershell_escapes_stay_text(sp, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -158,5 +160,16 @@ def test_a_long_line_is_read_without_a_recursion_error(sp, raw: str) -> None:
 
 
 def test_the_substitutions_of_a_here_document_body(sp) -> None:
-    assert sp.substitutions("a $(mark 1) 'b `mark 2`' \\$(no)") == ["mark 1", "mark 2"]
-    assert sp.substitutions("open $(mark") == ["open $(mark"]
+    expand = sys.modules[f"{sp.__name__}.expand"]
+    assert expand.substitutions("a $(mark 1) 'b `mark 2`' \\$(no)") == ["mark 1", "mark 2"]
+    assert expand.substitutions("open $(mark") == ["open $(mark"]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    ['echo "a $(mark) b" > f; x=1 git -C a status', "cat <<\\EOF\n$(mark)\nEOF\nls", 'echo "$(mark; cd a)"; rm b'],
+)
+def test_the_lines_own_commands_come_first_and_unchanged(sp, raw: str) -> None:
+    own = sys.modules[f"{sp.__name__}.parse"].commands(raw)
+    assert sp.commands(raw)[: len(own)] == own
+    assert sp.commands(raw)[len(own) :] == sp.added(raw)

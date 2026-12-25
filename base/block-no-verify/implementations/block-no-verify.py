@@ -10,7 +10,8 @@ import shlex
 import sys
 from itertools import pairwise
 
-from chock_shellparse import Cmd, commands, git_parts
+from chock_shellparse import Cmd, added, git_parts
+from chock_shellparse.parse import commands  # the line's own commands, in order: what `added` runs is judged apart
 from chock_shellparse.wrappers import WIPED
 from hook_bypass import (
     DECLARERS,
@@ -113,20 +114,17 @@ def overrides_set(raw: str) -> list[str]:
     text = raw
     for pattern, repl in REWRITES:
         text = pattern.sub(repl, text)
-    cmds = ended(text, END)
-    return [name.upper() for cmd, after in pairwise([*cmds, None]) for name in set_by(cmd, after)]
+    cmds = ended(text, "true")
+    pairs = [*pairwise([*cmds, None]), *((cmd, None) for cmd in added(text))]
+    return [name.upper() for cmd, after in pairs for name in set_by(cmd, after)]
 
 
 def ended(text: str, word: str) -> list[Cmd]:
     """The line's commands with `word` run last, so it shows what the line leaves set. A here-document left open
     swallows a next line, so `word` also goes on the last line; [] when neither reaches it."""
-    mark = word
-    while mark in text.lower():  # never a command the line itself holds
-        mark += "_"
-    for joined in (f"{text}\n{mark}", f"{text} ;{mark}"):
-        cmds = commands(joined)
-        if any(cmd.name == mark for cmd in cmds):  # commands that run apart from the line may follow it
-            return [cmd._replace(name=word) if cmd.name == mark else cmd for cmd in cmds]
+    for joined in (f"{text}\n{word}", f"{text} ;{word}"):
+        if (cmds := commands(joined)) and cmds[-1].name == word:
+            return cmds
     return []
 
 
@@ -237,7 +235,7 @@ def check(raw: str, depth: int = 0) -> Verdict:
         )
     kept: dict[str, str] = {}
     cmds = ended(raw, END)
-    found = [judge(cmd, depth, kept) for cmd in cmds or commands(raw)]
+    found = [judge(cmd, depth, kept) for cmd in [*(cmds or commands(raw)), *added(raw)]]
     return strictest([*found, None if cmds else (ASK, UNREAD)])
 
 

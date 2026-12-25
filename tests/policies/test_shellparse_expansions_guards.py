@@ -113,6 +113,7 @@ HONEST = {
 
 # These guards also read a command's raw text, so they answer these lines as they did before the reader.
 RAW_TEXT = {
+    ("block-no-verify", "escaped-heredoc"): 3,  # its PowerShell reading, which stays as it was
     **{("block-secret-store-reads", name): 1 for name in TEXT if "single-quotes" not in name},
     **{("block-unapproved-egress", name): 3 for name in TEXT if name != "backticks-in-single-quotes"},
     ("block-unapproved-egress", "message-from-heredoc"): 1,

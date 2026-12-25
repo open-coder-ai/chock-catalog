@@ -1,28 +1,5 @@
 """Read a command's arguments the way its tool does (stdlib only; shared byte for byte by the guards)."""
 
-_GIT_VALUE = frozenset(
-    {"-c", "-C", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix", "--config-env"}
-)
-
-
-def git_parts(args: list[str]) -> tuple[str, list[str], list[str]]:
-    """(subcommand, values of global -c/--config-env options, arguments after the subcommand) of a git command."""
-    conf, i = [], 0
-    while i < len(args):
-        arg = args[i]
-        if arg in _GIT_VALUE:
-            if arg in ("-c", "--config-env") and i + 1 < len(args):
-                conf.append(args[i + 1])
-            i += 2
-        elif arg.startswith("--config-env="):
-            conf.append(arg[13:])
-            i += 1
-        elif arg.startswith("-"):
-            i += 1
-        else:
-            return arg, conf, args[i + 1 :]
-    return "", conf, []
-
 
 def flags_of(args: list[str]) -> set[str]:
     """Long flags as written and short clusters split apart (-rf gives -r and -f)."""
