@@ -59,7 +59,8 @@ def inner(name: str, args: list[str]) -> str | None:
         return " ".join(args[script_at(args, options=False) :])
     if name == "trap":
         rest = args[script_at(args, options=False) :]  # one word alone, `-`, `''` or an option sets no action
-        return rest[0] if len(rest) > 1 and rest[0] and not rest[0].startswith("-") else None
+        plain = len(rest) > 1 and rest[0] and not rest[0].startswith("-") and set(rest[0]).isdisjoint("$`")
+        return rest[0] if plain else None  # an action that expands something is left as the trap's argument
     for i, arg in enumerate(args):
         low = arg.lower()
         shell = name in SHELLS and arg[:1] == "-" and arg[1:2] != "-" and "c" in arg

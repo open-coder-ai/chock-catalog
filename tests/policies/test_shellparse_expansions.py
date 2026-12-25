@@ -77,6 +77,9 @@ def test_what_bash_runs_is_read(sp, raw: str, expected: list[str] | None) -> Non
         "trap '' TERM",
         "trap mark",
         "trap -p mark INT",
+        "trap 'mark \"$x\"' EXIT",
+        "trap 'mark `date`' EXIT",
+        'trap "mark \\$x" EXIT',
     ],
 )
 def test_text_is_not_read_as_a_command(sp, raw: str) -> None:

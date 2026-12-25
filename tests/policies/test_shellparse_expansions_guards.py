@@ -111,8 +111,19 @@ RAW_TEXT = {
     **{("block-unapproved-egress", name): 3 for name in TEXT},
     ("block-unapproved-egress", "message-from-heredoc"): 1,
 }
-# A trap's action is a command, so this removal is asked about as it is when written on its own.
-ASKED = {(policy, "cleanup-trap"): 3 for policy in ("block-destructive-commands", "rtk-dangerous-actions-blocker")}
+# Trap lines for the two guards of destructive commands: what each answers, and the lines it answers it for.
+DESTRUCTIVE = ("block-destructive-commands", "rtk-dangerous-actions-blocker")
+SIGNALS = ("EXIT", "INT TERM", "0")
+TRAPS = {
+    **{f"trap 'git reset --hard' {signals}": 1 for signals in SIGNALS},
+    **{f"trap 'rm -rf /' {signals}": 1 for signals in SIGNALS},
+    'trap "echo $(git reset --hard)" EXIT': 1,
+    **{f"tmp=$(mktemp -d); trap 'rm -rf \"$tmp\"' {signals}": 0 for signals in SIGNALS},
+    **{f"trap 'rm -f /tmp/x.log' {signals}": 0 for signals in SIGNALS},
+    "trap - EXIT": 0,
+    "trap '' INT": 0,
+    "trap -p": 0,
+}
 # These two guards read some of the line themselves, not through the reader, whose own tests hold these forms.
 OWN_READING = {
     ("block-curl-pipe-sh", "case"),
@@ -191,4 +202,11 @@ def test_text_stays_text(monkeypatch: pytest.MonkeyPatch, policy: str, place: st
 @pytest.mark.parametrize("name", HONEST)
 @pytest.mark.parametrize("policy", GUARDS)
 def test_ordinary_work_passes(monkeypatch: pytest.MonkeyPatch, policy: str, name: str) -> None:
-    assert verdict(policy, HONEST[name], monkeypatch) == {**RAW_TEXT, **ASKED}.get((policy, name), 0)
+    assert verdict(policy, HONEST[name], monkeypatch) == RAW_TEXT.get((policy, name), 0)
+
+
+@pytest.mark.usefixtures("repo")
+@pytest.mark.parametrize("raw", TRAPS)
+@pytest.mark.parametrize("policy", DESTRUCTIVE)
+def test_a_trap_line(monkeypatch: pytest.MonkeyPatch, policy: str, raw: str) -> None:
+    assert verdict(policy, raw, monkeypatch) == TRAPS[raw]
