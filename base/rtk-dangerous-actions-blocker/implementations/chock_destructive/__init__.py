@@ -5,7 +5,7 @@ import re
 import shlex
 from collections.abc import Callable
 
-from chock_shellparse import POWERSHELL_REMOVERS, Cmd, commands, positionals
+from chock_shellparse import POWERSHELL_REMOVERS, Cmd, commands, judged, positionals, reading
 
 from .data import wipes
 from .files import HOST_RULES, keys, mkfs, powershell_remove
@@ -108,13 +108,20 @@ def raw_command(argv: list[str]) -> str:
 
 
 def check(raw: str, extra: Extra | None = None) -> Verdict:
+    return judged(lambda: _judge_line(raw, extra))
+
+
+def _judge_line(raw: str, extra: Extra | None) -> Verdict:
     """The verdict for a command line. One that cannot be split is also read with every quote and backslash removed,
     and replaced by a space, and the strictest reading wins: a command whose quoting is unknown is never let through
     on one guess."""
     quote = re.compile(r"[\"'\\]")
     readings = [raw, quote.sub("", raw), quote.sub(" ", raw)] if unreadable(raw) else [raw]
     host: list[Cmd] = []
-    found = [judge_all(commands(t), t, at="line", extra=extra, host=host) for t in readings]
+    found = []
+    for t in readings:
+        with reading(apart=t == raw):  # a line with its quotes gone would read text as commands
+            found.append(judge_all(commands(t), t, at="line", extra=extra, host=host))
     # git is asked only once every rule of the whole line has been judged, and only when none of them spoke.
     spoken = next((v for v in found if v and v[0] == BLOCK), None) or next((v for v in found if v), None)
     return spoken or _verdict(uncopied(host))

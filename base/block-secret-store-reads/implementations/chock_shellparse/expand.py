@@ -3,13 +3,15 @@
 Everything here is added to what parse.py reads, never taken from it.
 """
 
+import os
 import re
 from collections.abc import Callable
-from functools import reduce
+from functools import lru_cache, reduce
 from itertools import accumulate
 from typing import NamedTuple
 
 from . import parse
+from .apart import STATE
 from .parse import Cmd, _Clause, _Scan
 
 # A word up to its next double quote: a `${...}` of one piece, plain text, an escaped or a single-quoted one.
@@ -18,7 +20,9 @@ _STRING = re.compile(r'"((?:[^"\\]|\\.)*)"', re.DOTALL)  # a double-quoted strin
 _STOPS = re.compile(r"""\\.|\$\(|`|\"""", re.DOTALL)
 _BACKTICKS = re.compile(r"`((?:[^`\\]|\\.)*)`", re.DOTALL)
 _UNESCAPE = {'"': re.compile(r'\\([$`\\"])'), "": re.compile(r"\\([$`\\])")}
-_BEFORE_CASE, _FAILURES = parse._ARITH_AFTER | {"time", "-p"}, 8
+_BEFORE_CASE = parse._ARITH_AFTER | {"time", "-p"}
+# Characters one line's nested reading may scan, over all its levels; past it, what is left is split crudely.
+_PER_CHAR, _FLOOR = 8, 4096
 # PowerShell has no here-documents, and `\$(` or an escaped `$(` stays text when its separators are rewritten.
 _PS_TEXT = (("<<\\", "<<''"), ("\\$(", "/$ ("), ("`$(", "$ ("), ("\\", "/"), ("`", ""))
 
@@ -47,7 +51,6 @@ def _expansions(text: str, at: int, stop: str, closing: Closing) -> tuple[int, l
     None when a substitution or the quoted text never ends.
     """
     found: list[str] = []
-    summed = 0  # up to here the text is arithmetic already measured
     while match := _STOPS.search(text, at):
         mark, at = match.group(), match.end()
         if mark == stop:
@@ -58,14 +61,12 @@ def _expansions(text: str, at: int, stop: str, closing: Closing) -> tuple[int, l
                 return None
             found.append(_UNESCAPE[stop].sub(r"\1", body[1]))
             at = body.end()
-        elif mark == "$(" and not (match.start() < summed and text[at : at + 1] == "("):
+        elif mark == "$(":
             past = closing(text, at)
             if past is None:
                 return None
             script = text[at : past - 1]
-            if _arithmetic(script):
-                summed = past  # not a command, but a substitution inside it is
-            else:
+            if not _arithmetic(script):  # arithmetic is no command, but a substitution inside it is
                 found.append(script)
                 at = past
     return None if stop else (len(text), found)
@@ -111,9 +112,10 @@ class _Apart(_Scan):
     With `nest` it reads the inside of a substitution, from `pos` to the `)` that closes it.
     """
 
-    def __init__(self, text: str, pos: int = 0, nest: int = 0, failed: list[int] | None = None) -> None:
+    def __init__(self, text: str, pos: int = 0, nest: int = 0, budget: list[int] | None = None) -> None:
         super().__init__(text)
-        self.pos, self.nest, self.failed = pos, nest, failed or [0]  # substitutions that did not close, on the line
+        self.pos, self.nest = pos, nest
+        self.budget = budget or [_PER_CHAR * len(text) + _FLOOR]
         self.parens, self.cases, self.ticked, self.closed_at = 0, 0, 0, 0
         self.raw, self.mark, self.pending, self.ends = "", "", [], []
 
@@ -130,12 +132,11 @@ class _Apart(_Scan):
         return _Word(self.raw, read[0])
 
     def _closing(self, text: str, start: int) -> int | None:
-        if self.nest >= parse._DEPTH or self.failed[0] >= _FAILURES:
+        if self.nest >= parse._DEPTH or self.budget[0] <= 0:
             return None
-        nested = _Apart(text, start, self.nest + 1, self.failed)
+        nested = _Apart(text, start, self.nest + 1, self.budget)
         nested.run()
-        if not nested.closed_at:
-            self.failed[0] += 1
+        self.budget[0] -= (nested.closed_at or len(text)) - start
         return nested.closed_at or None
 
     def _word(self, text: str) -> None:
@@ -202,8 +203,12 @@ class _Apart(_Scan):
 
 def substitutions(body: str) -> list[str]:
     """The scripts bash runs from an unquoted here-document's body; all of it when it cannot be read to the end."""
-    found = _expansions(body, 0, "", _Apart("")._closing)
-    return [body] if found is None else found[1]
+    found = _expansions(body, 0, "", _Apart(body, len(body))._closing)
+    scripts = [body] if found is None else found[1]
+    if STATE["on"]:
+        return scripts
+    STATE["met"] = STATE["met"] or bool(scripts)
+    return []
 
 
 def _trap_action(name: str, args: list[str]) -> str | None:
@@ -213,11 +218,12 @@ def _trap_action(name: str, args: list[str]) -> str | None:
     return rest[0] if plain else None
 
 
-def _ran(script: str, env: dict[str, str], *, ps: bool, depth: int) -> list[Cmd]:
+def _ran(script: str, env: dict[str, str], *, ps: bool, depth: int, budget: list[int]) -> list[Cmd]:
     """A script apart from the line: its commands, then what it leaves bound; split crudely if too deep or unread."""
-    if depth < parse._DEPTH and not isinstance(script, Crude):
+    if depth < parse._DEPTH and budget[0] > 0 and not isinstance(script, Crude):
+        budget[0] -= len(script)
         cmds, after = parse._parse(script, env, ps=ps, depth=depth + 1)
-        cmds += _added(script, env, ps=ps, depth=depth + 1)
+        cmds += _added(script, env, ps=ps, depth=depth + 1, budget=budget)
     else:
         cmds, after = [], env
         for part in parse._crude(script):
@@ -226,31 +232,40 @@ def _ran(script: str, env: dict[str, str], *, ps: bool, depth: int) -> list[Cmd]
     return cmds if after == env else [*cmds, Cmd("", [], after, [], [], "")]
 
 
-def _added(text: str, env: dict[str, str], *, ps: bool, depth: int) -> list[Cmd]:
+def _added(text: str, env: dict[str, str], *, ps: bool, depth: int, budget: list[int]) -> list[Cmd]:
     """What the clauses of a script run apart from it, each with the values bound where it stands."""
     out: list[Cmd] = []
-    for clause in _Apart(text).run() or []:
+    for clause in _Apart(text, budget=budget).run() or []:
         for script in getattr(clause, "subs", []):
-            out += _ran(script, env, ps=ps, depth=depth)
+            out += _ran(script, env, ps=ps, depth=depth, budget=budget)
         words, local, _ = parse._unwrapped(clause.words, env)
         cmds, env = parse._resolve(clause, env, ps=ps, depth=depth)
         for cmd in cmds:
             if cmd.name == "coproc":
                 out += parse._resolve(_Clause(words=cmd.args), cmd.env, ps=ps, depth=depth)[0]
             elif action := _trap_action(cmd.name, cmd.args):
-                out += _ran(action, cmd.env, ps=ps, depth=depth)
+                out += _ran(action, cmd.env, ps=ps, depth=depth, budget=budget)
         name = parse._base(words[0]) if words else ""
         script = parse._inner(name, words[1:])
         if script is not None and depth < parse._DEPTH:
-            out += _added(script, local, ps=ps or name in parse._PS_SHELLS, depth=depth + 1)
+            out += _added(script, local, ps=ps or name in parse._PS_SHELLS, depth=depth + 1, budget=budget)
     return out
 
 
-def added(raw: str) -> list[Cmd]:
-    """The commands a line runs apart from itself, which the reading of the line alone does not show."""
+@lru_cache(maxsize=256)  # a guard reads one line through several views and helpers
+def _found(raw: str, tool: str) -> tuple[Cmd, ...]:  # noqa: ARG001 -- `tool` decides how the line is read
     ps = parse.is_powershell(raw)
-    texts = [reduce(lambda t, pair: t.replace(*pair), _PS_TEXT, raw)] if ps else [raw, parse._WINPATH.sub("/", raw)]
-    return [cmd for text in dict.fromkeys(texts) for cmd in _added(text, {}, ps=ps, depth=0)]
+    text = reduce(lambda t, pair: t.replace(*pair), _PS_TEXT, raw) if ps else raw
+    return tuple(_added(text, {}, ps=ps, depth=0, budget=[_PER_CHAR * len(text) + _FLOOR]))
+
+
+def added(raw: str) -> list[Cmd]:
+    """The commands a line, as written, runs apart from itself, which the reading of the line alone does not show."""
+    found = _found(raw, os.environ.get("CHOCK_TOOL", "").lower())
+    if STATE["on"]:
+        return [Cmd(c.name, list(c.args), dict(c.env), list(c.writes), list(c.reads), c.doc) for c in found]
+    STATE["met"] = STATE["met"] or bool(found)
+    return []
 
 
 def commands(raw: str) -> list[Cmd]:

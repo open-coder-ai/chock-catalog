@@ -1,5 +1,6 @@
 """Shell command parsing shared by the catalog's Python guards; every policy ships an identical copy."""
 
+from .apart import judged, reading
 from .args import abbreviates, after, flags_of, operands, positionals
 from .expand import added, commands
 from .parse import Cmd, git_parts, is_powershell
@@ -17,8 +18,10 @@ __all__ = [
     "git_parts",
     "is_dangerous_target",
     "is_powershell",
+    "judged",
     "operands",
     "positionals",
+    "reading",
     "removes_root_recursively",
     "writes_files",
 ]

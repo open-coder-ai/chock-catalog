@@ -11,7 +11,7 @@ import shlex
 import sys
 from collections.abc import Callable
 
-from chock_shellparse import commands, writes_files
+from chock_shellparse import commands, judged, writes_files
 from chock_shellparse.parse import Cmd, _Scan
 from pathbudget import begin, wanted
 from pathguard import refuses
@@ -112,6 +112,10 @@ def _written(raw: str) -> list[Cmd]:
 
 
 def check(raw: str) -> str | None:
+    return judged(lambda: _judge_command(raw), lambda found: 0 if not found else 1 if found == ASK else 2)
+
+
+def _judge_command(raw: str) -> str | None:
     """The reason a command edits protected files (REASON, LOADS, BLIND, DEEP, UNREAD) or lifts a stop (RESUMES), ASK when it only writes docs instruction files, or None."""
     raw = _TRAILING.sub("/", raw.rstrip())
     if too_deep(raw):
