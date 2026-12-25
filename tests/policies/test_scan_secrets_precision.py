@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from policies.test_scan_secrets_fix3 import BUDGET_S, PATH, PATTERN, body, cpu_seconds
+from policies.linearkit import assert_linear
+from policies.test_scan_secrets_fix3 import PATH, PATTERN, body
 
 HEX32 = body(32, "0f1e")
 PW = body(10, "Qz7w!")
@@ -128,9 +129,9 @@ def test_the_ordinary_path_is_allowed(path: str) -> None:
 
 @pytest.mark.parametrize("unit", ["gsk_x", "-re_xxxxxxxx_", " fc-0", "//a:_authToken=A_", "password X_"])
 def test_a_long_placeholder_is_judged_in_linear_time(unit: str) -> None:
-    assert cpu_seconds(PATTERN, body(200_000, unit)) < BUDGET_S
+    assert_linear(PATTERN, lambda n: body(n, unit))
 
 
 @pytest.mark.parametrize("unit", [".tfstate", ".tfstate.", ".tfstate.1.", "/Default/Network", "Default/", ".ppk"])
 def test_a_hostile_path_that_never_matches_is_judged_in_linear_time(unit: str) -> None:
-    assert cpu_seconds(PATH, body(200_000, unit) + "/x") < BUDGET_S
+    assert_linear(PATH, lambda n: body(n, unit) + "/x")
