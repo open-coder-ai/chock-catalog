@@ -10,7 +10,7 @@ import shlex
 import sys
 from itertools import pairwise
 
-from chock_shellparse import Cmd, added, git_parts
+from chock_shellparse import Cmd, added, git_parts, judged
 from chock_shellparse.parse import commands  # the line's own commands, in order: what `added` runs is judged apart
 from chock_shellparse.wrappers import WIPED
 from hook_bypass import (
@@ -283,7 +283,7 @@ def run(argv: list[str]) -> int:
     """Exit 1 blocks, 3 asks (the first line is the prompt), 2 reports a guard fault (never a verdict), 0 allows."""
     try:
         raw = os.environ.get("CHOCK_RAW_COMMAND") or shlex.join(argv)
-        verdict = each_shell(raw) or unparsed(raw)
+        verdict = judged(lambda: each_shell(raw) or unparsed(raw))
     except Exception as exc:  # noqa: BLE001 -- a guard fault must not look like a block
         print(f"block-no-verify: internal error ({type(exc).__name__}); command not checked", file=sys.stderr)
         return 2

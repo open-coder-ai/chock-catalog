@@ -59,6 +59,15 @@ def test_the_lines_own_verdict_stands(monkeypatch: pytest.MonkeyPatch, policy: s
     assert verdict(MODULES[policy], raw, monkeypatch) in (1, 3)
 
 
+@pytest.mark.usefixtures("workspace")
+def test_a_refusal_is_not_lowered_to_an_ask(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The line's own refusal comes from the fallback for a line that does not split; what runs apart only asks."""
+    own = 'git commit -m "$(cat <<\'EOF\'\nsay "hi\nEOF\n)" -na'
+    raw = own + "; trap 'export GIT_DIR=/tmp/o.git; git push' EXIT"
+    assert verdict(MODULES["block-no-verify"], own, monkeypatch) == 1
+    assert verdict(MODULES["block-no-verify"], raw, monkeypatch) == 1
+
+
 @pytest.mark.parametrize("policy", GUARDS)
 def test_a_reading_left_without_additions_is_the_lines_own(policy: str) -> None:
     sp = guardkit.load_shellparse(policy)
