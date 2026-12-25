@@ -72,10 +72,43 @@ def test_a_read_on_a_line_the_guard_follows_passes(raw: str) -> None:
         f"python3 -c \"{READ}\"; echo 'a\\'",
         f"python3 2<<'EOF'\n{READ}\nEOF",
         f"python3 - 3<<'EOF'\n{READ}\nEOF",
+        # a here-document or a redirection on a line with no command words is not the next line's
+        f"<<'EOF'\n{READ}\nEOF\npython3",
+        f"ls\n<<'EOF'\n{READ}\nEOF\npython3 -",
+        f'> out\npython3 -c "{READ}"',
+        # the shell may put a file name where an unquoted pattern stands, up to and in the code word
+        "python3 -c x*2",
+        "python3 -c x?",
+        "python3 -c a[0]",
+        "python3 -c 'x=1'*",
     ],
 )
 def test_a_line_the_reader_does_not_follow_is_left_as_it_is(raw: str) -> None:
     assert LINES.lifted(raw) == raw, raw
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        'python3 -c "import sys; print(open(sys.argv[1]).read())" /tmp/*.json',
+        f'ls *.py [ab]?; python3 -c "{READ}"',
+        f'python3 -c "print(1) # *?["; python3 -c "{READ}"',
+    ],
+)
+def test_a_pattern_after_the_code_or_in_another_command_is_followed(raw: str) -> None:
+    assert LINES.lifted(raw) != raw, raw
+
+
+def test_a_very_long_line_is_left_as_it_is() -> None:
+    script = "x=1\n" * 4000
+    line = "; ".join([f'python3 -c "{script}"'] * 20)
+    assert LINES.lifted(line) == line
+    assert LINES.unread(line) is None
+    assert GUARD.check(f"{line}; rm {S}") == GUARD.REASON
+    short = f'python3 -c "{READ}"'
+    assert LINES.lifted(short + " #" + "x" * (20000 - len(short) - 2)) != short
+    longer = short + " #" + "x" * (20000 - len(short) - 1)
+    assert LINES.lifted(longer) == longer
 
 
 def test_only_the_words_and_the_here_document_go() -> None:

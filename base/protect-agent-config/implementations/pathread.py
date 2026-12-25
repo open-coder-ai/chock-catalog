@@ -33,6 +33,9 @@ _STATE = frozenset(
     )
 )
 _REFUSED = frozenset("$`(){}\\\r\0")  # unquoted, none of these is read here
+_STRING = re.compile(r""" '[^']*' | "(?:\\.|[^"\\])*" """, re.VERBOSE | re.DOTALL)
+_PATTERN = re.compile(r"[*?\[]")  # unquoted, the shell may put a file name where one of these stands
+_LONGEST = 20_000  # characters of line: a longer one is left whole, so that reading and proving take bounded time
 
 
 @dataclass
@@ -46,6 +49,7 @@ class _Doc:
 class _Command:
     words: list[str] = field(default_factory=list)
     spans: list[tuple[int, int]] = field(default_factory=list)
+    patterns: list[bool] = field(default_factory=list)  # whether each word holds an unquoted `*`, `?` or `[`
     redirects: list[str] = field(default_factory=list)
     docs: list[str] = field(default_factory=list)
     doc_spans: list[tuple[int, int]] = field(default_factory=list)
@@ -130,6 +134,7 @@ class _Line:
             return -1
         self.commands[-1].words.append(found[0])
         self.commands[-1].spans.append((at, found[1]))
+        self.commands[-1].patterns.append(bool(_PATTERN.search(_STRING.sub("", self.line[at : found[1]]))))
         return found[1]
 
     def redirect(self, found: re.Match[str]) -> int:
@@ -166,6 +171,9 @@ class _Line:
             if at < 0:
                 return -1
         self.pending = []
+        last = self.commands[-1]
+        if not last.words and (last.redirects or last.doc_spans):
+            return -1  # they belong to this line, not to the command the next one starts
         if self.commands[-1].words and not self.commands[-1].piped:
             self.commands.append(_Command())
         return at
@@ -205,7 +213,7 @@ def _script(command: _Command) -> tuple[str, bool] | None:
     while at < len(words) and _FLAGS.fullmatch(words[at]):
         at += 1
     if at < len(words) and _CODE.fullmatch(words[at]):
-        if command.docs or at + 1 >= len(words):
+        if command.docs or at + 1 >= len(words) or any(command.patterns[: at + 2]):
             return None
         return words[at + 1], len(words) > at + 2
     if len(command.docs) != 1 or (at < len(words) and words[at] != "-"):
@@ -247,7 +255,7 @@ def _posix(line: str) -> bool:
 
 def _python(line: str) -> tuple[list[_Command], list[tuple[int, str, bool]]]:
     """The commands of a line this reader follows, and each that runs Python it shows: its index, code, and argv."""
-    if "python" not in line or not _posix(line):
+    if len(line) > _LONGEST or "python" not in line or not _posix(line):
         return [], []
     read = _Line(line)
     if not read.ok or not all(_follows(c) for c in read.commands):
