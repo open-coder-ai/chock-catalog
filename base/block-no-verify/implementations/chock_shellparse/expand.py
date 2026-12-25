@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Callable
+from itertools import accumulate
 
 # A word up to its next double quote: plain text, an escaped character, a single-quoted string.
 _PLAIN = re.compile(r"""(?:[^\s;&|()<>'"\\`]|\\.|'[^']*')+""", re.DOTALL)
@@ -15,14 +16,8 @@ Closing = Callable[[str, int], "int | None"]
 
 def _arithmetic(script: str) -> bool:
     """`$((...))`: the `(` that opens the script closes at its very end."""
-    if script[:1] != "(":
-        return False
-    depth = 0
-    for at, char in enumerate(script):
-        depth += (char == "(") - (char == ")")
-        if not depth:
-            return at == len(script) - 1
-    return False
+    depths = accumulate((char == "(") - (char == ")") for char in script)
+    return script[:1] == "(" and next((at for at, depth in enumerate(depths) if not depth), -1) == len(script) - 1
 
 
 def expansions(text: str, at: int, stop: str, closing: Closing) -> tuple[int, list[str]] | None:
