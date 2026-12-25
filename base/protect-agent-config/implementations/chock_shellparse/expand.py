@@ -113,8 +113,8 @@ class _Apart(_Scan):
     """
 
     def __init__(self, text: str, pos: int = 0, nest: int = 0, budget: list[int] | None = None) -> None:
-        super().__init__(text)
-        self.pos, self.nest = pos, nest
+        super().__init__(text, pos)
+        self.nest = nest
         self.budget = budget or [_PER_CHAR * len(text) + _FLOOR]
         self.parens, self.cases, self.ticked, self.closed_at = 0, 0, 0, 0
         self.raw, self.mark, self.pending, self.ends = "", "", [], []
