@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -74,6 +75,7 @@ def test_a_reading_left_without_additions_is_the_lines_own(policy: str) -> None:
     raw = 'echo "$(mark)"'
     with sp.reading(apart=False):
         assert [c.name for c in sp.commands(raw)] == ["echo"]
+        assert sys.modules[f"{sp.__name__}.expand"].substitutions("$(mark)") == []
     assert [c.name for c in sp.commands(raw)] == ["echo", "mark"]
 
 

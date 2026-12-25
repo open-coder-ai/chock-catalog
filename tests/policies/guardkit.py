@@ -30,7 +30,7 @@ def _forget() -> dict[str, ModuleType]:
     return {
         name: sys.modules.pop(name)
         for name in list(sys.modules)
-        if name.split(".")[0] in SHIPPED_LIBS or name.startswith("shapes_")
+        if name.split(".")[0] in SHIPPED_LIBS or name.startswith(("shapes_", "curlpipe_"))
     }
 
 
