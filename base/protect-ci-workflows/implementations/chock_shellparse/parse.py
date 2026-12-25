@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from functools import reduce
 from typing import NamedTuple
 
-from .expand import expansions, read_word
+from .expand import backticked, expansions, read_word
 from .quoting import split_words
 from .wrappers import PS_SHELLS, SHELLS, WIPED, WRAPPERS, unwrap
 from .wrappers import inner as _inner
@@ -71,7 +71,7 @@ class _Scan:
     def __init__(self, text: str, pos: int = 0, nest: int = 0) -> None:
         self.text, self.pos, self.done, self.cur = text, pos, [], _Clause()
         self.redir, self.docs, self.arith, self.square = "", [], 0, False
-        self.nest, self.parens, self.cases, self.literal = nest, 0, 0, False
+        self.nest, self.parens, self.cases, self.literal, self.ticked = nest, 0, 0, False, 0
 
     def run(self) -> list[_Clause] | None:
         while self.pos < len(self.text):
@@ -128,8 +128,11 @@ class _Scan:
         return False
 
     def _paren(self, paren: str) -> None:
-        """Track `$(( ))` and `(( ))`: inside them `<<` shifts bits, it opens no here-document."""
-        if paren == "(":
+        """Track `$(( ))` and `(( ))`, where `<<` shifts bits, and read an escaped script where backticks open one."""
+        if paren == "`" and self.pos > self.ticked:
+            self.ticked, inside = backticked(self.text, self.pos - 1)
+            self.cur.subs += inside
+        elif paren == "(":
             if self.arith:
                 self.arith += 1
             elif self.text[self.pos : self.pos + 1] == "(" and (

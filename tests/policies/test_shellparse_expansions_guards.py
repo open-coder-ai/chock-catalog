@@ -46,6 +46,10 @@ RUNS = {
     "test": '[ "$({p})" = x ] && echo y',
     "message": 'git commit -m "$({p})"',
     "backticks": 'echo "`{p}`"',
+    "backticks-in-backticks": "echo `echo \\`{p}\\``",
+    "backticks-in-a-value": "v=`echo \\`{p}\\``",
+    "backticks-three-deep": "echo `echo \\`echo \\\\\\`{p}\\\\\\`\\``",
+    "heredoc-backticks-in-backticks": "cat <<EOF\n`echo \\`{p}\\``\nEOF",
     "heredoc": "cat <<EOF\nhello $({p})\nEOF",
     "heredoc-backticks": "cat <<EOF\nhello `{p}`\nEOF",
     "heredoc-tabs": "cat <<-EOF\n\t$({p})\n\tEOF",
@@ -87,6 +91,8 @@ TEXT = {
     "escaped-heredoc": "cat <<\\EOF\n$({p})\nEOF",
     "escaped-dollar": 'echo "\\$({p})"',
     "escaped-backtick": 'echo "\\`{p}\\`"',
+    "escaped-backtick-message": 'git commit -m "docs: name \\`{p}\\` here"',
+    "backticks-in-single-quotes": "echo '`echo \\`{p}\\``'",
     "escaped-in-heredoc": "cat <<EOF\n\\$({p})\nEOF",
 }
 MESSAGE = (
@@ -107,9 +113,10 @@ HONEST = {
 
 # These guards also read a command's raw text, so they answer these lines as they did before the reader.
 RAW_TEXT = {
-    **{("block-secret-store-reads", name): 1 for name in TEXT if name != "single-quotes"},
-    **{("block-unapproved-egress", name): 3 for name in TEXT},
+    **{("block-secret-store-reads", name): 1 for name in TEXT if "single-quotes" not in name},
+    **{("block-unapproved-egress", name): 3 for name in TEXT if name != "backticks-in-single-quotes"},
     ("block-unapproved-egress", "message-from-heredoc"): 1,
+    ("protect-commit-privacy", "escaped-backtick-message"): 1,
 }
 # Trap lines for the two guards of destructive commands: what each answers, and the lines it answers it for.
 DESTRUCTIVE = ("block-destructive-commands", "rtk-dangerous-actions-blocker")
@@ -203,6 +210,17 @@ def test_text_stays_text(monkeypatch: pytest.MonkeyPatch, policy: str, place: st
 @pytest.mark.parametrize("policy", GUARDS)
 def test_ordinary_work_passes(monkeypatch: pytest.MonkeyPatch, policy: str, name: str) -> None:
     assert verdict(policy, HONEST[name], monkeypatch) == RAW_TEXT.get((policy, name), 0)
+
+
+@pytest.mark.usefixtures("repo")
+@pytest.mark.parametrize(
+    "raw", ["cat <<EOF\n$(date)\nx", "cat <<EOF\n`date`", "cat <<EOF\n$(cd a)\nx", 'echo "$(date)" <<EOF\nx']
+)
+def test_a_line_left_open_is_not_taken_as_finished(monkeypatch: pytest.MonkeyPatch, raw: str) -> None:
+    """`ended` looks for its closing word anywhere: a here-document left open still takes it as its own text."""
+    guard = MODULES["block-no-verify"]
+    assert guard.ended(raw, guard.END) == []
+    assert verdict("block-no-verify", raw, monkeypatch) == 3
 
 
 @pytest.mark.usefixtures("repo")

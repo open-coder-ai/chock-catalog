@@ -14,6 +14,15 @@ _UNESCAPE = {'"': re.compile(r'\\([$`\\"])'), "": re.compile(r"\\([$`\\])")}
 Closing = Callable[[str, int], "int | None"]
 
 
+def backticked(text: str, at: int) -> tuple[int, list[str]]:
+    """(index past the backtick command opening at `at`, its script if unescaping changes it; else the split reads it)."""
+    body = _BACKTICKS.match(text, at)
+    if body is None:
+        return at + 1, []
+    script = _UNESCAPE[""].sub(r"\1", body[1])
+    return body.end(), [script] if script != body[1] else []
+
+
 def _arithmetic(script: str) -> bool:
     """`$((...))`: the `(` that opens the script closes at its very end."""
     depths = accumulate((char == "(") - (char == ")") for char in script)
