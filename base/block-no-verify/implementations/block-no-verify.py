@@ -121,7 +121,8 @@ def ended(text: str, word: str) -> list[Cmd]:
     """The line's commands with `word` run last, so it shows what the line leaves set. A here-document left open
     swallows a next line, so `word` also goes on the last line; [] when neither reaches it."""
     for joined in (f"{text}\n{word}", f"{text} ;{word}"):
-        if (cmds := commands(joined)) and cmds[-1].name == word:
+        cmds = commands(joined)
+        if any(cmd.name == word for cmd in cmds):  # commands of a substitution that moves folder may follow it
             return cmds
     return []
 

@@ -1,6 +1,6 @@
 id: rtk-dangerous-actions-blocker
 name: "Block Dangerous Commands (Deprecated)"
-version: "0.4.0"
+version: "0.4.1"
 description: >
   Deprecated: use block-destructive-commands, which shares this policy's destructive-command table.
   rtk#1007. Blocks root/home/.git deletes, force/delete/mirror pushes, reset --hard, clean -f,
@@ -50,6 +50,10 @@ tags:
 - requested-by:rtk-ai/rtk#1007
 
 changelog:
+- version: 0.4.1
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
 - version: 0.4.0
   date: '2026-12-23'
   changes:

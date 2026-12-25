@@ -3,11 +3,14 @@
 import os
 import re
 from dataclasses import dataclass, field
+from functools import reduce
 from typing import NamedTuple
 
-from .args import taken
+from .expand import expansions, read_word
 from .quoting import split_words
-from .wrappers import WIPED, WRAPPERS, unwrap
+from .wrappers import PS_SHELLS, SHELLS, WIPED, WRAPPERS, unwrap
+from .wrappers import inner as _inner
+from .wrappers import script_at as _script_at
 
 
 class Cmd(NamedTuple):
@@ -27,14 +30,14 @@ class _Clause:
     writes: list[str] = field(default_factory=list)
     reads: list[str] = field(default_factory=list)
     doc: str = ""
+    subs: list[str] = field(default_factory=list)  # scripts bash runs from its quoted words and here-document
 
 
 _QUOTED = r"""(?:[^\s;&|()<>'"\\`]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")"""
 _TOKEN = re.compile(
     r"(?P<ws>[ \t\r]+|\\\n)|(?P<nl>\n)|(?P<note>#[^\n]*)"
     r"|(?P<redir>[0-9]*(?:<<<|<<-?|>>|>&|>\||>|<&|<)|&>>?)"
-    r"|(?P<end>&&|\|\||\|&|;;|[;&|()`]|(?<!\S)[{}](?!\S))"
-    rf"|(?P<word>{_QUOTED}+)",
+    r"|(?P<end>&&|\|\||\|&|;;|[;&|()`]|(?<!\S)[{}](?!\S))",
     re.DOTALL,
 )
 _QUOTES = re.compile(r"""'[^']*'|"(?:[^"\\]|\\.)*"|\\.""", re.DOTALL)
@@ -48,13 +51,11 @@ _POWERSHELL = re.compile(
     r"|\$env:|-(?:recurse|literalpath)\b",
     re.IGNORECASE,
 )
-_SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh", "ash", "mksh", "yash"})
-_PS_SHELLS = frozenset({"pwsh", "powershell"})
-_DEPTH = 4
+_DEPTH, _SHELLS, _PS_SHELLS, script_at = 4, SHELLS, PS_SHELLS, _script_at  # the guards import these from here
+_MOVES = frozenset({"cd", "pushd", "popd"})
+# PowerShell has no here-documents, and `\$(` or an escaped `$(` stays text when its separators are rewritten.
+_PS_TEXT = (("<<\\", "<<''"), ("\\$(", "/$ ("), ("`$(", "$ ("), ("\\", "/"), ("`", ""))
 _ARITH_AFTER = frozenset({"for", "if", "elif", "while", "until", "then", "do", "else", "!", "{"})
-_GIT_VALUE = frozenset(
-    {"-c", "-C", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix", "--config-env"}
-)
 
 
 def _unquote(word: str) -> str:
@@ -65,38 +66,66 @@ def _unquote(word: str) -> str:
 
 
 class _Scan:
-    """Split a command line into clauses at unquoted separators, collecting redirections and heredocs."""
+    """Split a line into clauses, with redirections and heredocs; with `nest`, the inside of a substitution up to its `)`."""
 
-    def __init__(self, text: str) -> None:
-        self.text, self.pos, self.done, self.cur = text, 0, [], _Clause()
+    def __init__(self, text: str, pos: int = 0, nest: int = 0) -> None:
+        self.text, self.pos, self.done, self.cur = text, pos, [], _Clause()
         self.redir, self.docs, self.arith, self.square = "", [], 0, False
+        self.nest, self.parens, self.cases, self.literal = nest, 0, 0, False
 
     def run(self) -> list[_Clause] | None:
         while self.pos < len(self.text):
-            match = _TOKEN.match(self.text, self.pos)
-            if match is None:
+            kind, raw, subs = self._token(self.pos)
+            if not kind:
                 return None
-            self.pos = match.end()
-            kind = match.lastgroup
+            self.pos += len(raw)
             if kind == "word":
-                self._word(_unquote(match.group()))
-                bare = _QUOTES.sub("", match.group())  # a quoted `$[` is text, not arithmetic
+                self.literal = not set(raw).isdisjoint("'\"\\")  # a here-document with such an end word is text
+                self.cur.subs += [] if self.redir in ("<<", "<<-") else subs
+                self._word(_unquote(raw))
+                bare = _QUOTES.sub("", raw)  # a quoted `$[` is text, not arithmetic
                 if "$[" in bare or "]" in bare:
                     self.square = bare.rfind("$[") > bare.rfind("]")
             elif kind == "redir":
-                op = match.group().lstrip("0123456789")
+                op = raw.lstrip("0123456789")
                 if not (
                     op in ("<<", "<<-") and (self.arith or self.square)
                 ):  # in arithmetic `<<` shifts bits; every other redirection is kept
                     self.redir = op
-            elif kind in ("end", "nl") and not (match.group() == "(" and self._elements()):
-                self._paren(match.group())
+            elif kind in ("end", "nl") and not (raw == "(" and self._elements()):
+                self._paren(raw)
                 self._end()
+                if self.nest and self._closes(raw):
+                    return self.done
                 if kind == "nl":
                     self.square = False
                     self._bodies()
         self._end()
-        return self.done
+        return None if self.nest else self.done
+
+    def _token(self, at: int) -> tuple[str, str, list[str]]:
+        """(kind, text, substitution scripts in it) of the token at `at`; no kind when none can be read."""
+        if match := _TOKEN.match(self.text, at):
+            return match.lastgroup, match.group(), []
+        read = read_word(self.text, at, self._closing)
+        return ("word", self.text[at : read[0]], read[1]) if read else ("", "", [])
+
+    def _closing(self, text: str, start: int) -> int | None:
+        """The index past the `)` that closes the substitution starting at `start`, within the depth limit."""
+        if self.nest >= _DEPTH:
+            return None
+        nested = _Scan(text, start, self.nest + 1)
+        return None if nested.run() is None else nested.pos
+
+    def _closes(self, mark: str) -> bool:
+        """At the `)` that ends this substitution: not a `case` pattern's, not a subshell's."""
+        if mark == "(":
+            self.parens += 1
+        elif mark == ")" and self.parens:
+            self.parens -= 1
+        else:
+            return mark == ")" and not self.cases
+        return False
 
     def _paren(self, paren: str) -> None:
         """Track `$(( ))` and `(( ))`: inside them `<<` shifts bits, it opens no here-document."""
@@ -115,14 +144,15 @@ class _Scan:
         words = self.cur.words
         if not words or self.redir or self.text[self.pos - 2 : self.pos - 1] != "=" or not _ASSIGN.fullmatch(words[-1]):
             return False
-        at, found = self.pos, []
-        while match := _TOKEN.match(self.text, at):
-            at, kind = match.end(), match.lastgroup
+        at, found, scripts = self.pos, [], []
+        while at < len(self.text):
+            kind, raw, subs = self._token(at)
+            at, scripts = at + len(raw), scripts + subs
             if kind == "word":
-                found.append(_unquote(match.group()))
-            elif match.group() == ")":
+                found.append(_unquote(raw))
+            elif raw == ")":
                 words[-1] += f"({' '.join(found)})"
-                self.pos = at
+                self.pos, self.cur.subs = at, self.cur.subs + scripts
                 return True
             elif kind not in ("ws", "nl", "note"):
                 return False
@@ -133,29 +163,41 @@ class _Scan:
         if not op:
             self.cur.words.append(text)
         elif op in ("<<", "<<-"):
-            self.docs.append((text, op == "<<-", self.cur))
+            self.docs.append((text, op == "<<-", self.cur, self.literal))
         elif op == "<":
             self.cur.reads.append(text)
         elif op[0] in ">&" and not op.endswith("&"):
             self.cur.writes.append(text)
 
     def _end(self) -> None:
-        if self.cur.words or self.cur.writes or self.cur.reads:
+        first = next((w for w in self.cur.words if w not in _ARITH_AFTER), "")
+        self.cases = max(self.cases + (first == "case") - (first == "esac"), 0)
+        if self.cur.words or self.cur.writes or self.cur.reads or self.cur.subs:
             self.done.append(self.cur)
         self.cur, self.redir = _Clause(), ""
 
     def _bodies(self) -> None:
         while self.docs:
-            delim, strip, clause = self.docs.pop(0)
+            delim, strip, clause, literal = self.docs.pop(0)
             lines = self.text[self.pos :].split("\n")
-            body, used = [], len(lines)
-            for index, line in enumerate(lines):
-                if (line.strip("\t\r") if strip else line.rstrip("\r")) == delim:
-                    used = index + 1
+            body, size = [], None
+            for line in lines:
+                bare = line.strip("\t\r") if strip else line.rstrip("\r")
+                if bare == delim:
+                    size = sum(len(each) + 1 for each in [*body, line])
+                elif self.nest and delim and bare.startswith(f"{delim})"):  # bash ends it here too: `EOF)`
+                    size = sum(len(each) + 1 for each in body) + line.index(delim) + len(delim)
+                if size is not None:
                     break
                 body.append(line)
             clause.doc = "\n".join(body)
-            self.pos += sum(len(line) + 1 for line in lines[:used])
+            self.pos += sum(len(each) + 1 for each in body) if size is None else size
+            if not literal:
+                found = expansions(clause.doc, 0, "", self._closing)
+                unread = [] if size is None else [clause.doc]  # closed but unreadable: all of it is read
+                clause.subs += unread if found is None else found[1]
+                if clause.subs and not any(each is clause for each in self.done):
+                    self.done.append(clause)  # a here-document with no command still expands
 
 
 def _crude(text: str) -> list[_Clause]:
@@ -183,26 +225,10 @@ def _base(word: str) -> str:
     return re.sub(r"\.exe$", "", word.replace("\\", "/").rsplit("/", 1)[-1].lower())
 
 
-def script_at(rest: list[str], *, options: bool = True, skip: int = 0) -> int:
-    """Where the script is among the words after `-c`: past the `-c` cluster's words, the options a shell still reads, and a `--`, `-` or `+` ending them."""
-    at = skip
-    while options and at < len(rest) and len(rest[at]) > 1 and rest[at][0] in "-+" and rest[at] != "--":
-        at += 1 + taken(rest[at])
-    ended = rest[at : at + 1] == ["--"] or (options and rest[at : at + 1] in (["-"], ["+"]) and at + 1 < len(rest))
-    return at + ended
-
-
-def _inner(name: str, args: list[str]) -> str | None:
-    """The script a shell-like command runs (bash -c, pwsh -Command, cmd /c, eval), or None."""
-    if name == "eval":
-        return " ".join(args[script_at(args, options=False) :])
-    for i, arg in enumerate(args):
-        low = arg.lower()
-        shell = name in _SHELLS and arg[:1] == "-" and arg[1:2] != "-" and "c" in arg
-        if shell or (name in _PS_SHELLS and low in ("-command", "-c")) or (name == "cmd" and low in ("/c", "/k")):
-            rest = args[i + 1 :]
-            return " ".join(rest[script_at(rest, options=shell, skip=taken(arg) if shell else 0) :])
-    return None
+def substitutions(body: str) -> list[str]:
+    """The scripts bash runs from an unquoted here-document's body; all of it when it cannot be read to the end."""
+    found = expansions(body, 0, "", _Scan("")._closing)
+    return [body] if found is None else found[1]
 
 
 def _assign(env: dict[str, str], key: str, value: str) -> None:
@@ -242,11 +268,18 @@ def _resolve(clause: _Clause, env: dict[str, str], *, ps: bool, depth: int) -> t
 
 
 def _parse(text: str, env: dict[str, str], *, ps: bool, depth: int) -> tuple[list[Cmd], dict[str, str]]:
-    out = []
+    """A script's commands, each after those its substitutions run; ones that change directory go last, to move none."""
+    out, later = [], []
     for clause in _Scan(text).run() or _crude(text):
+        for script in clause.subs:
+            if depth < _DEPTH:
+                ran = _parse(script, env, ps=ps, depth=depth + 1)[0]
+            else:
+                ran = [cmd for part in _crude(script) for cmd in _resolve(part, env, ps=ps, depth=depth)[0]]
+            (later if any(cmd.name in _MOVES for cmd in ran) else out).extend(ran)
         cmds, env = _resolve(clause, env, ps=ps, depth=depth)
         out += cmds
-    return out, env
+    return out + later, env
 
 
 def is_powershell(raw: str) -> bool:
@@ -258,24 +291,5 @@ def is_powershell(raw: str) -> bool:
 def commands(raw: str) -> list[Cmd]:
     """Every simple command in a command line, unwrapped from bash -c, sudo, env, xargs, subshells and cd chains."""
     ps = is_powershell(raw)
-    texts = [raw.replace("\\", "/").replace("`", "")] if ps else [raw, _WINPATH.sub("/", raw)]
+    texts = [reduce(lambda text, pair: text.replace(*pair), _PS_TEXT, raw)] if ps else [raw, _WINPATH.sub("/", raw)]
     return [cmd for text in dict.fromkeys(texts) for cmd in _parse(text, {}, ps=ps, depth=0)[0]]
-
-
-def git_parts(args: list[str]) -> tuple[str, list[str], list[str]]:
-    """(subcommand, values of global -c/--config-env options, arguments after the subcommand) of a git command."""
-    conf, i = [], 0
-    while i < len(args):
-        arg = args[i]
-        if arg in _GIT_VALUE:
-            if arg in ("-c", "--config-env") and i + 1 < len(args):
-                conf.append(args[i + 1])
-            i += 2
-        elif arg.startswith("--config-env="):
-            conf.append(arg[13:])
-            i += 1
-        elif arg.startswith("-"):
-            i += 1
-        else:
-            return arg, conf, args[i + 1 :]
-    return "", conf, []

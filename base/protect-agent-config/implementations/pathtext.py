@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable
 from typing import NamedTuple
 
-from chock_shellparse.parse import _QUOTED, _unquote
+from chock_shellparse.parse import _QUOTED, _unquote, substitutions
 from pathescape import decode
 from pathmatch import FRESH
 
@@ -192,11 +192,11 @@ class _Text:
     def document(self, found: re.Match[str]) -> None:
         key = f"__doc_{len(self.docs)}__"
         self.docs[key] = ""
-        self.waiting.append((key, found[3]))
+        self.waiting.append((key, found[3], not found[2] and "\\" not in found[3]))
         self.emit(f" < {key} ", found.end() - self.at)
 
     def bodies_of_documents(self) -> None:
-        for key, delimiter in self.waiting:
+        for key, delimiter, expands in self.waiting:
             lines = []
             while self.at < len(self.text):
                 end = self.text.find("\n", self.at)
@@ -206,6 +206,8 @@ class _Text:
                     break
                 lines.append(line)
             self.docs[key] = "\n".join(lines)
+            if expands:
+                self.bodies += substitutions(self.docs[key])
         self.waiting = []
 
 

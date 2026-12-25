@@ -1,6 +1,6 @@
 id: block-secret-store-reads
 name: "Block Reading Stored Credentials"
-version: "0.0.9"
+version: "0.0.10"
 description: >
   Best-effort guard against an agent reading credentials from the shell: cat, cp, Copy-Item or tar on
   ~/.ssh, ~/.aws, agent CLI dirs, browser DBs, wallets, .env, key files; token and secret-manager
@@ -45,6 +45,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.0.10
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
 - version: 0.0.9
   date: '2026-12-22'
   changes:

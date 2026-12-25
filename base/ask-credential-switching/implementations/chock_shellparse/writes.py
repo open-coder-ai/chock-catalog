@@ -3,7 +3,8 @@
 import re
 from collections.abc import Callable
 
-from .parse import Cmd, git_parts
+from .args import git_parts
+from .parse import Cmd
 
 Hit = Callable[[str], bool]
 _ALL_OPERANDS = (

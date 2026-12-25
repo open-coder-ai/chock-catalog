@@ -34,7 +34,7 @@ policies:
     code. avoid: skipping verification, deleting assertions, leaving unused code.'
 - id: block-curl-pipe-sh
   path: base/block-curl-pipe-sh
-  version: 0.1.12
+  version: 0.1.13
   artifact: rule
   enforcement: advise
   status: production
@@ -59,7 +59,7 @@ policies:
     working-folder imports are not read. Friction only.'
 - id: block-destructive-commands
   path: base/block-destructive-commands
-  version: 0.4.0
+  version: 0.4.1
   artifact: rule
   enforcement: advise
   status: production
@@ -107,7 +107,7 @@ policies:
     HEAD only.'
 - id: block-no-verify
   path: base/block-no-verify
-  version: 0.5.5
+  version: 0.5.6
   artifact: rule
   enforcement: advise
   status: production
@@ -131,7 +131,7 @@ policies:
     $VARs.'
 - id: block-unapproved-egress
   path: base/block-unapproved-egress
-  version: 0.2.8
+  version: 0.2.9
   artifact: rule
   enforcement: advise
   status: production
@@ -778,7 +778,7 @@ policies:
     MCP gateway: never.'
 - id: protect-agent-config
   path: base/protect-agent-config
-  version: 0.8.1
+  version: 0.8.2
   artifact: rule
   enforcement: advise
   status: production
@@ -807,7 +807,7 @@ policies:
     link, 7z, cpio, huge archives.'
 - id: protect-ci-workflows
   path: base/protect-ci-workflows
-  version: 0.3.0
+  version: 0.3.1
   artifact: rule
   enforcement: advise
   status: production
@@ -830,7 +830,7 @@ policies:
     drivers, `gh` routes, empty writes, a patch not readable by path; plugin installs ship no gate.'
 - id: protect-commit-privacy
   path: base/protect-commit-privacy
-  version: 0.3.0
+  version: 0.3.1
   artifact: rule
   enforcement: advise
   status: production
@@ -874,7 +874,7 @@ policies:
     As skill text alone this is advice, and nothing stops one.'
 - id: rtk-dangerous-actions-blocker
   path: base/rtk-dangerous-actions-blocker
-  version: 0.4.0
+  version: 0.4.1
   artifact: rule
   enforcement: advise
   status: deprecated
@@ -971,7 +971,7 @@ policies:
     end.'
 - id: verify-mcp-allowlist
   path: base/verify-mcp-allowlist
-  version: 0.6.1
+  version: 0.6.2
   artifact: rule
   enforcement: advise
   status: production
@@ -1114,7 +1114,7 @@ policies:
     and one supply rule start as allow.'
 - id: block-unguarded-agent-spawn
   path: base/block-unguarded-agent-spawn
-  version: 0.2.4
+  version: 0.2.5
   artifact: rule
   enforcement: advise
   status: production
@@ -1400,7 +1400,7 @@ policies:
     and enableAllProjectMcpServers. Misses: other MCP configs, user-level settings, scripts, Read.'
 - id: block-persistence-shapes
   path: base/block-persistence-shapes
-  version: 0.0.7
+  version: 0.0.8
   artifact: rule
   enforcement: advise
   status: production
@@ -1423,7 +1423,7 @@ policies:
     add, git push to a URL. Misses: scripts, aliases, system units, shell rc files, ssh-run commands.'
 - id: block-secret-store-reads
   path: base/block-secret-store-reads
-  version: 0.0.9
+  version: 0.0.10
   artifact: rule
   enforcement: advise
   status: production
@@ -1516,7 +1516,7 @@ policies:
     with no new distributionSha256Sum. Misses text-encoded or prefixed payloads, other folders.'
 - id: refname-filename-metachar
   path: base/refname-filename-metachar
-  version: 0.1.5
+  version: 0.1.6
   artifact: hook
   enforcement: block
   status: draft
@@ -1681,7 +1681,7 @@ policies:
     only. Ship observe first. Friction, not a boundary.'
 - id: ask-credential-switching
   path: base/ask-credential-switching
-  version: 0.0.5
+  version: 0.0.6
   artifact: rule
   enforcement: advise
   status: production
@@ -1750,7 +1750,7 @@ policies:
     and a message that never passes through git commit is not read.'
 - id: task-scope
   path: base/task-scope
-  version: 0.1.1
+  version: 0.1.2
   artifact: rule
   enforcement: advise
   status: draft
@@ -1777,7 +1777,7 @@ policies:
     within one turn, a changed binary file at the turn''s end, CI (event scripts do not run there).'
 - id: block-pip-system-override
   path: base/block-pip-system-override
-  version: 0.1.0
+  version: 0.1.1
   artifact: rule
   enforcement: advise
   status: draft
@@ -1801,7 +1801,7 @@ policies:
     No waiver.'
 - id: ask-uncommitted-deletes
   path: base/ask-uncommitted-deletes
-  version: 0.1.0
+  version: 0.1.1
   artifact: rule
   enforcement: advise
   status: draft

@@ -1,8 +1,10 @@
 """The commands that run another command (sudo, env, nice, timeout, xargs ...) and the options they take (stdlib only; shared byte for byte by the guards)."""
 
-from .args import abbreviates
+from .args import abbreviates, taken
 from .quoting import split_words
 
+SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh", "ash", "mksh", "yash"})
+PS_SHELLS = frozenset({"pwsh", "powershell"})
 WIPED = "CHOCK_ENV_WIPED"  # in the env of a command that `env -i` ran: the agent markers are gone
 WRAPPERS = {
     name: (frozenset(flags.split()), skip)
@@ -22,6 +24,7 @@ WRAPPERS = {
 } | dict.fromkeys(
     (
         "command",
+        "coproc",
         "builtin",
         "nohup",
         "setsid",
@@ -39,6 +42,31 @@ WRAPPERS = {
     ),
     (frozenset(), 0),
 )
+
+
+def script_at(rest: list[str], *, options: bool = True, skip: int = 0) -> int:
+    """Where the script is among the words after `-c`: past the `-c` cluster's words, the options a shell still reads, and a `--`, `-` or `+` ending them."""
+    at = skip
+    while options and at < len(rest) and len(rest[at]) > 1 and rest[at][0] in "-+" and rest[at] != "--":
+        at += 1 + taken(rest[at])
+    ended = rest[at : at + 1] == ["--"] or (options and rest[at : at + 1] in (["-"], ["+"]) and at + 1 < len(rest))
+    return at + ended
+
+
+def inner(name: str, args: list[str]) -> str | None:
+    """The script a command runs (bash -c, pwsh -Command, cmd /c, eval, a trap's action), or None."""
+    if name == "eval":
+        return " ".join(args[script_at(args, options=False) :])
+    if name == "trap":
+        rest = args[script_at(args, options=False) :]  # one word alone, `-`, `''` or an option sets no action
+        return rest[0] if len(rest) > 1 and rest[0] and not rest[0].startswith("-") else None
+    for i, arg in enumerate(args):
+        low = arg.lower()
+        shell = name in SHELLS and arg[:1] == "-" and arg[1:2] != "-" and "c" in arg
+        if shell or (name in PS_SHELLS and low in ("-command", "-c")) or (name == "cmd" and low in ("/c", "/k")):
+            rest = args[i + 1 :]
+            return " ".join(rest[script_at(rest, options=shell, skip=taken(arg) if shell else 0) :])
+    return None
 
 
 def _env_option(word: str, words: list[str], i: int) -> tuple[str, int] | None:

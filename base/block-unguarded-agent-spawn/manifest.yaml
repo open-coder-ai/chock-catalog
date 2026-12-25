@@ -1,6 +1,6 @@
 id: block-unguarded-agent-spawn
 name: "Block Agents Started With Safety Off"
-version: "0.2.4"
+version: "0.2.5"
 description: >
   Best effort. Refuses agents with safety off: claude --dangerously-skip-permissions, bypassPermissions,
   wildcard --allowedTools; codex --full-auto, --yolo, -a never, danger-full-access; gemini --yolo; cursor-agent --force;
@@ -94,3 +94,7 @@ changelog:
   date: '2026-11-09'
   changes:
   - "Changelog order only (IR-F46): entries had been added at the top of a list that ran oldest-first, so it rose and fell by version; they now run oldest-first throughout. No entry's text or version, and no rule, guard or eval, changed. Patch bump because the manifest is part of the published pack hash."
+- version: 0.2.5
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
