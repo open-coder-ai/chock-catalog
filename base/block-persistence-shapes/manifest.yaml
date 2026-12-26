@@ -1,6 +1,6 @@
 id: block-persistence-shapes
 name: "Block Persistence and Publishing Commands"
-version: "0.0.7"
+version: "0.0.8"
 description: >
   Best-effort guard against shell commands that publish or keep access after the session: npm/pnpm/yarn/twine/
   poetry/uv/cargo/gem publish, docker/podman push and login, npm token and registry edits, repos made public;
@@ -44,6 +44,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.0.8
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
 - version: 0.0.7
   date: '2026-11-09'
   changes:

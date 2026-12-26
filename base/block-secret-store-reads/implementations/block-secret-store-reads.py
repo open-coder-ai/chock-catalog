@@ -23,7 +23,7 @@ try:
     import secret_paths as store
     import secret_printers as printers
     import secret_readers as readers
-    from chock_shellparse import Cmd, commands, flags_of, git_parts, operands
+    from chock_shellparse import Cmd, commands, flags_of, git_parts, judged, operands, reading
 except ImportError as exc:  # a missing shared module is a fault, never a verdict; run() reports it
     FAULT = exc
 
@@ -194,6 +194,10 @@ def strongest(found: list[Verdict]) -> Verdict:
 
 
 def check(raw: str) -> Verdict:
+    return judged(lambda: _judge_line(raw))
+
+
+def _judge_line(raw: str) -> Verdict:
     """The verdict for a command line, read as written, with backslash paths read as slashes (Windows) and with
     `$'..'` quoting decoded; each `$(...)` and backtick body is judged as a command line of its own."""
     table, endpoints = store.load(), metadata.load()
@@ -203,7 +207,8 @@ def check(raw: str) -> Verdict:
     found = []
     for text in texts:
         guard = Guard(table, endpoints)
-        found += [guard.judge_all(line) for line in dict.fromkeys((text, *printers.substitutions(text)))]
+        with reading(apart=text == raw):  # a rewritten line is not searched for what runs apart
+            found += [guard.judge_all(line) for line in dict.fromkeys((text, *printers.substitutions(text)))]
     return strongest([*found, confirm(printers.DUMP) if printers.dump(raw) else None])
 
 

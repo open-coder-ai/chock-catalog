@@ -1,6 +1,6 @@
 id: task-scope
 name: "Keep an Agent Inside Its Task"
-version: "0.1.1"
+version: "0.1.2"
 description: >
   Keeps an agent inside the task. A person commits .chock/task-scope, one glob per line, read from HEAD only. No
   file means no task and all is allowed. A shell guard (best effort) and an Edit/Write gate refuse a write,
@@ -55,3 +55,7 @@ changelog:
   date: '2026-12-23'
   changes:
   - "The shell guard no longer adds its start folder to a path on a line that may change folder (tests in test_guard_folders.py). A line with a cd, pushd, popd, -C, --chdir, or a shell or interpreter given a script has each relative path judged from the root, the start folder and every folder the line names, and one outside refuses it; over 16 named folders is refused. A line starting `cd <existing folder> &&` with no later change is read from that folder. Over-refused: work in scope from only one of those folders. Missed: a folder change the line does not name (a script file, an alias, CDPATH)."
+- version: 0.1.2
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."

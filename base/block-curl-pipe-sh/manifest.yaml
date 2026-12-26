@@ -1,6 +1,6 @@
 id: block-curl-pipe-sh
 name: "Block Curl Piped to Shell"
-version: "0.1.12"
+version: "0.1.13"
 description: >
   Best-effort guard: refuses a download (curl, wget, iwr; ssh host cmd, scp/rsync/aws s3 cp to
   stdout) wired into a shell or interpreter (sh..fish, python, perl, ruby, node, php, lua, pwsh,
@@ -40,6 +40,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.1.13
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
 - version: 0.1.12
   date: '2026-12-22'
   changes:

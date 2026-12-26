@@ -1,6 +1,6 @@
 id: protect-commit-privacy
 name: "Protect Commit Privacy"
-version: "0.3.0"
+version: "0.3.1"
 description: >
   Keeps the development conversation out of git history. Refuses commit, tag, PR, issue or release
   text that reports the request or the chat (session link, 'the user asked' opening a clause), in
@@ -38,6 +38,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.3.1
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
 - version: 0.3.0
   date: '2026-12-22'
   changes:

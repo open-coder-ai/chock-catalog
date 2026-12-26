@@ -90,12 +90,12 @@ LOOPS_REFUSED = [
 ONE_LINERS_OPEN = [
     "python3 -c \"print(open('.mcp.json').read())\"",
     "python3 -c 'print(open(\".claude/settings.json\").read())'",
+    "python3 -c \"import json; print(json.load(open('.mcp.json')))\"",
+    "cd /tmp && python3 -c \"print(open('.mcp.json').read())\"",
 ]
 ONE_LINERS_REFUSED = [
     "python3 -c \"open('.mcp.json', 'w').write('x')\"",
-    "python3 -c \"import json; print(json.load(open('.mcp.json')))\"",
     "python3 -c \"print('.mcp.json')\"",
-    "cd /tmp && python3 -c \"print(open('.mcp.json').read())\"",
 ]
 EVERYDAY = [
     "echo build/a.o | xargs rm",

@@ -232,7 +232,7 @@ def gh(cmd: Cmd) -> Verdict:
     head = ops[:2]
     body = any(a.startswith(("-F", "--body-file")) or COMMAND_SUBST.search(a) for a in cmd.args)
     sub = ops[1] if len(ops) > 1 else ""
-    writes = sub in GH_WRITES.get(ops[0], ()) and (sub not in GH_BODY_ONLY or body or ops[0] == "release")
+    writes = sub in GH_WRITES.get("".join(ops[:1]), ()) and (sub not in GH_BODY_ONLY or body or ops[0] == "release")
     publishes = head == ["gist", "create"] or writes or (ops[:1] == ["api"] and gh_api_writes(cmd.args, graphql=ops[1:2] == ["graphql"]))
     if publishes:
         return confirm(f"'gh {' '.join(head)}' changes or publishes content on GitHub, outside the egress allowlist. {ASK_PERSON}")

@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 from chock_shellparse import Cmd, commands, writes_files
+from chock_shellparse import judged as with_added
 from mcpcheck import allowlist, configs, entry, mcpadd, rules
 
 GUARD_SOURCE = re.compile(r"verify-mcp-allowlist(/implementations|\.(sh|py))")
@@ -138,6 +139,10 @@ def repo_root() -> Path:
 
 
 def check(raw: str) -> str | None:
+    return with_added(lambda: _judge_line(raw))
+
+
+def _judge_line(raw: str) -> str | None:
     """The reason a command changes MCP configuration outside the allowlist, or None."""
     cmds = shell_input(commands(raw))
     protected = (allowlist.PATH,)

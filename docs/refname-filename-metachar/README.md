@@ -48,7 +48,7 @@ chock add refname-filename-metachar
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmODhiZjIyOTBiM2UzNjljYTYxZTJjZWEyMmFlNTE4ZDEyNjgzZGYyIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicmVmbmFtZS1maWxlbmFtZS1tZXRhY2hhciIsInZlcnNpb24iOiIwLjEuNSIsInNoYTI1NiI6ImRiYWIzM2NmODU5YjA0NTdmYWZmNmYwYmEyZjUyMTJmYTgzMjc0YTU1MjMzYzExOTgxMGEzYWQ2ZGFhZTllZTgifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmMmUwMWEyZDAwMjJiNWJlNDlmZmM4ZWVkMjBkN2VkMTgxZWFiZjExIn0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoicmVmbmFtZS1maWxlbmFtZS1tZXRhY2hhciIsInZlcnNpb24iOiIwLjEuNiIsInNoYTI1NiI6ImUxOWI0YjY3NzU3M2NkODA5MGJmYWFiMjEzZjMzMTgyMWY4ZTk0ZDkyMmM0YWE5MGUwYjNiY2U1MmFjNDY3YzkifV19): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
