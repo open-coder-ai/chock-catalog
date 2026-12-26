@@ -286,7 +286,8 @@ def test_a_plan_names_each_files_longest_test_and_leaves_out_a_file_with_none_na
     found = {"a.py": Times(9.0, 7.0, "slow[x]"), "b.py": Times(1.0, 0.0, "")}
     chosen = plan_shards.plan(found)
     assert chosen["longest"] == {"a.py": [7.0, "slow[x]"]}
-    assert plan_shards.load_plan(write(tmp_path / "p.json", chosen)) == chosen
+    path = write(tmp_path / "p.json", chosen)
+    assert plan_shards.load_plan(path) == chosen
 
 
 def test_a_plan_says_how_long_each_shard_is_planned_to_take() -> None:
