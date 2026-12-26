@@ -7,6 +7,8 @@ collects on its own and must keep the same tests, and hash() differs per process
 With `--shard-plan FILE` (tools/plan_shards.py) a test file named in the plan goes whole to the slice the plan
 gives it, packed by the time it took last run so the slices finish together; every other test, including those of a
 file too long to pack, keeps the hash. The plan must be for the same number of slices as the spec, or it is an error.
+The slice starts with the file holding its longest recorded test, that test first: CI runs it with
+`--maxschedchunk=1`, so the other cores take one test at a time and only one short test queues behind it.
 """
 
 from __future__ import annotations
@@ -39,10 +41,10 @@ def file_of(item: pytest.Item) -> str:
     return item.nodeid.partition("::")[0]
 
 
-def slicer(config: pytest.Config, total: int):
-    """item -> slice number: its file's slice in the plan, else the hash of its node id."""
+def plan_for(config: pytest.Config, total: int) -> dict:
+    """The --shard-plan file for `total` slices; without one, the empty plan."""
     if not (path := config.getoption("--shard-plan")):
-        return lambda item: slice_of(item.nodeid, total)
+        return {"assignment": {}}
     try:
         plan = plan_shards.load_plan(path)
     except ValueError as exc:
@@ -50,7 +52,16 @@ def slicer(config: pytest.Config, total: int):
     if plan["shards"] != total:
         message = f"{path} is a plan for {plan['shards']} shards, not {total}"
         raise pytest.UsageError(message)
-    return lambda item: plan["assignment"].get(file_of(item)) or slice_of(item.nodeid, total)
+    return plan
+
+
+def longest_first(items: list[pytest.Item], longest: dict[str, list]) -> list[pytest.Item]:
+    """The file of the longest recorded test present moved to the front, that test first; the rest keep their order."""
+    present = [(*longest[f], f) for item in items if (f := file_of(item)) in longest and longest[f][1] == item.name]
+    if not present:
+        return items
+    _, test, lead = max(present)
+    return sorted(items, key=lambda item: (file_of(item) != lead, file_of(item) != lead or item.name != test))
 
 
 def apply(config: pytest.Config, items: list[pytest.Item]) -> None:
@@ -59,9 +70,11 @@ def apply(config: pytest.Config, items: list[pytest.Item]) -> None:
     if spec is None:
         return
     index, total = parse(spec)
-    which = slicer(config, total)
-    kept = [item for item in items if which(item) == index]
-    dropped = [item for item in items if which(item) != index]
+    plan = plan_for(config, total)
+    kept, dropped = [], []
+    for item in items:
+        which = plan["assignment"].get(file_of(item)) or slice_of(item.nodeid, total)
+        (kept if which == index else dropped).append(item)
     if dropped:
         config.hook.pytest_deselected(items=dropped)
-    items[:] = kept
+    items[:] = longest_first(kept, plan.get("longest", {}))

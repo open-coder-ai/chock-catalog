@@ -12,6 +12,7 @@ import check_readme
 import check_registry
 import gen_registry
 import pytest
+import yaml
 from trees import ROOT
 
 HEAD = "catalog: test\n# a comment the generator keeps\npolicies:\n"
@@ -156,6 +157,12 @@ def test_eval_counts_are_read_the_way_check_registry_reads_them() -> None:
     policy = ROOT / "base" / "pin-github-actions"
     row = gen_registry.facts(policy)
     assert (row["eval_executed"], row["eval_cases"]) == check_registry.suite_counts(policy)
+
+
+def test_the_yaml_loader_reads_plain_yaml_and_refuses_a_python_tag() -> None:
+    assert check_registry.load_yaml("a: [1, on, 2026-01-02]\n") == yaml.safe_load("a: [1, on, 2026-01-02]\n")
+    with pytest.raises(yaml.YAMLError):
+        check_registry.load_yaml("!!python/object/apply:os.getcwd []\n")
 
 
 def test_check_mode_writes_nothing_and_fails_on_drift(catalog: Path) -> None:
