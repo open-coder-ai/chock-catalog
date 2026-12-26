@@ -58,6 +58,12 @@ pip install "chock @ git+https://github.com/open-coder-ai/chock@992711af4cf8d4fd
 | In your coding agent, as a plugin | one person, no repo changes | the client's pre-tool hook: best-effort, fails open, does not run in CI | the [chock.sh builder](https://chock.sh/coding/builder/): one merged plugin per client from a selection, `chock install --selection <code> --apply` |
 | One Claude Code plugin from a selection | a chosen subset | `chock install --selection <code> --apply`, with the command written for you | the chock.sh builder (launching soon) |
 
+> **Is it a stranger's code?** Take care before you use this plugin on it. Code you don't know can hold text and files made to trick tools and AI agents, not only people. Chock reads commands and files and is built not to run them, but its checks stop many dangerous actions, not all of them. A policy from somebody else can bring its own scripts, which run with your rights: read it before you add it.
+>
+> - Know where the code comes from and what it is, before you start.
+> - Open it in a throwaway place, such as a container or a cloud session, not beside your own files and keys.
+> - Keep this plugin up to date.
+
 ## Quick start
 
 The repository route, end to end. Policies are pinned to a catalog commit and checked against a hash, so what you review is what installs:
