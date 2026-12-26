@@ -45,7 +45,8 @@ def test_the_guard_text_is_the_engines() -> None:
 def test_fail_open_basis_is_the_matrix_claims_own() -> None:
     assert fail_open_basis("claude_code") == matrix.BASIS_LIVE
     assert fail_open_basis("devin") == "vendor-docs"
-    assert fail_open_basis("codex_cli") == fail_open_basis("vscode_copilot") == matrix.BASIS_LIVE_PARTIAL
+    assert fail_open_basis("codex_cli") == matrix.BASIS_LIVE
+    assert fail_open_basis("vscode_copilot") == "vendor-source"
     assert matrix.capability("cursor", "pre_tool")["fail_mode"] == matrix.FAIL_CONFIGURABLE
     assert fail_open_basis("cursor") is None
 
@@ -53,8 +54,9 @@ def test_fail_open_basis_is_the_matrix_claims_own() -> None:
 def test_every_fail_open_client_is_qualified_and_the_basis_says_how() -> None:
     assert fail_open_qualifier("claude_code") == FAIL_OPEN_SAYS + " (measured)"
     assert fail_open_qualifier("devin") == FAIL_OPEN_SAYS + " (vendor docs only, not witnessed)"
-    assert fail_open_qualifier("codex_cli") == FAIL_OPEN_SAYS + FAIL_OPEN_BASIS[matrix.BASIS_LIVE_PARTIAL]
-    assert "not witnessed" in fail_open_qualifier("codex_cli")
+    assert fail_open_qualifier("codex_cli") == FAIL_OPEN_SAYS + " (measured)"
+    assert fail_open_qualifier("vscode_copilot") == FAIL_OPEN_SAYS + " (vendor source only, not witnessed)"
+    assert "not witnessed" in FAIL_OPEN_BASIS[matrix.BASIS_LIVE_PARTIAL]
     assert fail_open_qualifier("cursor") == ""
     assert all(" (measured)" not in says for basis, says in FAIL_OPEN_BASIS.items() if basis != matrix.BASIS_LIVE)
 
