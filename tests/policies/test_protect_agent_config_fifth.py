@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import os
-import subprocess
-import sys
-import time
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import untraced
 from policies import guard_cases_fifth as fifth
-from policies import guardkit
+from policies import guardkit, linearkit
 
 POLICY = "protect-agent-config"
 guard = guardkit.load_guard(POLICY)
@@ -118,24 +116,51 @@ def test_a_windows_root_is_read_as_windows_reads_it(monkeypatch: pytest.MonkeyPa
     assert guard.check("rd /s /q C:/Users/me/repo") == guard.REASON
 
 
-def test_a_mktemp_variable_line_of_thousands_is_read_in_linear_time(_repo_root: Path) -> None:
+@pytest.mark.parametrize(
+    ("make_raw", "size"),
+    [
+        (lambda n: "x=$(mktemp); " + "; ".join(f"echo y{i} > $x" for i in range(n)), 4000),
+        (lambda n: "; ".join(f"x{i}=$(mktemp); echo y > $x{i}" for i in range(n)), 400),
+    ],
+    ids=["one-variable", "a-variable-each"],
+)
+def test_a_mktemp_variable_line_of_thousands_is_read_in_linear_time(
+    _repo_root: Path, make_raw: Callable[[int], str], size: int
+) -> None:
     """Run as a hook runs it, outside the coverage tracer, which slows a python loop several times over."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("COV", "COVERAGE"))}
-    for raw in (
-        "x=$(mktemp); " + "; ".join(f"echo y{i} > $x" for i in range(4000)),
-        "; ".join(f"x{i}=$(mktemp); echo y > $x{i}" for i in range(400)),
-    ):
-        start = time.monotonic()
-        done = subprocess.run(
-            [sys.executable, str(SCRIPT)],
-            env={**env, "CHOCK_RAW_COMMAND": raw, "CHOCK_HOOK_CWD": str(_repo_root)},
-            capture_output=True,
-            check=False,
-            cwd=_repo_root,
-            timeout=60,
-        )
-        assert done.returncode == 0
-        assert time.monotonic() - start < 4
+    env = {**untraced.clean_env(), "CHOCK_HOOK_CWD": str(_repo_root)}
+    linearkit.assert_linear_child(SCRIPT, make_raw, size, env, _repo_root)
+
+
+# Children that cost what their command's length says: its square, the length, and three times the length.
+PLANTED = "import os\nfor _ in range({cost}):\n    pass\n"
+LENGTH = "len(os.environ['CHOCK_RAW_COMMAND'])"
+
+
+def planted(tmp_path: Path, cost: str) -> Path:
+    path = tmp_path / "child.py"
+    path.write_text(PLANTED.format(cost=cost), encoding="utf-8")
+    return path
+
+
+def test_the_child_growth_check_refuses_a_quadratic_child(tmp_path: Path) -> None:
+    script = planted(tmp_path, f"{LENGTH} ** 2")
+    with pytest.raises(AssertionError, match="times as long"):
+        linearkit.assert_linear_child(script, lambda n: "x" * n, 4000, untraced.clean_env(), tmp_path)
+
+
+@pytest.mark.parametrize("factor", [1, 3], ids=["as-it-is", "three-times-as-slow"])
+def test_the_child_growth_check_passes_a_linear_child(tmp_path: Path, factor: int) -> None:
+    script = planted(tmp_path, f"{LENGTH} * {1000 * factor}")
+    linearkit.assert_linear_child(script, lambda n: "x" * n, 4000, untraced.clean_env(), tmp_path)
+
+
+def test_the_child_ceiling_refuses_a_linear_child_that_is_too_slow(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(linearkit, "CHILD_CEILING_S", 0.0)
+    with pytest.raises(AssertionError, match="ceiling"):
+        linearkit.assert_linear_child(planted(tmp_path, "1"), lambda n: "x" * n, 4, untraced.clean_env(), tmp_path)
 
 
 @pytest.mark.parametrize(
