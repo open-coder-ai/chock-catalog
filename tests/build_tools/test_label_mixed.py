@@ -53,10 +53,10 @@ def test_fail_open_basis_is_the_matrix_claims_own() -> None:
 
 def test_every_fail_open_client_is_qualified_and_the_basis_says_how() -> None:
     assert fail_open_qualifier("claude_code") == FAIL_OPEN_SAYS + " (measured)"
-    assert fail_open_qualifier("devin") == FAIL_OPEN_SAYS + " (vendor docs only, not witnessed)"
+    assert fail_open_qualifier("devin") == FAIL_OPEN_SAYS + " (vendor docs only, not seen in a live run)"
     assert fail_open_qualifier("codex_cli") == FAIL_OPEN_SAYS + " (measured)"
-    assert fail_open_qualifier("vscode_copilot") == FAIL_OPEN_SAYS + " (vendor source only, not witnessed)"
-    assert "not witnessed" in FAIL_OPEN_BASIS[matrix.BASIS_LIVE_PARTIAL]
+    assert fail_open_qualifier("vscode_copilot") == FAIL_OPEN_SAYS + " (vendor source only, not seen in a live run)"
+    assert "not seen in a live run" in FAIL_OPEN_BASIS[matrix.BASIS_LIVE_PARTIAL]
     assert fail_open_qualifier("cursor") == ""
     assert all(" (measured)" not in says for basis, says in FAIL_OPEN_BASIS.items() if basis != matrix.BASIS_LIVE)
 

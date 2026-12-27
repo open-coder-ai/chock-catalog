@@ -38,9 +38,9 @@ GUARD_NOT_ENFORCED = "not enforced (this client cannot prompt before a shell com
 FAIL_OPEN_SAYS = ". If the hook errors, the action goes through"
 FAIL_OPEN_BASIS = {
     matrix.BASIS_LIVE: " (measured)",
-    matrix.BASIS_LIVE_PARTIAL: " (not witnessed; the vendor's row is only partly live-run)",
-    "vendor-source": " (vendor source only, not witnessed)",
-    "vendor-docs": " (vendor docs only, not witnessed)",
+    matrix.BASIS_LIVE_PARTIAL: " (not seen in a live run; the vendor's row is only partly live-run)",
+    "vendor-source": " (vendor source only, not seen in a live run)",
+    "vendor-docs": " (vendor docs only, not seen in a live run)",
 }
 CANNOT = "because this client cannot prompt there"
 CANNOT_SHELL = "because this client cannot prompt before a shell command"
@@ -55,7 +55,7 @@ TURN_END = {True: "warns at turn end", False: "shows nothing at turn end"}
 TURN_END_SHOWN = {
     "claude_code": TURN_END[True],
     "codex_cli": TURN_END[True],
-    "vscode_copilot": f"{TURN_END[True]} in VS Code (Copilot CLI: not witnessed)",
+    "vscode_copilot": f"{TURN_END[True]} in VS Code (Copilot CLI: not seen in a live run)",
 }
 #: An asking gate wired at the write and at turn end, keyed by whether the client honours an ask at the write.
 ASK_TAILS = {
