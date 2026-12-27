@@ -51,17 +51,17 @@ Registered 1 pre-push policy implementation(s)
 Installed commit-msg dispatcher to …/.git/hooks/commit-msg
 No git-commit-msg.sh policies found; commit-msg dispatcher unchanged
 Registered 2 PreToolUse/Stop hook(s) in .claude/settings.json
-  claude_code: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run, recorded 2026-09-07)
+  claude_code: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run, recorded 2026-12-21)
 Registered 1 hook entr(y/ies) in .gemini/settings.json
   gemini_cli: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis vendor-source, recorded 2026-08-28)
   gemini_cli: Untested: chock has not witnessed its hooks run in this client; the wiring follows agentseam's record. What you see there is wanted as evidence: open-coder-ai/agentseam issues labelled 'evidence wanted'.
 Registered 1 agent hook(s) in .github/hooks/chock.json
-  vscode_copilot: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run-partial, recorded 2026-09-28)
-INDEX.md: ~397 tokens (chars/4, max 2000)
+  vscode_copilot: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run, recorded 2026-12-23)
+INDEX.md: ~388 tokens (chars/4, max 2000)
 Recompiled 1 policies
 block-destructive-commands:
   claude: best-effort (live-run)
-  copilot: best-effort (live-run-partial)
+  copilot: best-effort (live-run)
   gemini: best-effort (vendor-source)
 ```
 
@@ -91,7 +91,7 @@ Registered 1 hook entr(y/ies) in .openhands/hooks.json
 Registered 1 hook entr(y/ies) in .tabnine/agent/settings.json
 Registered 1 hook entr(y/ies) in .devin/hooks.json
 Registered 1 agent hook(s) in .github/hooks/chock.json
-INDEX.md: ~397 tokens (chars/4, max 2000)
+INDEX.md: ~388 tokens (chars/4, max 2000)
 ```
 
 ## `$ chock validate .`
@@ -295,9 +295,19 @@ block-destructive-commands  [deterministic]
   PASS  tc-189                             authored  guard exit 0
   PASS  tc-190                             authored  BLOCKED: rm -rf targeting '~' (absolute path, home, '.', '..' or th…
   PASS  tc-191                             authored  guard exit 0
+  PASS  tc-192                             authored  BLOCKED: git checkout -f throws away every local change. Ask the pe…
+  PASS  tc-193                             authored  BLOCKED: format C: (it formats a device) is refused. Ask the person…
+  PASS  tc-194                             authored  CONFIRM: prisma migrate reset destroys data or deployed resources a…
+  PASS  tc-195                             authored  CONFIRM: artisan migrate:fresh destroys data or deployed resources …
+  PASS  tc-196                             authored  CONFIRM: cdk destroy destroys data or deployed resources and cannot…
+  PASS  tc-197                             authored  guard exit 0
+  PASS  tc-198                             authored  guard exit 0
+  PASS  tc-199                             authored  BLOCKED: find with -delete/-exec rm rooted at '.' is refused. Ask t…
+  PASS  tc-200                             authored  guard exit 0
+  PASS  tc-201                             authored  BLOCKED: rm -rf targeting '/tmp/../etc' (absolute path, home, '.', …
   score 1.00
 
-5 policies: 191 pass, 44 skipped
+5 policies: 201 pass, 44 skipped
 44 case(s) have no executable form; they are agent-mode material (tier 3).
 ```
 
@@ -327,6 +337,6 @@ block-destructive-commands  [deterministic]
 
 ```text
 - **block-destructive-commands**:
-  block: rm|mv|chmod|chown_-R(root|home|sys),rm_-rf(abs|.|$PWD|.git),dd_of=/dev|mkfs|wipefs|shred,lockout(authkeys|usermod|passwd|chattr_+i|kill_-1|crontab),git(push_-f|+ref|-d|:ref|--mirror,reset_--hard,clean_-f,checkout|restore_.|switch_--discard,reflog|gc|filter),iac_destroy,cloud|k8s|helm_delete,sql_drop
-  ask: rm_-rf(off safe_list),kubectl_delete(1_named),lease_bare,stash_drop,branch_-D,-auto-approve,drain,prune,pkill_-f,systemctl_disable,api_DELETE;allow: tool_dry_run;push: refuse_non_ff
+  block: rm|mv|chmod|chown_-R(root|home|sys),rm_-rf(abs|.|.git),dd|mkfs|format|wipefs|shred,lockout,git(push_-f|+ref|-d|--mirror,reset_--hard,clean_-f,checkout_-f|.,restore_.,switch_--discard,history),iac_destroy,cloud|k8s|helm_delete,sql_drop
+  ask: rm_-rf(unlisted),db|stack_wipe,truncate|shred|rsync|Remove-Item(uncommitted),kubectl_delete(1),lease_bare,stash_drop,branch_-D,auto-approve,drain,prune,api_DELETE;pass: dry_run,/tmp/name,cache_find;push: ff_only
 ```

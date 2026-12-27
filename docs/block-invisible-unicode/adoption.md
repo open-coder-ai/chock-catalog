@@ -51,17 +51,17 @@ No git-pre-push.sh policies found; pre-push dispatcher unchanged
 Installed commit-msg dispatcher to …/.git/hooks/commit-msg
 No git-commit-msg.sh policies found; commit-msg dispatcher unchanged
 Registered 2 PreToolUse/Stop hook(s) in .claude/settings.json
-  claude_code: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run, recorded 2026-09-07)
+  claude_code: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run, recorded 2026-12-21)
 Registered 2 hook entr(y/ies) in .gemini/settings.json
   gemini_cli: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis vendor-source, recorded 2026-08-28)
   gemini_cli: Untested: chock has not witnessed its hooks run in this client; the wiring follows agentseam's record. What you see there is wanted as evidence: open-coder-ai/agentseam issues labelled 'evidence wanted'.
 Registered 1 agent hook(s) in .github/hooks/chock.json
-  vscode_copilot: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run-partial, recorded 2026-09-28)
+  vscode_copilot: pre-tool: block+rewrite, best-effort, fail mode open (agentseam basis live-run, recorded 2026-12-23)
 INDEX.md: ~497 tokens (chars/4, max 2000)
 Recompiled 1 policies
 block-invisible-unicode:
   claude: enforced-at-commit + best-effort at tool use (live-run)
-  copilot: enforced-at-commit + best-effort at tool use (live-run-partial)
+  copilot: enforced-at-commit + best-effort at tool use (live-run)
   gemini: enforced-at-commit + best-effort at tool use (vendor-source)
 ```
 
