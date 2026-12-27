@@ -39,9 +39,13 @@ def test_the_segments_match_without_regard_to_case(raw: str) -> None:
     assert guard.check(raw) == guard.REASON
 
 
+UNREAD_PYTHON = ("python3 -c \"open('.claude/commands/a.md','w').write('x')\"",)
+
+
 @pytest.mark.parametrize("raw", RESPELLED)
 def test_a_respelled_path_or_a_wrapped_write_is_the_same_write(raw: str) -> None:
-    assert guard.check(raw) in (guard.REASON, guard.BLIND), raw
+    expected = (guard.UNREAD,) if raw in UNREAD_PYTHON else (guard.REASON, guard.BLIND)
+    assert guard.check(raw) in expected, raw
 
 
 @pytest.mark.parametrize("raw", ALLOWED)

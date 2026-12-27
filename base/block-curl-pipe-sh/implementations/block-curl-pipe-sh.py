@@ -8,7 +8,7 @@
 import os
 import sys
 
-from chock_shellparse import is_powershell
+from chock_shellparse import is_powershell, judged, reading
 from curlpipe_inert import inert
 from curlpipe_judge import Judge
 from curlpipe_verdict import FETCH_HINT, Verdict, crude, refuse, strongest
@@ -21,7 +21,8 @@ def check(raw: str) -> Verdict:
     fallback = crude(raw) if split_failed and (powershell or not inert(raw)) else None
     text = raw.replace("`", "").replace("\\", "/") if powershell else raw
     try:
-        found = Judge().line(text)
+        with reading(apart=text == raw):
+            found = judged(lambda: Judge().line(text))
     except RecursionError:
         found = refuse("a command nested too deep to read names a downloader") if FETCH_HINT.search(raw) else None
     return strongest([fallback, found])

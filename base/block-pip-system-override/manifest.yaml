@@ -1,6 +1,6 @@
 id: block-pip-system-override
 name: "Block Pip System Override"
-version: "0.1.0"
+version: "0.1.1"
 description: >
   Best-effort guard: refuses pip's system-packages override and pip run as root. It refuses
   --break-system-packages on pip, pip3, python -m pip, py -m pip and uv pip, PIP_/UV_BREAK_SYSTEM_PACKAGES set
@@ -41,6 +41,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.1.1
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
 - version: 0.1.0
   date: '2026-12-02'
   changes:

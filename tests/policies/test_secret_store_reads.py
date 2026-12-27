@@ -211,7 +211,7 @@ MISSES = {
     ),
     "kubectl printing a secret": ("kubectl get secret db -o yaml", "other token printers"),
     "a case statement inside a substitution": (
-        'echo "$(case x in x) cat ~/.aws/credentials;; esac)"',
+        'echo "$(case x in x) printenv;; esac)"',
         "case statement",
     ),
     "a here-string fed to a shell": ("bash <<< 'cat ~/.npmrc'", "here-string"),

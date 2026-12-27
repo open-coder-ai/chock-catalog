@@ -26,20 +26,21 @@ OPEN = [
     doc("print(open('.claude/settings.json', mode='rt').read()[:100])"),
     doc(f"import json; print(json.dumps(json.load(open('{RESULT}')), indent=2))", "python3 -IP -"),
     doc(f"import json; print(json.load(open('{RESULT}')))", "python3 -IB"),
+    # 0.8.1: without -I, after cd, and into a command that only reads.
+    doc(f"print(open('{RESULT}').read())", "python3 -"),
+    doc(f"import json; print(json.load(open('{RESULT}')))", "python3 -P -"),
+    "cd /work && " + doc(f"print(open('{SETTINGS}').read())"),
+    f"python3 -I - <<'EOF' | head\nprint(open('{SETTINGS}').read())\nEOF",
 ]
 READ = f"print(open('{SETTINGS}').read())"
-# Not read-only without -I, or when the environment or the line around it can change what Python runs.
+# Refused when the environment the line sets can change what Python runs.
 ENVIRONED = [
-    doc(f"print(open('{RESULT}').read())", "python3 -"),  # PYTHON* variables, a sitecustomize on sys.path
-    doc(f"import json; print(json.load(open('{RESULT}')))", "python3 -P -"),  # -P still reads PYTHON* variables
     doc(READ, "PYTHONPATH=/work/x python3 -"),
     doc(READ, "PYTHONPATH=/work/x python3 -I -"),
     doc(READ, "LD_PRELOAD=/work/x.so python3 -I -"),
     doc(READ, "env PYTHONPATH=/work/x python3 -I -"),
     doc(READ, "env LD_PRELOAD=/work/x.so python3 -I -"),
     "export LD_PRELOAD=/work/x.so; " + doc(READ),
-    "cd /work && " + doc(READ),
-    f"python3 -I - <<'EOF' | head\n{READ}\nEOF",  # not the whole line
 ]
 # A read-only script never launders a shell-level write.
 LAUNDERED = [
@@ -151,6 +152,11 @@ ONE_LINERS = [
     f'python3 -Ic "{CODE}"',
     f'python3 -IB -c "{CODE}"',
     f"python3 -I -c 'print(open(\"{SETTINGS}\").read())'",
+    # 0.8.1: without -I, after cd, and into a command that only reads.
+    f'python3 -c "{CODE}"',
+    f'python3 -P -c "{CODE}"',
+    f'cd /work && python3 -I -c "{CODE}"',
+    f'python3 -I -c "{CODE}" | head',
 ]
 ONE_LINERS_REFUSED = [
     f"python3 -I -c \"open('{SETTINGS}','w').write('x')\"",
@@ -158,8 +164,6 @@ ONE_LINERS_REFUSED = [
     f"python3 -I -c \"m = 'w'; open('{SETTINGS}', m)\"",
     f"python3 -I -c \"import os; os.remove('{SETTINGS}')\"",
     f"python3 -I -c \"print('{SETTINGS}')\"",  # names a path it does not open
-    f'python3 -c "{CODE}"',
-    f'python3 -P -c "{CODE}"',
     f'python3 -I -X dev -c "{CODE}"',
     f'PYTHONPATH=x python3 -I -c "{CODE}"',
     f'LD_PRELOAD=x.so python3 -I -c "{CODE}"',
@@ -167,8 +171,6 @@ ONE_LINERS_REFUSED = [
     f'env PYTHONPATH=x python3 -I -c "{CODE}"',
     f'sudo python3 -I -c "{CODE}"',
     f'export X=1; python3 -I -c "{CODE}"',
-    f'cd /work && python3 -I -c "{CODE}"',
-    f'python3 -I -c "{CODE}" | head',
     f'python3 -I -c "{CODE}" x',  # CODE is not the last argument
     f"python3 -I -c \"print(open('{SETTINGS}').read(), '$(rm AGENTS.md)')\"",
 ]

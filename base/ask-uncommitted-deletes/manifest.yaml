@@ -1,6 +1,6 @@
 id: ask-uncommitted-deletes
 name: "Ask Before Deleting Uncommitted Files"
-version: "0.1.0"
+version: "0.1.1"
 description: >
   Best effort, ask only. Asks a person before a shell command deletes or overwrites a file git holds no copy of:
   an untracked file, or a tracked file with uncommitted changes. It reads rm, git checkout and git restore of a
@@ -40,6 +40,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.1.1
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
 - version: 0.1.0
   date: '2026-12-02'
   changes:

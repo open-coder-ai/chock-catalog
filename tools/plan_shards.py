@@ -113,7 +113,7 @@ def wall(times: Times, workers: int = WORKERS) -> float:
 
 
 def plan(times: dict[str, Times], target: float = TARGET, workers: int = WORKERS) -> dict:
-    """{"shards", "assignment": file -> shard, "split": [files], "source", "planned": seconds per shard}; no times: hash split."""
+    """{"shards", "assignment", "split", "source", "planned", "longest": file -> [seconds, test]}; no times: hash split."""
     if not times:
         return {"shards": MIN_SHARDS, "assignment": {}, "split": [], "source": "none", "planned": []}
     cost = {name: wall(found, workers) for name, found in times.items()}
@@ -126,7 +126,9 @@ def plan(times: dict[str, Times], target: float = TARGET, workers: int = WORKERS
         loads[lightest] += cost[name]
         assignment[name] = lightest + 1
     planned = [round(load, 1) for load in loads]
-    return {"shards": shards, "assignment": assignment, "split": split, "source": "durations", "planned": planned}
+    longest = {name: [found.longest, found.test] for name, found in times.items() if found.test}
+    chosen = {"shards": shards, "assignment": assignment, "split": split, "source": "durations", "planned": planned}
+    return {**chosen, "longest": longest}
 
 
 def load_plan(path: str | Path) -> dict:
@@ -136,7 +138,9 @@ def load_plan(path: str | Path) -> dict:
         shards, assignment = found["shards"], found["assignment"]
         ok = isinstance(shards, int) and shards >= 1 and isinstance(assignment, dict)
         ok = ok and all(isinstance(k, str) and isinstance(v, int) and 1 <= v <= shards for k, v in assignment.items())
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+        for seconds, test in found.get("longest", {}).values():
+            ok = ok and number(seconds) and isinstance(test, str)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         message = f"{path} is not a shard plan: {exc}"
         raise ValueError(message) from exc
     if not ok:

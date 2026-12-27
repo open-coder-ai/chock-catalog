@@ -1,6 +1,6 @@
 id: block-destructive-commands
 name: "Block Destructive Commands"
-version: "0.4.0"
+version: "0.4.1"
 description: >
   Best-effort, on parsed commands; table shared with rtk-dangerous-actions-blocker. Blocks rm -r
   of root, home, abs paths, .git (not /tmp/name or cache finds); chmod -R of system dirs; dd, mkfs,
@@ -46,6 +46,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.4.1
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
 - version: 0.4.0
   date: '2026-12-23'
   changes:

@@ -133,6 +133,28 @@ def test_a_file_the_plan_splits_or_does_not_know_keeps_the_hash_of_its_tests(tmp
         assert {n for n in nodes if not n.startswith(names[0])} == {n for n, s in hashed.items() if s == index}
 
 
+NAMED = [SimpleNamespace(nodeid=f"{f}::t{n}", name=f"t{n}") for f in FILES for n in range(5)]
+
+
+def ordered(tmp_path: Path, longest: dict) -> list[str]:
+    plan = {"shards": 1, "assignment": {}, "longest": longest}
+    items = list(NAMED)
+    shard_tests.apply(config("1/1", [], planned(tmp_path, plan)), items)
+    return [i.nodeid for i in items]
+
+
+def test_the_longest_recorded_test_runs_first_then_its_file_then_the_rest_in_order(tmp_path: Path) -> None:
+    first, second, third = sorted(FILES)[:3]
+    got = ordered(tmp_path, {second: [45.0, "t1"], third: [200.0, "t4"], first: [3.0, "t0"]})
+    lead = [f"{third}::t{n}" for n in (4, 0, 1, 2, 3)]
+    assert got == lead + [i.nodeid for i in NAMED if not i.nodeid.startswith(third)]
+
+
+@pytest.mark.parametrize("longest", [{}, {"tests/policies/test_0.py": [200.0, "gone"]}, {"other.py": [9.0, "t0"]}])
+def test_the_order_is_untouched_when_no_recorded_longest_test_is_in_the_slice(tmp_path: Path, longest: dict) -> None:
+    assert ordered(tmp_path, longest) == [i.nodeid for i in NAMED]
+
+
 def test_an_empty_plan_is_the_hash_split(tmp_path: Path) -> None:
     empty = {"shards": 3, "assignment": {}, "split": []}
     assert slices(planned(tmp_path, empty)) == slices(None)

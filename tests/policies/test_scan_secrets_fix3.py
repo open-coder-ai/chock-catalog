@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import re
-import time
 
 import pytest
-from policies import scriptkit
+from policies import linearkit, scriptkit
+from policies.linearkit import assert_linear
 
 PARAMS = scriptkit.manifest("scan-secrets")["hook"]["gate"]["params"]
 PATTERN = re.compile(PARAMS["content_pattern"])
 PATH = re.compile(PARAMS["forbidden_path_regex"])
-BUDGET_S = 1.0
 
 
 def body(n: int, unit: str = "Qz7w") -> str:
@@ -159,23 +158,43 @@ HOSTILE = [
 ]
 
 
-def cpu_seconds(pattern: re.Pattern[str], text: str) -> float:
-    """The CPU time of one search, the best of up to three: other test workers on the machine do not count."""
-    best = float("inf")
-    for _ in range(3):
-        start = time.process_time()
-        pattern.search(text)
-        best = min(best, time.process_time() - start)
-        if best < BUDGET_S:
-            break
-    return best
-
-
 @pytest.mark.parametrize("unit", [*HOSTILE, " ", "a", "1", "_", "-", "a1", "<", "="])
 def test_a_hostile_line_is_judged_in_linear_time(unit: str) -> None:
-    assert cpu_seconds(PATTERN, body(200_000, unit)) < BUDGET_S
+    assert_linear(PATTERN, lambda n: body(n, unit))
 
 
 @pytest.mark.parametrize("unit", ["a/", "tests/", ".tfstate", "/.env", "sort.key", "a"])
 def test_a_hostile_path_is_judged_in_linear_time(unit: str) -> None:
-    assert cpu_seconds(PATH, body(200_000, unit)) < BUDGET_S
+    assert_linear(PATH, lambda n: body(n, unit))
+
+
+QUADRATIC = re.compile(r"x[^y]*y")  # every `x` reads to the end of the text
+LINEAR = re.compile(r"a[^y]{0,600}y")  # every `a` reads 600 characters at most
+
+
+def planted(n: int) -> str:
+    return body(n, "x" + "a" * 49)
+
+
+class Thrice:
+    """`LINEAR`, made slower by a constant factor of three."""
+
+    def search(self, text: str) -> None:
+        for _ in range(3):
+            LINEAR.search(text)
+
+
+def test_the_growth_check_refuses_a_quadratic_pattern() -> None:
+    with pytest.raises(AssertionError, match="times as long"):
+        assert_linear(QUADRATIC, planted)
+
+
+@pytest.mark.parametrize("pattern", [LINEAR, Thrice()], ids=["as-it-is", "three-times-as-slow"])
+def test_the_growth_check_passes_a_linear_pattern(pattern: re.Pattern[str] | Thrice) -> None:
+    assert_linear(pattern, planted)
+
+
+def test_the_ceiling_refuses_a_linear_pattern_that_is_too_slow(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(linearkit, "CEILING_S", 0.0)
+    with pytest.raises(AssertionError, match="ceiling"):
+        assert_linear(LINEAR, planted)

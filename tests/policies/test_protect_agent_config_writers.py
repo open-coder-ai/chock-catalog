@@ -120,7 +120,8 @@ def test_git_paths_resolve_but_a_branch_name_in_a_variable_is_not_a_path(raw: st
     ],
 )
 def test_each_writer_resolves_its_paths(raw: str, refused: bool) -> None:
-    assert (guard.check(raw) == guard.REASON) == refused, raw
+    unread = raw == "python -c \"open('.cursor/./x/../mcp.json','w')\""
+    assert (guard.check(raw) == (guard.UNREAD if unread else guard.REASON)) == refused, raw
 
 
 @pytest.mark.parametrize(

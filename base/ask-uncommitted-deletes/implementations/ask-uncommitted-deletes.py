@@ -18,7 +18,7 @@ FAULT: ImportError | None = None
 try:
     import delete_shapes as shapes
     import uncommitted_state as state
-    from chock_shellparse import commands
+    from chock_shellparse import commands, judged
 except ImportError as exc:  # a missing shared module is a fault, never a verdict; run() reports it
     FAULT = exc
 
@@ -45,6 +45,10 @@ def lost(raw: str, cwd: Path) -> tuple[dict[str, str], int]:
 
 
 def check(raw: str, cwd: Path) -> str | None:
+    return judged(lambda: _judge_line(raw, cwd))
+
+
+def _judge_line(raw: str, cwd: Path) -> str | None:
     """The ask prompt for a command line, or None when it destroys nothing git cannot give back."""
     found, unread = lost(raw, cwd)
     names = [

@@ -25,6 +25,14 @@ KEYWORD_CHANGES: dict[tuple[str, str], str] = {
     ("agent-devenv-autoexec", client): "0.0.4 moves the gate's action from warn to block"
     for client in ("claude-code", "codex", "copilot", "cursor", "devin")
 } | {("scan-secrets", "claude-code"): "0.1.8 moves the gate's action from block to ask (owner decision, 2026-12-22)"}
+KEYWORD_CHANGES |= {
+    (pid, client): reason
+    for pid in ("scan-secrets", "scan-secrets-entropy", "scan-suppression-markers")
+    for client, reason in (
+        ("copilot", "no write gate, and the engine only warns on a turn-end ask (test_label_turn_end.py)"),
+        ("devin", "no write gate, and a turn-end ask shows nothing there (test_label_turn_end.py)"),
+    )
+}
 
 
 def _commands(node: object) -> list[str]:
