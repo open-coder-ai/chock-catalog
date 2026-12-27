@@ -8,11 +8,11 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-import yaml
 from agentseam import matrix
 from agentseam.matrix_evidence import claim_basis
 from agentseam.matrix_terms import CLAIM_FAIL_MODE
 from agentseam.vendor_config import VENDOR_CONFIG
+from check_registry import load_yaml
 from chock import vendors
 from chock.gate.runtime_bundle import pre_tool_can_ask
 from chock.plugin import bundle_grade
@@ -104,7 +104,7 @@ def status_label(manifest: dict) -> dict | None:
 
 def data_label(policy_dir: Path) -> dict | None:
     """The oldest `as_of` among a dated-data policy's tables, with what re-running the install does."""
-    manifest = yaml.safe_load((policy_dir / "manifest.yaml").read_text(encoding="utf-8"))
+    manifest = load_yaml((policy_dir / "manifest.yaml").read_text(encoding="utf-8"))
     if manifest["id"] not in DATED_DATA:
         return None
     dates = []
@@ -146,7 +146,7 @@ def asks_in_evals(policy_dir: Path, gate_text: str | None) -> Asks:
     suite = policy_dir / "evals" / "suite.yaml"
     if not suite.is_file():
         return Asks(gate=False, guard=False)
-    loaded = yaml.safe_load(suite.read_text(encoding="utf-8")) or {}
+    loaded = load_yaml(suite.read_text(encoding="utf-8")) or {}
     block = loaded.get("suite") or loaded.get("eval_suite") or {}
     runs = [c["execute"] for c in block.get("cases") or block.get("test_cases") or [] if c.get("execute")]
     asked = [run for run in runs if run.get("expect") == "ask"]
