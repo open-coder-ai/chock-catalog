@@ -87,7 +87,7 @@ def test_cursor_and_codex_refuse_what_claude_asks() -> None:
 
 
 @pytest.mark.parametrize(
-    ("key", "basis"), [("claude-code", "(measured)"), ("devin", "(vendor docs only, not witnessed)")]
+    ("key", "basis"), [("claude-code", "(measured)"), ("devin", "(vendor docs only, not seen in a live run)")]
 )
 def test_a_fail_open_client_says_a_hook_error_lets_the_action_through_and_how_that_was_established(
     key: str, basis: str
