@@ -13,6 +13,13 @@ from mechanism import CEILING, classify
 ROOT = Path(__file__).resolve().parents[1]
 #: Reserved for a user's own policies (builder v2, decision D5): no catalog policy id may start with it.
 RESERVED_PREFIX = "my-"
+#: libyaml's safe loader where PyYAML was built with it, several times faster than the Python one.
+LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def load_yaml(text: str) -> object:
+    """yaml.safe_load, through the faster loader."""
+    return yaml.load(text, Loader=LOADER)  # noqa: S506 -- a safe loader either way
 
 
 def reserved_ids(ids: list[str]) -> list[str]:
@@ -30,7 +37,7 @@ def suite_counts(policy_dir: Path) -> tuple[int, int]:
     suite = policy_dir / "evals" / "suite.yaml"
     if not suite.is_file():
         return 0, 0
-    loaded = yaml.safe_load(suite.read_text(encoding="utf-8")) or {}
+    loaded = load_yaml(suite.read_text(encoding="utf-8")) or {}
     block = loaded.get("suite") or loaded.get("eval_suite") or {}
     cases = block.get("cases") or block.get("test_cases") or []
     return sum(1 for c in cases if c.get("execute")), len(cases)
@@ -43,7 +50,7 @@ def entries_on_disk() -> dict[str, str]:
 
     found = {}
     for d in policy_dirs(ROOT):
-        m = yaml.safe_load((d / "manifest.yaml").read_text(encoding="utf-8"))
+        m = load_yaml((d / "manifest.yaml").read_text(encoding="utf-8"))
         found[m["id"]] = d.relative_to(ROOT).as_posix()
     skills = ROOT / "skills"
     if skills.is_dir():
@@ -53,7 +60,7 @@ def entries_on_disk() -> dict[str, str]:
 
 
 def main() -> int:
-    reg = yaml.safe_load((ROOT / "registry.yaml").read_text(encoding="utf-8"))
+    reg = load_yaml((ROOT / "registry.yaml").read_text(encoding="utf-8"))
     listed = {p["id"]: p["path"] for p in reg["policies"]}
     listed |= {s["id"]: s["path"] for s in reg.get("skills") or []}
     on_disk = entries_on_disk()
@@ -83,7 +90,7 @@ def main() -> int:
     for p in reg["policies"]:
         d = ROOT / p["path"]
         text = (d / "manifest.yaml").read_text(encoding="utf-8")
-        m = yaml.safe_load(text)
+        m = load_yaml(text)
         kind, detail = classify(d, m)
         # A framework id is a claim like any other: it names a real entry of the edition it cites.
         claims += [f"{p['id']}: {problem}" for problem in owasp_llm.problems(m, text)]

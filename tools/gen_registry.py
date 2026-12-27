@@ -19,7 +19,7 @@ import prose_counts
 import yaml
 from agentseam import packaging
 from check_readme import classify_readme
-from check_registry import said, suite_counts
+from check_registry import load_yaml, said, suite_counts
 from chock.plugin import bundle_build, bundle_grade
 from chock.plugin.store import SCRIPTS_TEMPLATE
 from label_honesty import (
@@ -73,7 +73,7 @@ CELL = r"(?:\\\||[^\r\n|])*"
 
 def facts(policy_dir: Path, root: Path = ROOT) -> dict:
     """One registry row, derived from the policy folder alone."""
-    manifest = yaml.safe_load((policy_dir / "manifest.yaml").read_text(encoding="utf-8"))
+    manifest = load_yaml((policy_dir / "manifest.yaml").read_text(encoding="utf-8"))
     kind, mechanism = classify(policy_dir, manifest)
     executed, total = suite_counts(policy_dir)
     return {
@@ -110,7 +110,7 @@ def derive_labels(root: Path = ROOT) -> dict[str, dict]:
                     check=True, capture_output=True, text=True,
                 )  # fmt: skip
         for policy_dir in policy_dirs(root):
-            manifest = yaml.safe_load((policy_dir / "manifest.yaml").read_text(encoding="utf-8"))
+            manifest = load_yaml((policy_dir / "manifest.yaml").read_text(encoding="utf-8"))
             built = Path(tmp) / policy_dir.parent.name
             policy_kind, _ = classify(policy_dir, manifest)
             label: dict = {}
@@ -166,7 +166,7 @@ def _description(text: str, old: list[str]) -> list[str]:
         while end < len(old) and old[end].startswith("    "):
             end += 1
         kept = old[start:end]
-        if said(yaml.safe_load("\n".join(line[2:] for line in kept))["description"]) == said(text):
+        if said(load_yaml("\n".join(line[2:] for line in kept))["description"]) == said(text):
             return kept
     dumped = yaml.safe_dump({"description": said(text)}, width=96, allow_unicode=True)
     return ["  " + line for line in dumped.splitlines()]

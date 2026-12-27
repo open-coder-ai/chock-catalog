@@ -196,6 +196,11 @@ def test_load_plan_returns_a_well_formed_plan(tmp_path: Path) -> None:
         {"shards": 2, "assignment": {"a.py": 3}},
         {"shards": 2, "assignment": {"a.py": 0}},
         {"shards": 2, "assignment": {"a.py": "1"}},
+        {"shards": 2, "assignment": {}, "longest": []},
+        {"shards": 2, "assignment": {}, "longest": {"a.py": 3}},
+        {"shards": 2, "assignment": {}, "longest": {"a.py": [1.0]}},
+        {"shards": 2, "assignment": {}, "longest": {"a.py": ["slow", "t"]}},
+        {"shards": 2, "assignment": {}, "longest": {"a.py": [1.0, 5]}},
         [1],
     ],
 )
@@ -275,6 +280,14 @@ def test_check_with_warn_never_fails(tmp_path: Path) -> None:
 
 def test_nothing_is_exempt_from_the_cap() -> None:
     assert not hasattr(plan_shards, "EXEMPT")
+
+
+def test_a_plan_names_each_files_longest_test_and_leaves_out_a_file_with_none_named(tmp_path: Path) -> None:
+    found = {"a.py": Times(9.0, 7.0, "slow[x]"), "b.py": Times(1.0, 0.0, "")}
+    chosen = plan_shards.plan(found)
+    assert chosen["longest"] == {"a.py": [7.0, "slow[x]"]}
+    path = write(tmp_path / "p.json", chosen)
+    assert plan_shards.load_plan(path) == chosen
 
 
 def test_a_plan_says_how_long_each_shard_is_planned_to_take() -> None:
