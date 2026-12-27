@@ -94,19 +94,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": false
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": false
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": false
     },
@@ -148,7 +148,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": false
     },
@@ -174,19 +174,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": false
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": false
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": false
     },
@@ -228,7 +228,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": false
     },
@@ -254,19 +254,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
@@ -308,7 +308,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
@@ -334,19 +334,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": false
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": false
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": false
     },
@@ -388,7 +388,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": false
     },
@@ -414,19 +414,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": false
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": false
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": false
     },
@@ -468,7 +468,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": false
     },
@@ -494,19 +494,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
@@ -548,7 +548,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
@@ -1054,19 +1054,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
@@ -1108,7 +1108,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
@@ -1134,19 +1134,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": false
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": false
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": false
     },
@@ -1188,7 +1188,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": false
     },
@@ -1214,19 +1214,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
@@ -1268,7 +1268,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
@@ -1294,19 +1294,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
@@ -1348,7 +1348,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
@@ -1454,19 +1454,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
@@ -1508,7 +1508,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
@@ -1774,19 +1774,19 @@
     },
     "codex": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
     "copilot": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
     "cursor": {
       "level": "enforceable",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": false,
       "at_commit": true
     },
@@ -1828,7 +1828,7 @@
     },
     "vscode": {
       "level": "best-effort",
-      "basis": "live-run-partial",
+      "basis": "live-run",
       "witnessed": true,
       "at_commit": true
     },
