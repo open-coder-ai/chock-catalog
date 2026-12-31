@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from policies import guardkit
@@ -189,6 +190,40 @@ def test_python_the_guard_cannot_tell_only_reads_says_so(raw: str) -> None:
 )
 def test_a_plain_shell_write_keeps_its_words(raw: str) -> None:
     assert GUARD.check(raw) == GUARD.REASON, raw
+
+
+# Eval cases until 0.8.2: a case cannot name the shell, so on Windows they got the other verdict.
+HOST_DEPENDENT = [
+    "python3 - <<'EOF'\nimport json; print(json.load(open('/root/.claude/projects/-home-user-repo/tool-results/r1.json')))\nEOF",
+    "python3 -c \"import json; print(json.load(open('/root/.claude/projects/x/y.json'))['k'])\"",
+    "cd /work && python3 -I -c \"print(open('/root/.claude/settings.json').read())\"",
+]
+
+
+def on_host(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give the guard's reader its own `os.name`; the global one stays, for pathlib and pytest."""
+    view = SimpleNamespace(name=name, environ=os.environ)
+    monkeypatch.setitem(GUARD.lifted.__globals__, "os", view)
+
+
+@pytest.mark.parametrize("host", ["posix", "nt"])
+@pytest.mark.parametrize("raw", HOST_DEPENDENT)
+def test_a_read_from_bash_passes_on_each_host(raw: str, host: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    on_host(host, monkeypatch)
+    assert GUARD.check(raw) is None, raw
+
+
+@pytest.mark.parametrize("tool", [None, "unknown", "powershell"])
+@pytest.mark.parametrize("raw", HOST_DEPENDENT)
+def test_the_same_read_is_refused_on_windows_without_a_posix_shell(
+    raw: str, tool: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    on_host("nt", monkeypatch)
+    if tool is None:
+        monkeypatch.delenv("CHOCK_TOOL", raising=False)
+    else:
+        monkeypatch.setenv("CHOCK_TOOL", tool)
+    assert GUARD.check(raw) not in (None, GUARD.ASK), raw
 
 
 @pytest.mark.parametrize("tool", ["bash", "shell", "unknown", None])
