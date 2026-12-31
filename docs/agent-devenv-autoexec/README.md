@@ -19,7 +19,7 @@
 
 ## What it is about
 
-Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo does not declare), run encoded text or another agent folder's script; asks for other self-run commands (hooks, status line, helpers, folder open, MCP servers), and for docker run, npx pkg@1, cargo install and the like. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky and over-long input. Additions only. Misses interpreted code, unlisted files (references/limits.md).
+Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo does not declare), run encoded text or another agent folder's script. Asks for other self-run commands (hooks, status line, helpers, folder open, MCP servers), and for docker run, npx pkg@1, cargo install and the like. Also blocks auto-approve, trust off, redirecting env, git exec keys. Asks for .envrc, husky and over-long input. Additions only. Misses interpreted code, unlisted files (references/limits.md).
 
 ## What it solves
 
@@ -48,7 +48,7 @@ chock add agent-devenv-autoexec
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJjOTlhMjlmNGU3ZjhhY2QzZDQ5M2M1NTIwY2FhMGNmYmM0YWQ4YzA1In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYWdlbnQtZGV2ZW52LWF1dG9leGVjIiwidmVyc2lvbiI6IjAuMC40Iiwic2hhMjU2IjoiZWQ4OTA5ZDE4MjQ1MGE5NGU0MjRmOWFmZGYxMThiYjgyNWNiMzI2OWE2NTlhMzc5ZDY3MGUxM2YxMDhkMDBmZiJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmZTIxZWIwYWI0MmRmMmE0YWQ0Nzg5ZWY0Y2MyMmRjZDM2YmFmZDE1In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoiYWdlbnQtZGV2ZW52LWF1dG9leGVjIiwidmVyc2lvbiI6IjAuMC40Iiwic2hhMjU2IjoiZWQ4ZjgwODlhMzVlNWUyMGUxMzkyMTViOGExNGM0NjRkMjNmOWQ1MTc2ZWE5YTYxYWZkMzc5NTAyYzIwZTRhNyJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 

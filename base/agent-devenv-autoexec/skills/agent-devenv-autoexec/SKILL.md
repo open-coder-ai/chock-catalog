@@ -1,6 +1,6 @@
 ---
 name: agent-devenv-autoexec
-description: "Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo does not declare), run encoded text or another agent folder's script; asks for other self-run commands (hooks, status line, helpers, folder open, MCP servers), and for docker run, npx pkg@1, cargo install and the like. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky and over-long input. Additions only. Misses interpreted code, unlisted files (references/limits.md)."
+description: "Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo does not declare), run encoded text or another agent folder's script. Asks for other self-run commands (hooks, status line, helpers, folder open, MCP servers), and for docker run, npx pkg@1, cargo install and the like. Also blocks auto-approve, trust off, redirecting env, git exec keys. Asks for .envrc, husky and over-long input. Additions only. Misses interpreted code, unlisted files (references/limits.md)."
 metadata:
   chock.artifact: rule
   chock.enforcement: block
@@ -9,7 +9,7 @@ metadata:
 
 # Flag Dev Tools That Run Code on Open
 
-Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo does not declare), run encoded text or another agent folder's script; asks for other self-run commands (hooks, status line, helpers, folder open, MCP servers), and for docker run, npx pkg@1, cargo install and the like. Also blocks auto-approve, trust off, redirecting env, git exec keys; asks for .envrc, husky and over-long input. Additions only. Misses interpreted code, unlisted files (references/limits.md).
+Blocks a write that makes a dev tool download and run (incl. unpinned npx/uvx the repo does not declare), run encoded text or another agent folder's script. Asks for other self-run commands (hooks, status line, helpers, folder open, MCP servers), and for docker run, npx pkg@1, cargo install and the like. Also blocks auto-approve, trust off, redirecting env, git exec keys. Asks for .envrc, husky and over-long input. Additions only. Misses interpreted code, unlisted files (references/limits.md).
 
 ```
 devenv_autoexec: never(add): download-and-run|encoded command|script of another agent's folder|auto-approval|trust off|redirecting env|git exec key
