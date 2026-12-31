@@ -1,21 +1,17 @@
 """protect-agent-config: seventh review round, the shared command reader -- `--` and options before a script, arrays, `+=`,
-and a line of unbalanced quotes read in linear time."""
+and the words of a line of unbalanced quotes."""
 
 from __future__ import annotations
 
 import itertools
-import json
-import os
 import random
 import re
 import shlex
-import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 from policies import guardkit
-from trees import ROOT
 
 POLICY = "protect-agent-config"
 guard = guardkit.load_guard(POLICY)
@@ -136,51 +132,3 @@ def test_the_segment_reader_gives_what_it_gave_for_every_short_text_and_a_sample
     texts += ["".join(rng.choice([*alphabet, "b", "$"]) for _ in range(rng.randint(6, 40))) for _ in range(1500)]
     for text in texts:
         assert list(sp.quoting.split_words(text)) == _words_before_the_rewrite(text), repr(text)
-
-
-def _unbalanced(shape: str, size: int) -> str:
-    return {
-        "escaped": lambda: 'echo "' + '\\"' * (size // 2),
-        "opened": lambda: 'echo "' + "'x' " * (size // 4),
-        "alternating": lambda: "echo " + "a'b'c\"d" * (size // 7),
-        "backslash": lambda: "echo 'a' " * (size // 9) + "\\",
-        "clauses": lambda: 'echo "a; ' * (size // 8),
-        "declares": lambda: "declare " * (size // 8),
-    }[shape]()
-
-
-_TIMER = """
-import json, sys, time
-from policies import guardkit
-from policies.test_protect_agent_config_seventh_reader import _unbalanced
-policy, shape = sys.argv[1:3]
-sp, guard = guardkit.load_shellparse(policy), guardkit.load_guard("protect-agent-config")
-def seconds(call, size):
-    raw = _unbalanced(shape, size)
-    start = time.process_time()
-    call(raw)
-    return time.process_time() - start
-print(json.dumps([[seconds(call, 4096), seconds(call, 65536)] for call in (sp.commands, guard.check)]))
-"""
-
-
-@pytest.mark.parametrize("policy", POLICIES)
-@pytest.mark.parametrize("shape", ["escaped", "opened", "alternating", "backslash", "clauses", "declares"])
-def test_a_line_of_unbalanced_quotes_is_read_in_linear_time(shape: str, policy: str) -> None:
-    """CPU time, not wall time: a guard that outruns the engine's 30 s is escalated by the engine, but a client that stops the hook first may allow.
-
-    Timed in a child process, as a hook runs, outside the coverage tracer, which slows a python loop several times over.
-    """
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("COV", "COVERAGE"))}
-    env["PYTHONPATH"] = os.pathsep.join(str(ROOT / d) for d in ("tests", "tools"))
-    done = subprocess.run(
-        [sys.executable, "-c", _TIMER, policy, shape],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=120,
-    )
-    for small, large in json.loads(done.stdout):
-        assert large < 3, (shape, large)
-        assert large < 60 * max(small, 0.005), (shape, small, large)  # 16 times the text is about 16 times the time

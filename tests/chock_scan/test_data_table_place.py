@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 from types import ModuleType
 
 import pytest
+from policies import linearkit
 
 from .dtcommon import IDS, SOURCES, load_module, table, write
 
@@ -99,12 +101,36 @@ def test_a_path_through_dot_dot_is_refused(dt_: ModuleType, tmp_path: Path) -> N
     assert _problems(dt_, tmp_path / ".." / "data" / "t.json") == ["a table path must not hold .."]
 
 
+def _read_seconds(dt_: ModuleType, path: Path, sources: dict[str, str]) -> float:
+    start = time.process_time()
+    found = dt_.read(path)
+    spent = time.process_time() - start
+    assert found["source"] == sources
+    return spent
+
+
+def _assert_sources_read_in_linear_time(dt_: ModuleType, folder: Path, count: int) -> None:
+    """The growth is of each source's length, where a scheme search would backtrack; their number is the same."""
+    short, long = ({f"s{i}": "a" * length for i in range(count)} for length in (125, 500))
+    short_path = write(folder / "short.json", table(source=short))
+    long_path = write(folder / "long.json", table(source=long))
+    linearkit.assert_growth(
+        lambda: _read_seconds(dt_, short_path, short),
+        lambda: _read_seconds(dt_, long_path, long),
+        linearkit.Bounds(linearkit.CEILING_S, linearkit.NOISE_S, "500-character sources", "125-character ones"),
+    )
+
+
 def test_a_long_run_of_scheme_characters_in_sources_is_linear(dt_: ModuleType, tmp_path: Path) -> None:
-    sources = {f"s{i}": "a" * 500 for i in range(16_000)}
-    path = write(tmp_path / "t.json", table(source=sources))
-    start = time.monotonic()
-    assert dt_.read(path)["source"] == sources
-    assert time.monotonic() - start < 2
+    _assert_sources_read_in_linear_time(dt_, tmp_path, 16_000)
+
+
+def test_the_source_timing_refuses_a_quadratic_scheme_search(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    dt_ = load_module(SOURCES[0])
+    scheme = re.compile(r"[A-Za-z0-9+.-]+://")  # searched from every position of a run that holds no ://
+    monkeypatch.setattr(dt_, "_https_only", lambda value: scheme.search(value) is None)
+    with pytest.raises(AssertionError, match="times as long"):
+        _assert_sources_read_in_linear_time(dt_, tmp_path, 500)
 
 
 @pytest.mark.parametrize(
