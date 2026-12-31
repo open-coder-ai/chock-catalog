@@ -14,18 +14,21 @@ from pathlib import Path
 import egress_exfil as exfil
 import egress_scan as scan
 import egress_upload as upload
-from chock_shellparse import Cmd, commands
+from chock_shellparse import Cmd, commands, is_powershell
 from egress_core import BLOCK, Allowlist, Verdict, load_allowlist
 from egress_http import http_target, upload_verdict
+from egress_inert import inert
 
 DEPTH = 3
 
 
-def judge(cmd: Cmd, allow: Allowlist) -> list[Verdict]:
+def judge(cmd: Cmd, allow: Allowlist, *, quiet: bool = False) -> list[Verdict]:
     """Every verdict one simple command earns."""
     urls, uploads, pre = http_target(cmd, allow)
     found = [pre, upload_verdict(allow, urls) if uploads else None, exfil.get_exfil(allow, urls)]
-    found += [exfil.dns_exfil(cmd), exfil.interpreter_http(cmd), exfil.rewires_clients(cmd)]
+    # an inert here-document writes nothing, so naming a client file in it is not a write
+    found += [exfil.dns_exfil(cmd), exfil.interpreter_http(cmd)]
+    found.append(exfil.rewires_clients(cmd._replace(doc="") if quiet else cmd))
     found += [
         upload.sockets(cmd, allow),
         upload.openssl(cmd, allow),
@@ -39,9 +42,10 @@ def judge(cmd: Cmd, allow: Allowlist) -> list[Verdict]:
 def judged(raw: str, allow: Allowlist, depth: int = 0) -> list[Verdict]:
     """Verdicts for every command of a line, of heredocs fed to a shell, of find -exec and of every substitution body."""
     found = [] if depth else [exfil.backtick_client(raw), scan.dev_sockets(raw, allow)]
+    quiet = not depth and not is_powershell(raw) and inert(raw)
     for cmd in commands(raw):
         for each in (cmd, *scan.find_exec(cmd)):
-            found += judge(each, allow)
+            found += judge(each, allow, quiet=quiet)
         if cmd.name in scan.SHELLS and cmd.doc and depth < DEPTH:
             found += judged(cmd.doc, allow, depth + 1)
     for body in scan.substitutions(raw) if depth < DEPTH else []:

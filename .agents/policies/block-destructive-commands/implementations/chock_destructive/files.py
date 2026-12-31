@@ -33,6 +33,7 @@ _COPIERS = frozenset(("cp", "mv", "install", "ln", "scp", "rsync"))
 _ERASERS = frozenset(("rm", "unlink", "truncate", "shred"))
 _SYSTEMCTL_VALUES = frozenset(("-H", "--host", "-M", "--machine", "-t", "--type", "-p", "--property", "-o", "--output"))
 _EXEC_FLAGS = frozenset(("-exec", "-execdir", "-ok"))
+_DRIVE_ROOT = re.compile(r"[a-z]:[\\/]?", re.IGNORECASE)
 
 
 def is_root(path: str) -> bool:
@@ -126,6 +127,12 @@ def mkfs(cmd: Cmd) -> Hit:
     return None if asking else ("mkfs", cmd.name)
 
 
+def drive_format(cmd: Cmd) -> Hit:
+    """cmd's `format C:`; a program of the same name with no drive operand is something else."""
+    drive = next((a for a in cmd.args if _DRIVE_ROOT.fullmatch(a)), None)
+    return None if drive is None else ("mkfs", f"format {drive}")
+
+
 def find(cmd: Cmd) -> Hit:
     args = cmd.args
     if not ("-delete" in args or (_EXEC_FLAGS & set(args) and "rm" in args)):
@@ -209,6 +216,8 @@ HOST_RULES: dict[str, Callable[[Cmd], Hit]] = {
     "mkfs": mkfs,
     "mke2fs": mkfs,
     "mkswap": mkfs,
+    "format": drive_format,
+    "format.com": drive_format,
     "find": find,
     "shred": shred,
     "truncate": shred,
