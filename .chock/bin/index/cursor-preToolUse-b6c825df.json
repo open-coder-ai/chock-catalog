@@ -165,7 +165,7 @@
         ".chock/compiled/protect-agent-config/pre-tool-use/gate.json"
       ],
       "files": {
-        ".agents/policies/protect-agent-config/evals/suite.yaml": "3a4ff0cfa8569f2d472224f999bf17f12634cdce14f9af68552c2fa1130728d5",
+        ".agents/policies/protect-agent-config/evals/suite.yaml": "d626e5c8191ad2c808b5f07802a44fe61dfd9964687b98925be750b2c60b5748",
         ".agents/policies/protect-agent-config/implementations/chock_shellparse/__init__.py": "b340c85ef710157aa0af48733d59c2d7d891461d913c4f05ef7c6e3a39456be6",
         ".agents/policies/protect-agent-config/implementations/chock_shellparse/apart.py": "6568fe8e1bfab6ba54b253df18756ce25e8b7f5ae39f0e36d4fbaefa31586b33",
         ".agents/policies/protect-agent-config/implementations/chock_shellparse/args.py": "269500b30cac358c5b98594a87f325200184111d9c9f82a7ab2df62d343d8a74",
@@ -204,8 +204,8 @@
         ".agents/policies/protect-agent-config/implementations/pathwriters.py": "be4078c56d5912830701afb07c2e5f2e3bdfb63bcd6f5a9be5299aad844a1181",
         ".agents/policies/protect-agent-config/implementations/protect-agent-config-gate.py": "dd2a6acfc481cbffff1f7797dcddaa58e75102ff070121a57f3e2926539e9411",
         ".agents/policies/protect-agent-config/implementations/protect-agent-config.py": "a97c4f0472775a202d4b66c5409baf5367736903ca47628804303359f55470db",
-        ".agents/policies/protect-agent-config/manifest.yaml": "9b92b083f1f4419182ce682d283e6ca9df43661b2ccdc7c5f862a0465a58547b",
-        ".agents/policies/protect-agent-config/plugin.json": "e2bc271cb0eedbbf0611eb9b300eecd6484d071a260327beca6a752a237a5fb3",
+        ".agents/policies/protect-agent-config/manifest.yaml": "52fa87e80e9590b165b417efee036bf3437efaace8f1bbc088c4dd63c873579b",
+        ".agents/policies/protect-agent-config/plugin.json": "4921f66dce9920e2e62bddb5cda7707b54f8f344f26dce03438d1ea848393c40",
         ".agents/policies/protect-agent-config/skills/protect-agent-config/SKILL.md": "9849d114ecf7d07f44c59ca1b5d55c459453eb20226c033ae5acf8fa798ff6e3",
         ".chock/compiled/protect-agent-config/agent-hooks/agent-hooks.json": "003ebe5c42fc50729ff5e8cc0c8f02fe7f408503594572ed716747463e0a5521",
         ".chock/compiled/protect-agent-config/agent-hooks/gate-hooks.json": "d7a2a9b67c712958415981eb0cb7b6dccff19f3162c079c5cfa445afe82e4f9a",

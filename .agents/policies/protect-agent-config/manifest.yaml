@@ -1,6 +1,6 @@
 id: protect-agent-config
 name: "Protect Agent Config"
-version: "0.8.2"
+version: "0.8.3"
 description: >
   Stops an agent editing its guardrails (MITRE ATLAS AML.T0081). Shell guard refuses writes to AGENTS.md, whole agent
   folders (.claude/, .cursor/, .codex/, .gemini/, .agents/, .chock/, ...), MCP/hook client configs (.mcp.json, ...),
@@ -68,6 +68,10 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.8.3
+  date: '2026-12-31'
+  changes:
+  - "Fixes `chock check` on Windows. Three eval cases (tc-1606, tc-1616, tc-1620) expected Python that only reads to pass, which holds only where the line is read as a POSIX shell's, and an eval case cannot name the shell. They are now tests in test_protect_agent_config_pyread.py with the shell named: from bash the three commands pass on Windows too; on Windows with the shell unnamed, unknown or PowerShell they are refused. The guard's behaviour does not change."
 - version: 0.8.2
   date: '2026-12-25'
   changes:

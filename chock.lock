@@ -118,7 +118,7 @@
       "id": "protect-agent-config",
       "version": "0.0.1",
       "managed": false,
-      "sha256": "5a90026d1127ce421124ca6bbf41ea8f7904da95e418eea10a6b3a0160127e73",
+      "sha256": "558e25cb574280e8ef0e470033bd63bf3c6cdbec3618b312f9e0ffc0ad302e6f",
       "source": "local",
       "artifacts_sha256": "091e00b649fd7a3bbe2f076075a13a262bfc01fbcc513b4d723d85f4e407baf6"
     },
