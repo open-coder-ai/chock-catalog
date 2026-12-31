@@ -2,7 +2,7 @@
 
 from typing import NamedTuple
 
-TABLE_VERSION = "1.1.0"
+TABLE_VERSION = "1.2.0"
 BLOCK, ASK = 1, 3
 
 
@@ -68,6 +68,16 @@ TABLE: dict[str, Row] = {
     "clean-force": _block("git clean -f"),
     "checkout-all": _block("git checkout of the whole tree ('{0}')"),
     "restore-all": _block("git restore of the whole tree ('{0}')"),
+    "checkout-force": Row(
+        BLOCK,
+        "git checkout -f throws away every local change. Ask the person to run it themselves; commit or stash first, or check out without -f.",
+    ),
+    "unheld": _ask(
+        "{0} destroys files git has no committed copy of (untracked or uncommitted); confirm, or commit or stash them first."
+    ),
+    "data-wipe": _ask(
+        "{0} destroys data or deployed resources and cannot be undone; confirm the target environment, or use a disposable one."
+    ),
     "switch-discard": Row(
         BLOCK,
         "git switch --discard-changes throws away every local change. Ask the person to run it themselves; commit or stash first, or restore one path.",

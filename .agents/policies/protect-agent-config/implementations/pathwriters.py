@@ -52,6 +52,7 @@ OUTPUT = {
     "wget": ("-O --output-document -P --directory-prefix", False),
     "unzip": ("-d", False),
     "tar": ("-C --directory", True),
+    "bsdtar": ("-C --directory", True),
 }
 
 

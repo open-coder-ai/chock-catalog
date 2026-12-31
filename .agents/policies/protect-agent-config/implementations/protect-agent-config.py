@@ -9,17 +9,22 @@ import os
 import re
 import shlex
 import sys
+from collections.abc import Callable
 
-from chock_shellparse import commands, writes_files
+from chock_shellparse import commands, judged, writes_files
+from chock_shellparse.parse import Cmd, _Scan
+from pathbudget import begin, wanted
 from pathguard import refuses
 from pathload import loads_plugin
 from pathopaque import refuses as opaque
+from pathpy import one_liner
+from pathread import lifted, unread
 from pathset import ASK as ASKED
 from pathset import BLOCK, PROTECTED, hit, normalise, verdict
 from pathwrap import too_deep
 
 # `hit` and `normalise` are the guard's path test, which the tests and the gate's parity check call as `guard.hit`.
-__all__ = ["ASK", "BLIND", "DEEP", "LOADS", "PROTECTED", "REASON", "RESUMES", "check", "hit", "normalise", "run"]
+__all__ = ["ASK", "BLIND", "DEEP", "LOADS", "PROTECTED", "REASON", "RESUMES", "UNREAD", "check", "hit", "normalise", "run"]
 
 REASON = "shell write touching agent config is refused -- an agent must not edit its own guardrails. Regenerate managed files with `chock sync`. For any other change, ask the person: they make it from their own shell."
 
@@ -33,6 +38,8 @@ BLIND = "shell command runs script text the guard cannot read (eval or a shell f
 ASK = "shell write to an instruction file under docs/ needs a person's decision -- it is documentation about a guardrail file, but the same name is read as instructions where it sits. Ask the person, or make the change from their own shell."
 
 RESUMES = "shell command runs `chock resume` -- refused: only a person lifts a stop (`chock stop`), from their own terminal. Ask the person."
+
+UNREAD = "the guard cannot tell that this Python code only reads, and it names a protected path -- refused. To look at a file, use the file reading tool, or `cat`, `head` or `grep`."
 
 # `chock resume` as its launcher spells it: the engine's own name, or Python running its module.
 _CHOCK = frozenset(("chock", "chock.exe", "chock.cmd"))
@@ -93,13 +100,36 @@ def _resumes(name: str, args: list[str], depth: int = 0) -> bool:
     return name in _CHOCK and words[:1] == ["resume"]
 
 
+def _written(raw: str) -> list[Cmd]:
+    """The commands of the line; a read-only `python -c CODE` that is the whole line (no VAR=, env, cd or pipe) has
+    CODE judged less the paths it only opens to read (pathpy.one_liner)."""
+    cmds = commands(raw)
+    clauses = _Scan(raw).run() or []
+    if len(cmds) != 1 or cmds[0].env or len(clauses) != 1 or clauses[0].words[1:] != cmds[0].args:
+        return cmds
+    code = one_liner(cmds[0].name, cmds[0].args)
+    return cmds if code is None else [cmds[0]._replace(args=code)]
+
+
 def check(raw: str) -> str | None:
-    """The reason a command edits protected files (REASON, LOADS, BLIND, DEEP) or lifts a stop (RESUMES), ASK when it only writes docs instruction files, or None."""
+    return judged(lambda: _judge_command(raw), lambda found: 0 if not found else 1 if found == ASK else 2)
+
+
+def _judge_command(raw: str) -> str | None:
+    """The reason a command edits protected files (REASON, LOADS, BLIND, DEEP, UNREAD) or lifts a stop (RESUMES), ASK when it only writes docs instruction files, or None."""
     raw = _TRAILING.sub("/", raw.rstrip())
     if too_deep(raw):
         return DEEP
     if any(_resumes(cmd.name, cmd.args) for cmd in commands(raw)):
         return RESUMES
+    reason = _judged(lifted(raw))  # Python that provably only reads is not judged; all else on the line is
+    if reason in (REASON, BLIND) and (rest := unread(raw)) is not None and _judged(rest) in (None, ASK):
+        return UNREAD  # the refusal is that code's alone: say what is true of it
+    return reason
+
+
+def _judged(raw: str) -> str | None:
+    """The verdict on a line, or on what is left of it."""
     asked: list[str] = []
 
     def firm(path: str) -> bool:
@@ -108,13 +138,22 @@ def check(raw: str) -> str | None:
             asked.append(path)
         return kind == BLOCK
 
-    if any(writes_files(cmd, firm) for cmd in commands(raw)) or refuses(raw, PROTECTED, firm, normalise):
+    begin(reading=False)  # the line is judged first with nothing read, so that no source can delay what it says itself
+    if any(writes_files(cmd, firm) for cmd in _written(raw)) or refuses(raw, PROTECTED, firm, normalise):
         return REASON
     if loads_plugin(raw):
         return LOADS
     if opaque(raw, firm):
         return BLIND
-    return ASK if asked else None
+    return _sources(raw, firm) or (ASK if asked else None)
+
+
+def _sources(raw: str, firm: Callable[[str], bool]) -> str | None:
+    """The line judged again with what it names read, when it names something to read."""
+    if not wanted():
+        return None
+    begin(reading=True)
+    return REASON if refuses(raw, PROTECTED, firm, normalise) else None
 
 
 def run(argv: list[str]) -> int:

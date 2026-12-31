@@ -18,7 +18,7 @@ budget focused on block and verify enforcement. Read them when the task matches.
 
 - **protect-commit-privacy**:
   commit_message|pr_description: describe(change); never(narrate: conversation|plan|who_asked|user_quotes|session_refs|internal_doc_paths)
-  if(marker_hit|sensitive_context): ask_person before(commit); no_waiver(person removes phrase from MARKERS); never(edit MARKERS)  # history is published forever
+  if(marker_hit): reword(describe the change); if(phrase is product text | sensitive_context): ask_person; no_waiver; never(edit MARKERS)  # history is published forever
 
 - **token-efficiency**:
   cap(tool_output): 4000_bytes; cap(search_results): top_3; cap(retry_loops): max_3_iterations
