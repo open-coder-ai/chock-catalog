@@ -3,18 +3,21 @@ and a line of unbalanced quotes read in linear time."""
 
 from __future__ import annotations
 
+import gc
 import itertools
-import json
 import os
 import random
 import re
 import shlex
 import subprocess
 import sys
+from collections.abc import Callable
+from functools import lru_cache
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
-from policies import guardkit
+from policies import guardkit, linearkit
 from trees import ROOT
 
 POLICY = "protect-agent-config"
@@ -149,23 +152,52 @@ def _unbalanced(shape: str, size: int) -> str:
     }[shape]()
 
 
+SHAPES = ["escaped", "opened", "alternating", "backslash", "clauses", "declares"]
+SIZE = 65_536
+_LRU_CACHE = type(lru_cache(maxsize=1)(len))
+
+
+def _cold_cpu_seconds(call: Callable[[str], object], raw: str) -> float:
+    """CPU seconds of `call(raw)` with every lru_cache emptied first: a repeat would be answered from one."""
+    for found in gc.get_objects():
+        if isinstance(found, _LRU_CACHE):
+            found.cache_clear()
+    return linearkit.cpu_seconds(SimpleNamespace(search=call), raw)
+
+
+def _assert_read_in_linear_time(call: Callable[[str], object], shape: str) -> None:
+    short_raw, long_raw = _unbalanced(shape, SIZE // 4), _unbalanced(shape, SIZE)
+    linearkit.assert_growth(
+        lambda: _cold_cpu_seconds(call, short_raw),
+        lambda: _cold_cpu_seconds(call, long_raw),
+        linearkit.Bounds(linearkit.CEILING_S, linearkit.NOISE_S, f"size {SIZE}", f"size {SIZE // 4}"),
+    )
+
+
 _TIMER = """
-import json, sys, time
+import sys
 from policies import guardkit
-from policies.test_protect_agent_config_seventh_reader import _unbalanced
+from policies.test_protect_agent_config_seventh_reader import _assert_read_in_linear_time
 policy, shape = sys.argv[1:3]
 sp, guard = guardkit.load_shellparse(policy), guardkit.load_guard("protect-agent-config")
-def seconds(call, size):
-    raw = _unbalanced(shape, size)
-    start = time.process_time()
-    call(raw)
-    return time.process_time() - start
-print(json.dumps([[seconds(call, 4096), seconds(call, 65536)] for call in (sp.commands, guard.check)]))
+for call in (sp.commands, guard.check):
+    _assert_read_in_linear_time(call, shape)
 """
 
 
+@lru_cache(maxsize=8)  # cached as the reader's segments are
+def _quadratic_read(raw: str) -> int:
+    return sum(raw.count("\x00\x01", at) for at in range(0, len(raw), 8))
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+def test_the_reader_timing_refuses_a_cached_quadratic_reader(shape: str) -> None:
+    with pytest.raises(AssertionError, match="times as long"):
+        _assert_read_in_linear_time(_quadratic_read, shape)
+
+
 @pytest.mark.parametrize("policy", POLICIES)
-@pytest.mark.parametrize("shape", ["escaped", "opened", "alternating", "backslash", "clauses", "declares"])
+@pytest.mark.parametrize("shape", SHAPES)
 def test_a_line_of_unbalanced_quotes_is_read_in_linear_time(shape: str, policy: str) -> None:
     """CPU time, not wall time: a guard that outruns the engine's 30 s is escalated by the engine, but a client that stops the hook first may allow.
 
@@ -178,9 +210,7 @@ def test_a_line_of_unbalanced_quotes_is_read_in_linear_time(shape: str, policy: 
         env=env,
         capture_output=True,
         text=True,
-        check=True,
+        check=False,
         timeout=120,
     )
-    for small, large in json.loads(done.stdout):
-        assert large < 3, (shape, large)
-        assert large < 60 * max(small, 0.005), (shape, small, large)  # 16 times the text is about 16 times the time
+    assert done.returncode == 0, (shape, done.stderr[-800:])
