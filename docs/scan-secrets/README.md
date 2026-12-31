@@ -19,7 +19,7 @@
 
 ## What it is about
 
-Asks while you work, fails the check on GitHub: vendor tokens, JWTs, private keys, named key/token/secret/password values, URI and Authorization literals, Azure keys, CLI password flags, npm/netrc/docker/kube/WordPress lines; files by name (.env*, .key, key stores, SSH keys, tfstate, browser stores). Allows AWS's example keys, a command password beside a loopback host, sort.key. Misses: passwords under 12 characters outside commands and credential files, XML elements, entropy, checksums, cards, JSON and kubeconfig structure, Stripe test keys, a harmless .env (asked), ALL_CAPS or stock-word credential-file values, fc/xai keys in a path, split or encoded values, unlisted names, spaces in quotes, headerless .pem, references, placeholders, expressions. No ask in the client: denied; a person's commit is refused until they run the command named; turn end warns. Runs: commit, agent write, turn end, CI. Pragma same line; agent: only if in HEAD; MCP gateway: never.
+Asks while you work, fails the check on GitHub: vendor tokens, JWTs, private keys, named key/token/secret/password values, URI and Authorization literals, Azure keys, CLI password flags, npm/netrc/docker/kube/WordPress lines, and files by name (.env*, .key, key stores, SSH keys, tfstate, browser stores). Allows AWS's example keys, a command password beside a loopback host, sort.key. Misses: passwords under 12 characters outside commands and credential files, XML elements, entropy, checksums, cards, JSON and kubeconfig structure, Stripe test keys, a harmless .env (asked), ALL_CAPS or stock-word credential-file values, fc/xai keys in a path, split or encoded values, unlisted names, spaces in quotes, headerless .pem, references, placeholders, expressions. No ask in the client: denied. A person's commit is refused until they run the command named. Turn end warns. Runs: commit, agent write, turn end, CI. Pragma on the same line, for an agent only if in HEAD, for the MCP gateway never.
 
 ## What it solves
 
@@ -51,7 +51,7 @@ chock add scan-secrets
 chock sync .
 ```
 
-Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiI5ZjE4YmViOGRmNWRmMjRjOGIxYzFlNDdiMjg5NjQwZWY4YzgzNTk0In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoic2Nhbi1zZWNyZXRzIiwidmVyc2lvbiI6IjAuMS44Iiwic2hhMjU2IjoiMGNmYjA4OTNkMjU4N2RhN2NhMjU0ZDA4OWYzZjA0MmU1YTU0MjA2NjRiMTU1MDQzZjQyM2U4Y2QzNjIxMTIxMSJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
+Or [Open in the chock.sh builder](https://chock.sh/coding/builder/#s=eyJzY2hlbWEiOjIsImNsaWVudCI6ImNsYXVkZS1jb2RlIiwiYnVuZGxlIjp7InZlcnNpb24iOiIxLjAuMCJ9LCJjYXRhbG9nIjp7InNvdXJjZSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9vcGVuLWNvZGVyLWFpL2Nob2NrLWNhdGFsb2ciLCJyZWYiOiJmZTIxZWIwYWI0MmRmMmE0YWQ0Nzg5ZWY0Y2MyMmRjZDM2YmFmZDE1In0sInBvbGljaWVzIjpbeyJmcm9tIjoiY2F0YWxvZyIsImlkIjoic2Nhbi1zZWNyZXRzIiwidmVyc2lvbiI6IjAuMS44Iiwic2hhMjU2IjoiOGMxZTllMmUwZTExNTAzNDdhNTNjMTFiOTdmNTI3YzZlZGM0MTZmNzA2NDNmNzhiNjRjMmRiZGU0NDJiYmMwMyJ9XX0): this policy preselected for Claude Code, one merged plugin, installed with `chock install --selection <code> --apply`.
 
 Or copy the folder — it does the same thing, byte for byte:
 
