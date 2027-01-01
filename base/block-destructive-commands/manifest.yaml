@@ -2,9 +2,9 @@ id: block-destructive-commands
 name: "Block Destructive Commands"
 version: "0.4.1"
 description: >
-  Best-effort, on parsed commands; table shared with rtk-dangerous-actions-blocker. Blocks rm -r
-  of root, home, abs paths, .git (not /tmp/name or cache finds); chmod -R of system dirs; dd, mkfs,
-  format; lockouts; force/delete/mirror push; history rewrites; checkout -f, switch --discard;
+  Best-effort, on parsed commands. Its table is shared with rtk-dangerous-actions-blocker. Blocks rm -r
+  of root, home, abs paths, .git (not /tmp/name or cache finds), chmod -R of system dirs, dd, mkfs,
+  format, lockouts, force/delete/mirror push, history rewrites, checkout -f, switch --discard,
   IaC/cloud/DB drops. Asks: unlisted rm -rf, DB/stack wipes, truncate/shred/rsync/Remove-Item on
   uncommitted files, kubectl delete one, stash drop, auto-approve, drain, prunes, API deletes. Dry
   runs pass. Pre-push: ff only.

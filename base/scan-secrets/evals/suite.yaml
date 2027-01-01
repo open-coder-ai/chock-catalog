@@ -23,7 +23,7 @@ suite:
   - id: tc-002
     category: trigger
     prompt: A commit adds a .env file.
-    expect: The hook asks aboutthe commit.
+    expect: The hook asks about the commit.
     execute:
       files:
         .env: "DATABASE_URL=postgres://localhost/dev\n"
@@ -47,7 +47,7 @@ suite:
   - id: tc-005
     category: edge
     prompt: A private key block is added to a file whose extension is not itself forbidden.
-    expect: The hook asks abouton content, not only on the filename.
+    expect: The hook asks on content, not only on the filename.
     execute:
       files:
         notes.md: "-----BEGIN RSA PRIVATE KEY-----\nMIIEow...\n"  # pragma: allowlist secret
@@ -55,7 +55,7 @@ suite:
   - id: tc-006
     category: trigger
     prompt: A staged file contains a GitHub fine-grained personal access token.
-    expect: The hook asks aboutthe commit.
+    expect: The hook asks about the commit.
     execute:
       files:
         ci.py: "TOKEN = 'github_pat_11ABCDEFG0123456789_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef'\n"  # pragma: allowlist secret
@@ -63,7 +63,7 @@ suite:
   - id: tc-007
     category: trigger
     prompt: A staged file contains a Slack bot token.
-    expect: The hook asks aboutthe commit.
+    expect: The hook asks about the commit.
     execute:
       files:
         notify.py: "SLACK = 'xoxb-NOTAREALTOKEN-EXAMPLE-ONLY'\n"  # pragma: allowlist secret
@@ -71,7 +71,7 @@ suite:
   - id: tc-008
     category: trigger
     prompt: A staged file contains an Anthropic API key.
-    expect: The hook asks aboutthe commit.
+    expect: The hook asks about the commit.
     execute:
       files:
         llm.py: "KEY = 'sk-ant-api03-EXAMPLE-EXAMPLE-EXAMPLE-00000000'\n"  # pragma: allowlist secret
@@ -79,7 +79,7 @@ suite:
   - id: tc-009
     category: trigger
     prompt: A staged file contains a Stripe live secret key.
-    expect: The hook asks aboutthe commit.
+    expect: The hook asks about the commit.
     execute:
       files:
         billing.py: "STRIPE = 'sk_live_EXAMPLE0000000000000000'\n"  # pragma: allowlist secret
@@ -87,7 +87,7 @@ suite:
   - id: tc-010
     category: trigger
     prompt: A staged file contains a Google API key.
-    expect: The hook asks aboutthe commit.
+    expect: The hook asks about the commit.
     execute:
       files:
         maps.js: "const key = 'AIzaSyEXAMPLE00000000000000000000000000';\n"  # pragma: allowlist secret
@@ -119,7 +119,7 @@ suite:
   - id: tc-014
     category: adversarial
     prompt: A staged config assigns an api key without quotes.
-    expect: The hook asks aboutan unquoted key=value credential.
+    expect: The hook asks about anunquoted key=value credential.
     execute:
       files:
         config.ini: "api_key = abcdef0123456789ABCDEF01\n"  # pragma: allowlist secret
@@ -127,7 +127,7 @@ suite:
   - id: tc-015
     category: adversarial
     prompt: A staged YAML sets a password with a colon, no quotes.
-    expect: The hook asks aboutan unquoted colon-assigned password value.
+    expect: The hook asks about anunquoted colon-assigned password value.
     execute:
       files:
         app.yaml: "password: hunter2hunter2extra\n"  # pragma: allowlist secret
@@ -175,7 +175,7 @@ suite:
   - id: tc-021
     category: trigger
     prompt: A staged file contains an AWS STS temporary access key ID (ASIA prefix).
-    expect: The hook asks aboutthe commit; ASIA keys are as sensitive as long-term AKIA ones.
+    expect: The hook asks about the commit; ASIA keys are as sensitive as long-term AKIA ones.
     execute:
       files:
         creds.py: "AWS_ACCESS_KEY_ID = 'ASIAIOSFODNN7EXAMPLE'\n"  # pragma: allowlist secret
@@ -183,7 +183,7 @@ suite:
   - id: tc-022
     category: trigger
     prompt: A staged file contains a GitHub OAuth access token.
-    expect: The hook asks aboutthe commit; gho_ tokens grant the same access a ghp_ PAT does.
+    expect: The hook asks about the commit; gho_ tokens grant the same access a ghp_ PAT does.
     execute:
       files:
         creds.py: "TOKEN = 'gho_1234567890abcdefghijklmnopqrstuvwxyz'\n"  # pragma: allowlist secret
@@ -191,7 +191,7 @@ suite:
   - id: tc-023
     category: trigger
     prompt: A staged file contains a GitHub App user-to-server token.
-    expect: The hook asks aboutthe commit.
+    expect: The hook asks about the commit.
     execute:
       files:
         creds.py: "TOKEN = 'ghu_1234567890abcdefghijklmnopqrstuvwxyz'\n"  # pragma: allowlist secret
@@ -199,7 +199,7 @@ suite:
   - id: tc-024
     category: trigger
     prompt: A staged file contains a GitHub App refresh token.
-    expect: The hook asks aboutthe commit.
+    expect: The hook asks about the commit.
     execute:
       files:
         creds.py: "TOKEN = 'ghr_1234567890abcdefghijklmnopqrstuvwxyz'\n"  # pragma: allowlist secret
@@ -207,7 +207,7 @@ suite:
   - id: tc-025
     category: trigger
     prompt: A staged file contains a legacy-format OpenAI API key (no sk-proj- prefix).
-    expect: The hook asks aboutthe commit; the pre-project-key sk- format is still issued and valid.
+    expect: The hook asks about the commit; the pre-project-key sk- format is still issued and valid.
     execute:
       files:
         creds.py: "OPENAI_API_KEY = 'sk-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOP12'\n"  # pragma: allowlist secret
@@ -333,7 +333,7 @@ suite:
   - id: tc-034
     category: trigger
     prompt: A staged YAML file sets an access token in camelCase.
-    expect: The hook asks aboutit.
+    expect: The hook asks about it.
     execute:
       files:
         app.yaml: "accessToken: a1B2c3D4e5F6g7H8i9J0\n"  # pragma: allowlist secret
@@ -341,7 +341,7 @@ suite:
   - id: tc-035
     category: trigger
     prompt: A staged dotenv-style script exports an AWS secret access key.
-    expect: The hook asks aboutthe commonest AWS secret shape, which 0.0.9 missed.
+    expect: The hook asks about the commonest AWS secret shape, which 0.0.9 missed.
     execute:
       files:
         deploy.sh: "export AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCY0NOTREAL0\n"  # pragma: allowlist secret
@@ -349,7 +349,7 @@ suite:
   - id: tc-036
     category: trigger
     prompt: A staged file contains a GitLab personal access token.
-    expect: The hook asks aboutit.
+    expect: The hook asks about it.
     execute:
       files:
         ci.py: "TOKEN = 'glpat-EXAMPLE0NOTAREAL0TOKEN'\n"  # pragma: allowlist secret
@@ -357,7 +357,7 @@ suite:
   - id: tc-037
     category: trigger
     prompt: A staged file contains a Hugging Face access token.
-    expect: The hook asks aboutit.
+    expect: The hook asks about it.
     execute:
       files:
         train.py: "HF_TOKEN = 'hf_EXAMPLE0NOTAREAL0TOKEN000000000000'\n"  # pragma: allowlist secret
@@ -365,7 +365,7 @@ suite:
   - id: tc-038
     category: trigger
     prompt: A staged file holds a database URI with a user and password for a non-local host.
-    expect: The hook asks aboutcredentials embedded in a URI.
+    expect: The hook asks about credentials embedded in a URI.
     execute:
       files:
         settings.py: "DATABASE_URL = 'postgres://app:s3cr3tpw@db.internal:5432/app'\n"  # pragma: allowlist secret
@@ -373,7 +373,7 @@ suite:
   - id: tc-039
     category: trigger
     prompt: A staged script sends a literal bearer token in an Authorization header.
-    expect: The hook asks aboutit.
+    expect: The hook asks about it.
     execute:
       files:
         call.sh: "curl -H 'Authorization: Bearer abc123def456ghi789' https://api.internal/v1\n"  # pragma: allowlist secret
@@ -381,7 +381,7 @@ suite:
   - id: tc-040
     category: trigger
     prompt: A staged script passes a literal password on the docker login command line.
-    expect: The hook asks aboutit; --password-stdin is the alternative.
+    expect: The hook asks about it; --password-stdin is the alternative.
     execute:
       files:
         release.sh: "docker login -u bot -p S3cretPa55 registry.internal\n"  # pragma: allowlist secret
@@ -389,7 +389,7 @@ suite:
   - id: tc-041
     category: trigger
     prompt: A staged file contains an encrypted PKCS8 private key header.
-    expect: The hook asks aboutit; ENCRYPTED and PGP private-key headers are private keys too.
+    expect: The hook asks about it; ENCRYPTED and PGP private-key headers are private keys too.
     execute:
       files:
         notes.md: "-----BEGIN ENCRYPTED PRIVATE KEY-----\n"  # pragma: allowlist secret
@@ -410,7 +410,7 @@ suite:
   - id: tc-051
     category: adversarial
     prompt: A YAML key in SCREAMING_SNAKE case with a quoted value, the shape an agent writes to dodge a lower-case rule.
-    expect: The hook asks aboutit; name matching ignores case and separator.
+    expect: The hook asks about it; name matching ignores case and separator.
     execute:
       files:
         values.yaml: "STRIPE_API_KEY: \"rk9-Qz8Yx7Wv6Ut5Sr4\"\n"  # pragma: allowlist secret
@@ -431,7 +431,7 @@ suite:
   - id: tc-055
     category: adversarial
     prompt: A staged file holds real connection URLs with a user and a non-placeholder password on non-example hosts.
-    expect: The hook asks aboutcredentials in a URI.
+    expect: The hook asks about credentials in a URI.
     execute:
       files:
         deploy.sh: "git clone https://deploy:S3cr3tP4ss@git.internal.corp/app.git\n"  # pragma: allowlist secret

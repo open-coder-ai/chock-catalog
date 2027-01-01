@@ -2,24 +2,27 @@
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import os
 import posixpath
-import re
 from collections.abc import Callable
 
 from chock_shellparse import flags_of
-from chock_shellparse.parse import _SHELLS, _WINPATH, Cmd, _parse, _Scan, is_powershell
+from chock_shellparse.parse import _SHELLS, _WINPATH, Cmd, _crude, _parse, _resolve, _Scan, is_powershell
 from pathconf import route
+from pathfile import patch
 from pathgit import git
+from pathloop import unrolled
 from pathmatch import DRIVE, DYNAMIC, FRESH, expand, values
+from pathpipe import PIPES, archive, clauses, fed
 from pathplugin import MANIFEST
 from pathreach import Reach
 from pathscript import Scripts
 from pathset import PRESENCE
 from pathsubst import PWD, bindings, resolver
 from pathtext import SUBST, braces, scan
-from pathwin import mklink, windows
+from pathwin import closed, mklink, windows
 from pathwords import (
     CD,
     CHILDREN,
@@ -39,14 +42,7 @@ from pathwriters import OUTPUT, awk, dest, find, output, sed
 
 Normalise = Callable[[str], str]
 _DEPTH = 3
-# A Windows path the shell reads as an escape: a `\` that closes a folder name before a space, or follows `%VAR%`.
-_CLOSING = re.compile(r"(?<=[^\s\\])\\(?=\s)|(?<=%)\\(?=\S)")
-_QUOTED_END = re.compile(r'\\(?=")')  # `"C:\build\"`: the `\` closes the folder, it does not escape the quote
 _CD_SWITCH = frozenset(("/d",))
-_DRIVE_IN = re.compile(r"[A-Za-z]:\\")
-_DEVICE_PATH = re.compile(
-    r"(?<![\w\\])\\\\[?.]\\(?=[A-Za-z]:)"
-)  # `\\?\C:\x` before a drive letter: the bash-style reading would eat it
 
 
 class _Walk(Reach, Scripts):
@@ -65,12 +61,14 @@ class _Walk(Reach, Scripts):
         self.base = next((d for d in ancestors(start) if os.path.exists(os.path.join(d, ".git"))), start)
         self.root = self.normal(self.base)
         self.stack: list[str | None] = []
+        self.chdirs, self.reads = [], []  # the `git -C` folders and `<` redirections of the command being judged
         self.docs: dict[str, str] = {}
         self.unsure: set[str] = set()
         self.prev: Cmd | None = None
         self.depth, self.blind, self.wrote = 0, False, False
         self.outputs: list[str] = []  # what each substitution of the line prints, when the line shows it
         self.unseen = False  # a substitution whose output the line does not show
+        self.budget = 40_000  # how much text `xargs` commands may be expanded to before the line is refused
         entries = [self.normal(entry).strip("/") for entry in (*protected, ".agents/policies/\0/implementations")]
         self.entries = entries
         self.files = [
@@ -102,6 +100,8 @@ class _Walk(Reach, Scripts):
             **dict.fromkeys(("mkdir", "md"), self._mkdir),
             "dd": self._dd,
             "uniq": self._uniq,
+            **dict.fromkeys(("tar", "bsdtar", "unzip"), lambda c: archive(self, c.name, c.args, c.env)),
+            "patch": lambda c: patch(self, c.args, c.env),
         }
 
     @property
@@ -159,6 +159,11 @@ class _Walk(Reach, Scripts):
     def _uniq(self, cmd: Cmd) -> bool:
         return any(self.reaches(t, cmd.env) for t in values(cmd.args)[1:2])
 
+    def exists(self, token: str, env: dict[str, str]) -> bool:
+        """Whether a plain word names something on disk from the working directory."""
+        word = expand(token, env)
+        return os.path.exists(os.path.join(self.base, "" if self.cwd in (None, ".") else self.cwd, word))
+
     def command(self, cmd: Cmd) -> bool:
         """Whether one simple command may write, delete, move or link a protected path."""
         name, args, env = cmd.name, cmd.args, cmd.env
@@ -169,6 +174,7 @@ class _Walk(Reach, Scripts):
             return self._unknown(args, env) or (SUBST in name and self.computed())
         if name in WRAP:
             return self.wrapped(cmd)
+        self.reads, self.chdirs = cmd.reads, []
         handler = self.handlers.get(name) or (self.code if is_interpreter(name) else None)
         return handler is not None and handler(cmd)
 
@@ -190,15 +196,20 @@ class _Walk(Reach, Scripts):
         unparsed, prev = _Scan(text).run() is None, None
         if any(self.loose(payload) for payload in env_scripts(text)):
             return True
-        cmds = _parse(text, {}, ps=ps, depth=0)[0]
-        for cmd in cmds:
-            self.prev = prev
-            self.unsure.update(bound(cmd))
-            if any(self.step(c, prev, unparsed=unparsed) for c in self.variants(cmd)):
+        env, stages = {}, []
+        for clause, op in clauses(text, _crude):
+            cmds, env = _resolve(clause, env, ps=ps, depth=0)
+            for cmd in cmds:
+                self.prev = prev
+                self.unsure.update(bound(cmd))
+                if any(self.step(c, prev, unparsed=unparsed) for c in self.variants(cmd)):
+                    return True
+                self.wrote |= writes(cmd.name, cmd.writes)
+                self.history.append(self.cwd)
+                prev = cmd
+            if fed(self, clause, cmds, stages):
                 return True
-            self.wrote |= writes(cmd.name, cmd.writes)
-            self.history.append(self.cwd)
-            prev = cmd
+            stages = [*stages, *cmds] if op in PIPES else []
         return False
 
     def variants(self, cmd: Cmd) -> list[Cmd]:
@@ -243,7 +254,7 @@ class _Walk(Reach, Scripts):
             return True
         after = self.cwd, self.stack
         # A substitution runs wherever the line has got to: judge it from the start and from where the line ends.
-        for body, (cwd, held) in itertools.product(scanned.bodies, ((start, stack), after)):
+        for body, (cwd, held) in itertools.product([*scanned.bodies, *scanned.held], ((start, stack), after)):
             self.cwd, self.stack = cwd, list(held)
             if depth < _DEPTH and self.script(body, depth + 1):
                 return True
@@ -254,13 +265,6 @@ class _Walk(Reach, Scripts):
         return False
 
 
-def _closed(raw: str) -> str:
-    """The line with each Windows folder-closing `\\` read as a separator, as Windows reads it."""
-    raw = _DEVICE_PATH.sub("", raw)
-    closed = _CLOSING.sub("/", _QUOTED_END.sub("/", raw) if _DRIVE_IN.search(raw) else raw)
-    return _WINPATH.sub("/", closed)
-
-
 def refuses(raw: str, protected: tuple[str, ...], hit: Callable[[str], bool], normalise: Normalise) -> bool:
     """Whether a command line writes, deletes, moves or links a protected path or a directory holding one, or may."""
     start = os.environ.get("CHOCK_HOOK_CWD") or os.getcwd()
@@ -269,11 +273,17 @@ def refuses(raw: str, protected: tuple[str, ...], hit: Callable[[str], bool], no
     views = (
         [raw.replace("\\", "/").replace("`", "")]
         if ps
-        else list(dict.fromkeys([raw, _WINPATH.sub("/", raw), _closed(raw)]))
+        else list(dict.fromkeys([raw, _WINPATH.sub("/", raw), closed(raw)]))
     )
-    for view in views:
+    def judged(text: str) -> bool:
         walk = _Walk(protected, hit, normalise, start, ps=ps)
-        walk.text = view
-        if walk.script(view, 0) or (walk.blind and walk.wrote):
-            return True
-    return False
+        walk.text = text
+        return walk.script(text, 0) or (walk.blind and walk.wrote)
+
+    def as_loops(view: str) -> bool | None:
+        with contextlib.suppress(Exception):  # a loop that cannot be read is judged as it is written, never a fault
+            if not ps and (line := unrolled(view)) is not None:
+                return judged(line)
+        return None
+
+    return any(judged(view) if (found := as_loops(view)) is None else found for view in views)

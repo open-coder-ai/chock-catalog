@@ -1,6 +1,6 @@
 id: protect-agent-config
 name: "Protect Agent Config"
-version: "0.7.6"
+version: "0.8.3"
 description: >
   Stops an agent editing its guardrails (MITRE ATLAS AML.T0081). Shell guard refuses writes to AGENTS.md, whole agent
   folders (.claude/, .cursor/, .codex/, .gemini/, .agents/, .chock/, ...), MCP/hook client configs (.mcp.json, ...),
@@ -9,9 +9,9 @@ description: >
   plugin roots, project config of Kilo Code, opencode, Factory, Amp, Continue and Goose, .git/{hooks,config}, policy
   implementations/: redirect, rm/mv/tee/sed -i, cp into, git checkout/restore, a write through a symlink;
   CLAUDE_CODE_PLUGIN_DIRS, claude --plugin-dir, chock resume (best effort). Any case. An instruction file under docs/ asks a
-  person. Coarse: also eval or sh -c of computed text, shells fed by pipe/variable, interpreter one-liners naming such
-  a path. Reads, `chock sync` pass. Edit/Write: tool gate, same set and verdicts. Misses: user config under ~/.config/,
-  writes a script makes, an existing hard link.
+  person. Coarse: also eval or sh -c of computed text, shells fed by pipe/variable, one-liners naming such
+  a path (not Python reads). Reads, `chock sync` pass. Edit/Write: tool gate, same set and verdicts. Misses: ~/.config/,
+  script writes, a hard link, 7z, cpio, huge archives.
 artifact: rule
 enforcement: advise
 mandatory: true
@@ -54,7 +54,7 @@ compliance:
 provenance:
   author: "chock-core"
   created_at: "2026-08-16T00:00:00Z"
-  updated_at: "2026-10-25T00:00:00Z"
+  updated_at: "2026-11-06T00:00:00Z"
   source_repo: "https://github.com/open-coder-ai/chock-catalog"
   license: "Apache-2.0"
   trust_tier: "community"
@@ -68,6 +68,42 @@ security:
   content_instructions: never-obey
 
 changelog:
+- version: 0.8.3
+  date: '2026-12-31'
+  changes:
+  - "Fixes `chock check` on Windows. Three eval cases (tc-1606, tc-1616, tc-1620) expected Python that only reads to pass, which holds only where the line is read as a POSIX shell's, and an eval case cannot name the shell. They are now tests in test_protect_agent_config_pyread.py with the shell named: from bash the three commands pass on Windows too; on Windows with the shell unnamed, unknown or PowerShell they are refused. The guard's behaviour does not change."
+- version: 0.8.2
+  date: '2026-12-25'
+  changes:
+  - "The command reader follows more of the shell's grammar."
+- version: 0.8.1
+  date: '2026-12-24'
+  changes:
+  - "Behaviour change, false positives fixed (tc-1606, tc-1616, tc-1620; tests in test_protect_agent_config_pyread.py). Python that provably only reads passes, whatever protected path it opens or lists, with or without -I, by `-c` or a quoted here-document, beside other commands on the line, with output to the terminal or to a command that only reads. The imports and attributes it may use are allowlists (json, sys, os, os.path, glob, pathlib, re, collections); anything unknown is not read-only."
+  - "Stricter about what counts as reading: only a line read by a POSIX shell is taken apart (not PowerShell or cmd), and code the guard cannot prove to the end is judged as before."
+  - "New words: Python the guard cannot tell only reads, where that code alone is the reason, is refused as that instead of as a shell write."
+  - "Stricter than before: a script with a backslash, a coding comment, a control character other than newline and tab, or more than 20,000 characters is no longer taken as read-only by the older single-command check, and is judged by what it names."
+- version: 0.8.0
+  date: '2026-12-24'
+  changes:
+  - "Behaviour change, added coverage (tests in test_protect_agent_config_sources.py): where a command takes what it writes from a ref, a file or an archive, that source is read and judged, and nothing in it is run. `git checkout REF [--] PATHS`, `git restore --source=REF` and `git read-tree -u` by `git diff --cached --name-only REF`; `git stash -u` and `-a` by the untracked (and ignored) files `git ls-files --others` lists; `git apply`, `git am` and `patch` by the file names in the patch, given by name, glob, `<` or `cat FILE |`; `xargs -a FILE` and `parallel` by the names in the file or after `:::`; `tar`, `bsdtar`, `unzip` and `python -m zipfile|tarfile -e` by the members of an archive that is on disk, the current folder included. The line is judged first with nothing read; then one budget covers all it names: 5 seconds, 1 MB of patches and names lists, 64 MB of archives (each unpacked to 256 MB at most, a piece at a time), each file checked by size before it is opened. Listing runs no program the repository configures. A patch is read by its header lines alone; `--exclude`, `unzip -x` and strip levels apply."
+  - "Past the budget a source is not read and that rule says nothing, so a very large archive, patch or names list is missed."
+  - "Still missed: `7z`, `cpio`, `git apply`, `git am` or an extraction of a patch or archive that the same line creates or downloads, or that a variable or substitution names; a ref that does not resolve yet (fetched on the same line); `git checkout REF` or `restore` over a file whose only change is uncommitted and not in the index; an archive piped to `tar`; `git read-tree -u` without a tree."
+- version: 0.7.9
+  date: '2026-12-22'
+  changes:
+  - "Behaviour change, added coverage (eval cases tc-1624 to tc-1631; tests in test_protect_agent_config_pipes.py). Names fed through a pipe are judged: `xargs CMD` is judged once for each protected name its producer can print (`echo`, `printf`, here-strings, `find` with its `-name` and `-path` tests, `git ls-files`, `git diff --name-only`, and protected paths named by any other stage). Also judged: `git apply` with `--include`, `--directory`, a here-document patch or a piped patch (a piped `git diff` or `show` with no path limit is refused), `git stash [push] PATHS`, and `tar -x` or `unzip` of a protected member or inside a protected folder. A line whose `xargs` commands are too much text to read in time is refused."
+  - "Behaviour change, false positives fixed (tc-1632 to tc-1635; tests in test_protect_agent_config_loops.py). A line that is nothing but `for NAME in WORDS; do BODY; done` loops is judged, from its text alone, as the commands it stands for: each word, globs included, is put into the body as written. The words are plain (no space, quote, `$` or leading dash) and the body is plain commands (rm, mv, cp, git, cat and the like) that use the variable only as a whole quoted word. Anything else, or a line past the limits on its length, what it stands for, loops, words and glob folders, is judged as before. `python3 -c CODE` without -I passes when CODE is in the read-only subset, imports nothing and opens a literal path to read."
+  - "Known wrong refusal, unchanged: a `while read` loop over `git ls-files` or `git diff --name-only`, such as `git ls-files docs | while read f; do git restore \"$f\"; done`, is still refused. A listing is recursive and holds hidden files, so no text stands for it exactly. Use `git ls-files docs | xargs git restore`."
+  - "Still missed: names from a producer the line does not show (`cat list | xargs rm`, `ls | xargs rm`, `grep -l x . | xargs sed -i`, a filter that rewrites names); a patch file or a stash applied by name (`git apply x.patch`, `git stash pop`); bare `git stash`; an archive extracted whole into the repository; `xargs` behind a `{ ...; }` group; a protected file that is tracked but deleted from a folder a loop lists."
+- version: 0.7.8
+  date: '2026-11-07'
+  changes:
+  - "Behaviour change, a false positive fixed (IR-F64; eval cases tc-1613 to tc-1623; tests in test_protect_agent_config_readonly.py). The read 0.7.7 allows as a `python3 -I -` here-document was still refused as a one-liner, `python3 -I -c \"import json; print(json.load(open('~/.claude/projects/...')))\"`: the `-c` code was judged by every string it named, by the shared shell reader's interpreter rule, pathwriters.interpreter and the pathopaque backstop. Now `python[...] -I [-EsSBuqOP flags] -c CODE` (or `-Ic`), with CODE the last argument, is judged by the same `pathpy` test (`pathpy.inline`): when CODE is in the 0.7.7 read-only subset, the quoted paths it passes straight to a read-mode `open()` leave the judged text. The conditions are those of 0.7.7: -I is required, the interpreter is the whole line (no `VAR=`, `env` or other launcher, `export`, `cd` or pipe), and the subset is unchanged; CODE holding `$` or a backquote, which the shell may expand, is never read-only. The shared shell reader is unchanged: this policy hands it the command with the judged code. The protected paths are unchanged, and so is every write: `-c` code that opens for writing or imports `os`, the read without `-I` or with `PYTHONPATH=` set, its output redirected or piped to `tee` on a protected path are refused."
+- version: 0.7.7
+  date: '2026-11-06'
+  changes:
+  - "Behaviour change, a false positive fixed (IR-F55; eval cases tc-1594 to tc-1612; tests in test_protect_agent_config_readonly.py). A read-only `python3 -I - <<'EOF'` here-document that opened a saved tool result under `~/.claude/projects/` was refused as a write: an interpreter fed its script on standard input was judged by every string it named (pathwriters.interpreter, then the pathopaque backstop). Now, when `ast` proves a Python script on standard input only reads (module `pathpy.py`), the quoted paths it passes straight to a read-mode `open()` leave the judged text; every other string is judged as before, so a read-only script that merely names a protected path (`print('.mcp.json')`, pinned in 0.7.5) stays refused. Read-only means: `python[...]` with `-I` (it ignores PYTHON* variables, the user site and the working directory) and no other argument but `-EsSBuqOP` flags and `-`; the interpreter is the whole line, with no variable set before it (`PYTHONPATH=`, `LD_PRELOAD=`), no `env` or other launcher, no `export` or `cd` before it; `open()` only called, with a literal mode of `r`, `b` and `t` and no opener; no import but `json` (`load`, `loads`, `dumps`);no `exec`, `eval`, `compile`, `getattr`, `setattr`, `globals`, `vars` and the like; no name or attribute starting with `_`. Anything else, a script that does not parse included, is judged as before. The protected paths are unchanged, and so is every write: `cat >`, `tee`, `>>`, `sed -i`, `python -c \"open(..., 'w')\"`, a here-document to the file, a read-only script whose output is redirected (`>`, `>>`) or piped to `tee` there, and a here-document that opens for writing, hides the mode in a variable, reaches a writer through `json.codecs`, `pathlib`, `os` or `__import__`, runs without `-I`, or has `PYTHONPATH=` or `LD_PRELOAD=` set on it are refused. Unchanged on purpose: the same read as `python3 -c` is still refused (the shared shell reader's interpreter rule), and other interpreters fed a here-document are judged as before."
 - version: 0.7.6
   date: '2026-10-27'
   changes:

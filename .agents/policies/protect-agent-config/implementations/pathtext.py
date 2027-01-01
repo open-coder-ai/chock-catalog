@@ -6,6 +6,7 @@ import re
 from collections.abc import Callable
 from typing import NamedTuple
 
+from chock_shellparse.expand import is_text_end, substitutions
 from chock_shellparse.parse import _QUOTED, _unquote
 from pathescape import decode
 from pathmatch import FRESH
@@ -36,6 +37,7 @@ class Scanned(NamedTuple):
     outer: str
     bodies: list[str]
     docs: dict[str, str]
+    held: list[str]  # what an unquoted here-document runs: judged, and never read as what the line prints
 
 
 Resolve = Callable[[str], "str | None"]
@@ -75,6 +77,7 @@ class _Text:
         )  # the clause so far: its first four characters after the blanks, and whether more follows
         self.out: list[str] = []
         self.bodies: list[str] = []
+        self.held: list[str] = []
         self.docs: dict[str, str] = {}
         self.waiting: list[tuple[str, str]] = []
 
@@ -102,7 +105,7 @@ class _Text:
     def run(self) -> Scanned:
         while self.at < len(self.text):
             self.step(self.text[self.at])
-        return Scanned("".join(self.out), self.bodies, self.docs)
+        return Scanned("".join(self.out), self.bodies, self.docs, self.held)
 
     def step(self, char: str) -> None:
         if self.quote == "'":
@@ -192,11 +195,12 @@ class _Text:
     def document(self, found: re.Match[str]) -> None:
         key = f"__doc_{len(self.docs)}__"
         self.docs[key] = ""
-        self.waiting.append((key, found[3]))
+        end = _WORD.match(self.text, found.start(2))  # the whole end word, `E''` too
+        self.waiting.append((key, found[3], not (end and is_text_end(end[0]))))
         self.emit(f" < {key} ", found.end() - self.at)
 
     def bodies_of_documents(self) -> None:
-        for key, delimiter in self.waiting:
+        for key, delimiter, expands in self.waiting:
             lines = []
             while self.at < len(self.text):
                 end = self.text.find("\n", self.at)
@@ -206,6 +210,8 @@ class _Text:
                     break
                 lines.append(line)
             self.docs[key] = "\n".join(lines)
+            if expands:
+                self.held += substitutions(self.docs[key])
         self.waiting = []
 
 
